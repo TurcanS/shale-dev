@@ -305,3 +305,14 @@ the file manager, and offers `pacman -Syu` when `-S` fails; `--no-apps` and `--n
 `integration/shale.lua` blurs behind the widget cards (`ignore_alpha` 0.5 relies on the cards' 78% fill). On the owner's
 machine a session can run the checkout itself: stop `shale.service`, run `quickshell --path .`, drive it with
 `quickshell ipc -p . call shell ...`, then start the service again.
+
+Carry-over from the UI and UX audit pass: icon-only Buttons inside a panel show their `hint` on hover through one
+`C.Tooltip` per PanelHost (PanelContent's `panelTooltip`, found by `Button.hintPopup()`); give new icon keys a hint.
+Panel text uses Theme roles (`caption` 11, `small` 12, `label` 13, `body` 14, `lead` 15, `title` 17, `heading` 20,
+`headline` 22 at the default size) so Text size reaches it; the bar, lock screen, toasts and desktop cards keep fixed
+sizes. Theme gained `radiusTile` (14) and `focusWidth` / `focusColor` / `focusOpacity`, which FocusRing and Button
+draw from; the design language still names a 1 px accentLine ring, so pick one with the owner. `SliderRow.alignDetail`
+keeps a chevron's room. Clock and sky says when sun times are on this computer's clock rather than the city's: the
+forecast carries no time zone (Open-Meteo returns `utc_offset_seconds`; passing it through the helper would let the
+times show in the city's own clock). Left for the owner: Activity's year grid before tracking (faint squares, as
+chosen), the month grid's sixth row, off-scale row heights (30, 34, 38, 52) and title weights (600 against 650).
