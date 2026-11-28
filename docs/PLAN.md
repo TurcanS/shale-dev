@@ -316,3 +316,10 @@ keeps a chevron's room. The forecast carries the city's `utcOffset` (seconds, fr
 cache key `wz`), and `core/sky.js` `zoneShift()` puts sun times on the city's own clock in Clock and sky and the Sky
 card; a forecast without it falls back to this computer's clock with a note. Left for the owner: Activity's year grid before tracking (faint squares, as
 chosen), the month grid's sixth row, off-scale row heights (30, 34, 38, 52) and title weights (600 against 650).
+
+Carry-over from the System monitor pass: the helper smooths each process's CPU (half the new reading, half the last)
+and `system.sample` takes `processes: "all"` (every process, with `ppid`, `threads`, `state`, `user`, and `read` /
+`write` in bytes a second for the user's own); `system.process {pid, start}` returns the command line, program, parent,
+nice, age and swap; `system.end` takes `force` (SIGKILL). System.qml keeps process order steady with `stableOrder`
+(a row climbs only when it leads by a quarter), `heldOrder` while pointed at, and `syncModel` to move keyed ListModel
+rows; the Processes page is `features/SystemProcesses.qml` (Ctrl+Tab between the two views). Untested on screen.
