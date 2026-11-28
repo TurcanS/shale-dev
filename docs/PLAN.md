@@ -312,7 +312,7 @@ Panel text uses Theme roles (`caption` 11, `small` 12, `label` 13, `body` 14, `l
 `headline` 22 at the default size) so Text size reaches it; the bar, lock screen, toasts and desktop cards keep fixed
 sizes. Theme gained `radiusTile` (14) and `focusWidth` / `focusColor` / `focusOpacity`, which FocusRing and Button
 draw from; the design language still names a 1 px accentLine ring, so pick one with the owner. `SliderRow.alignDetail`
-keeps a chevron's room. Clock and sky says when sun times are on this computer's clock rather than the city's: the
-forecast carries no time zone (Open-Meteo returns `utc_offset_seconds`; passing it through the helper would let the
-times show in the city's own clock). Left for the owner: Activity's year grid before tracking (faint squares, as
+keeps a chevron's room. The forecast carries the city's `utcOffset` (seconds, from Open-Meteo's `utc_offset_seconds`;
+cache key `wz`), and `core/sky.js` `zoneShift()` puts sun times on the city's own clock in Clock and sky and the Sky
+card; a forecast without it falls back to this computer's clock with a note. Left for the owner: Activity's year grid before tracking (faint squares, as
 chosen), the month grid's sixth row, off-scale row heights (30, 34, 38, 52) and title weights (600 against 650).
