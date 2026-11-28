@@ -322,4 +322,7 @@ and `system.sample` takes `processes: "all"` (every process, with `ppid`, `threa
 `write` in bytes a second for the user's own); `system.process {pid, start}` returns the command line, program, parent,
 nice, age and swap; `system.end` takes `force` (SIGKILL). System.qml keeps process order steady with `stableOrder`
 (a row climbs only when it leads by a quarter), `heldOrder` while pointed at, and `syncModel` to move keyed ListModel
-rows; the Processes page is `features/SystemProcesses.qml` (Ctrl+Tab between the two views). Untested on screen.
+rows; the Processes page is `features/SystemProcesses.qml` (Ctrl+Tab between the two views). The Usage page's list
+follows the chosen device (`processMetric`): `processes` may be "disk" (own processes' read/write), "network"
+(`connections` and `listening` sockets: Linux has no per-process traffic without root) or "gpu:cardN" (`gpu` % and
+`gpuMemory` from DRM fdinfo; `nvidia-smi pmon` for a lone NVIDIA card while it is on screen and awake).
