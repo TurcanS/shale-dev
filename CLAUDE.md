@@ -18,22 +18,24 @@ environment has no Wayland session, so you cannot run the shell here.
   "Generated with", or any mention of Claude, Anthropic or AI in commits, code, comments or docs.
 - Work on the branch the owner names (default `redesign`). Push it when the stage is done. Never push to `main`,
   never force-push, never create tags or releases.
-- Keep behaviour: every panel keeps its existing data sources, IPC names (`ShellState.panels`, `shell` IPC target),
-  settings keys and keyboard handling. This is a visual and layout redesign, not a rewrite of the logic.
-- Keep the engine, rebuild the views: `helpers/`, `services/`, `core/ShellState.qml`, `core/Backend.qml`, the lock's
-  PAM flow, IPC, install and update scripts stay as they are. A panel's QML view may be rewritten from scratch when
-  its layout differs a lot from today's (System, Activity, Clipboard, Overview, Lock, Settings); move its existing
-  bindings, models and handlers into the new layout rather than inventing new ones.
+- Everything in this repo may be edited when the task needs it: views, `helpers/`, `services/`, `core/` (including
+  `ShellState.qml` and `Backend.qml`), the lock's PAM flow, IPC, install and update scripts, docs and this file.
+  Change what the task needs, not more.
+- Keep what users already rely on working unless the task is to change it: IPC names (`ShellState.panels`, `shell`
+  IPC target), settings keys (saved configs must still load), keyboard handling and each panel's data. When you
+  rewrite a view or module, carry its existing bindings, models and handlers over rather than inventing new ones.
 - Read a file before changing it. Match the surrounding code style and comment density.
 - Every new animation honours `Theme.reduced` and `Theme.lowPower` (duration 0 or shorter).
-- New settings: add a default and validation in `helpers/backend.py` (`DEFAULTS`, `check_setting`) and a row in
-  the matching settings page.
+- New settings: an entry in `core/settings.json` (default, `choices` or a named `check` in
+  `helpers/settings_schema.py`, message, `page`, `private`) and a row in the matching settings page.
 - No new runtime dependencies. Fonts are bundled under `assets/fonts` with their OFL licence files and loaded with
   `FontLoader`.
-- `tests/` is not in this repo (it is local only). Don't create it.
+- `tests/` is not in this repo (it is local only, in `~/Documents/quickshell/tests`; `scripts/dev tests` runs it).
+  Don't create it here.
 - If `/usr/lib/qt6/bin/qmllint` (or `qmllint6`) exists, lint the QML you changed. If it doesn't, say so in the summary.
-- Don't touch `docs/design/`, `docs/DEV.md`, `scripts/dev` or this file unless asked. In `docs/PLAN.md` you may only
-  add a short "Carry-over from stage N" note just above the next stage: what later stages must reuse, fix or know.
+- `docs/design/`, `docs/DEV.md`, `docs/PLAN.md`, `scripts/dev` and this file are editable too when needed. In
+  `docs/PLAN.md`, record what later stages must reuse, fix or know as a short "Carry-over from stage N" note just
+  above the next stage.
 
 ## End of a session
 Finish with a short summary for the owner: what changed (files), what to look at when testing (which panels, which
