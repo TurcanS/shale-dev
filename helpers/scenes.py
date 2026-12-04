@@ -218,7 +218,8 @@ def capture(clients, monitors, dirs, proc=Path("/proc")):
     children = process_children(proc)
     index = None
     commands, windows, missing = {}, [], []
-    for client in sorted(clients, key=lambda c: (c["workspace"]["id"], c["at"][0], c["at"][1])):
+    # A special workspace (a Scene's hidden one, the scratch page) has no id in Hyprland's answer.
+    for client in sorted(clients, key=lambda c: ((c.get("workspace") or {}).get("id", 0), *c.get("at", (0, 0)))):
         workspace = client.get("workspace") or {}
         if not client.get("mapped", True) or not isinstance(workspace.get("id"), int) or not 1 <= workspace["id"] <= 99:
             continue
