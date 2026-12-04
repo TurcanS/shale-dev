@@ -149,9 +149,12 @@ FocusScope {
                 continue;
             const entry = appId && DesktopEntries.heuristicLookup ? DesktopEntries.heuristicLookup(appId) : null;
             const app = entry ? entry.name : appId || "Window";
-            const workspace = window.workspace ? (window.workspace.id > 0 ? "Page " + window.workspace.id : String(window.workspace.name || "").replace(/^special:/, "")) : "";
+            // A window a Scene hid waits out of sight; picking it switches to its Scene.
+            const scene = window.workspace ? Scenes.sceneOfWorkspace(window.workspace.name) : null;
+            const workspace = scene !== null ? "In " + Scenes.nameOf(scene)
+                : window.workspace ? (window.workspace.id > 0 ? "Page " + window.workspace.id : String(window.workspace.name || "").replace(/^special:/, "")) : "";
             const recent = (window.lastIpcObject || {}).focusHistoryID;
-            results.push({kind: "window", key: "window:" + window.address, name: app, subtitle: window.title || "", hint: workspace,
+            results.push({kind: "window", key: "window:" + window.address, name: app, subtitle: window.title || "", hint: workspace, scene: scene,
                           glyph: entry ? entry.icon : appId, fallback: "window", window: window, rank: rank,
                           // The window under Find is where you already are; suggest the one before it.
                           recent: window.activated ? 1000 : recent === undefined || recent < 0 ? 999 : recent});
@@ -337,7 +340,10 @@ FocusScope {
         } else if (item.kind === "web") {
             ShellState.openUrl(item.url);
         } else if (item.kind === "window") {
-            Services.focusWindow(item.window);
+            if (item.scene !== null && item.scene !== undefined)
+                Scenes.switchTo(item.scene, {focus: item.window.address.replace(/^(0x)?/, "0x")});
+            else
+                Services.focusWindow(item.window);
         } else if (item.kind === "action") {
             runAction(item.action);
             return;
