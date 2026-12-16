@@ -4,7 +4,9 @@ import "../core"
 // An item that arrives in turn as its panel opens: "transform: C.Cascade { id: arrive; panel: "clipboard"; order:
 // index }" with "opacity: arrive.shown". When PanelHost starts the panel's entrance (Motion.entering), the item
 // waits its turn (order × the level's stagger, after the entrance's own delay), then comes in from (dx, dy) and
-// seats. Items opened later, and Calm or Reduce motion, simply stand there.
+// seats. Items opened later, and Calm or Reduce motion, simply stand there. TUI never seats things (its case draws
+// the page in line by line); with prints, an item made while the panel is open (Find's results as they change)
+// prints in its turn instead: hidden, then shown at once, order × Motion.tuiT.print ms after it was made.
 Translate {
     id: root
     property string panel: ""
@@ -18,6 +20,8 @@ Translate {
     property int duration: 300
     // A share of the stagger between items: more for big ones, less for rows.
     property real spacing: 1
+    // TUI: print in turn as the item is made (see above).
+    property bool prints: false
     property real progress: 1
     readonly property real shown: Math.min(1, progress * 3)
     x: dx * Motion.travel * (1 - progress)
@@ -29,6 +33,24 @@ Translate {
         progress = 0;
         wait.duration = Math.max(1, Motion.ms(delay) + Math.min(order, limit) * Motion.ms(Motion.stagger * spacing));
         run.start();
+    }
+    Component.onCompleted: {
+        if (!prints || !Motion.tuiFull || order <= 0)
+            return;
+        progress = 0;
+        printWait.duration = Math.min(order, limit) * Motion.tuiT.print;
+        printing.start();
+    }
+    property SequentialAnimation printing: SequentialAnimation {
+        PauseAnimation {
+            id: printWait
+            duration: 1
+        }
+        PropertyAction {
+            target: root
+            property: "progress"
+            value: 1
+        }
     }
     property Connections link: Connections {
         target: Motion

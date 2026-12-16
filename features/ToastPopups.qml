@@ -52,7 +52,13 @@ PanelWindow {
             // Swiped to the right, the card follows the pointer; let go past a third of the way it flies off and is
             // dismissed, short of that it springs back into its slot.
             property real swipeX: 0
+            // TUI: wiped in from the right edge cell by cell as it arrives and back out as it goes (C.Wipe).
+            property real wiped: 1
             opacity: 1 - Math.min(1, swipeX / width) * 0.6
+            C.Wipe {
+                progress: popupItem.wiped
+                edge: "right"
+            }
             transform: Translate {
                 x: popupItem.swipeX
             }
@@ -94,8 +100,9 @@ PanelWindow {
                 PropertyAction { target: popupItem; property: "ListView.delayRemove"; value: true }
                 // Lively and Playful: it slides back out to the right as it goes.
                 ParallelAnimation {
-                    NumberAnimation { target: popupItem; property: "opacity"; to: 0; duration: Theme.leave }
+                    NumberAnimation { target: popupItem; property: "opacity"; to: Motion.tuiFull ? popupItem.opacity : 0; duration: Theme.leave }
                     NumberAnimation { target: popupItem; property: "swipeX"; to: Motion.calm ? popupItem.swipeX : popupItem.swipeX + 48 * Motion.travel; duration: Theme.leave; easing.type: Easing.InQuad }
+                    NumberAnimation { target: popupItem; property: "wiped"; to: Motion.tuiFull ? 0 : 1; duration: Motion.tuiFull ? Motion.tuiT.wipeOut : 0 }
                 }
                 ScriptAction { script: popups.retiring-- }
                 PropertyAction { target: popupItem; property: "ListView.delayRemove"; value: false }
@@ -122,11 +129,13 @@ PanelWindow {
         }
         add: Transition {
             ParallelAnimation {
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.panelEnter }
+                NumberAnimation { property: "opacity"; from: Motion.tuiFull ? 1 : 0; to: 1; duration: Theme.panelEnter }
+                // TUI: wiped in from the right edge (Lively and Playful); no slide.
+                NumberAnimation { property: "wiped"; from: Motion.tuiFull ? 0 : 1; to: 1; duration: Motion.tuiFull ? Motion.tuiT.wipeIn : 0 }
                 // Pushed in from the screen's edge into its slot, where it seats (a short slide under Calm).
                 NumberAnimation {
                     property: "x"
-                    from: Theme.reduced ? 0 : Motion.calm ? 24 : 90 * Motion.travel
+                    from: Theme.reduced || Theme.tui ? 0 : Motion.calm ? 24 : 90 * Motion.travel
                     to: 0
                     duration: Theme.reduced ? 0 : Motion.calm ? (Theme.lowPower ? 120 : 200) : Motion.ms(380)
                     easing.type: Easing.BezierSpline

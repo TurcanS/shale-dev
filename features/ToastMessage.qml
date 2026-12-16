@@ -25,11 +25,12 @@ PanelWindow {
             messageWindow.retainedAction = ShellState.toastAction;
         }
     }
-    // Lively and Playful: it rises out of the bottom edge like a tray and seats. Calm keeps the short fade.
+    // Lively and Playful: it rises out of the bottom edge like a tray and seats. Calm keeps the short fade. TUI wipes
+    // in from the bottom edge line by line and back out (C.Wipe); a short fade under Calm.
     Behavior on reveal {
         NumberAnimation {
-            duration: Motion.calm || !messageWindow.showing ? Theme.fast : Motion.ms(320)
-            easing.type: Motion.calm || !messageWindow.showing ? Easing.OutCubic : Easing.BezierSpline
+            duration: Motion.tui ? (messageWindow.showing ? Motion.tuiT.wipeIn : Motion.tuiT.wipeOut) : Motion.calm || !messageWindow.showing ? Theme.fast : Motion.ms(320)
+            easing.type: Motion.tui ? Easing.Linear : Motion.calm || !messageWindow.showing ? Easing.OutCubic : Easing.BezierSpline
             easing.bezierCurve: Motion.seatCurve(Motion.ov(0.8))
         }
     }
@@ -61,8 +62,12 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         color: Theme.tui ? Theme.caseColor : Theme.module
-        opacity: Math.min(1, messageWindow.reveal * (Motion.calm ? 1 : 2))
+        opacity: Motion.tuiFull ? 1 : Math.min(1, messageWindow.reveal * (Motion.calm ? 1 : 2))
         transform: Translate { y: Theme.reduced || Theme.tui ? 0 : (1 - messageWindow.reveal) * (Motion.calm ? 6 : 44 * Motion.travel) }
+        C.Wipe {
+            progress: messageWindow.reveal
+            edge: "bottom"
+        }
         radius: Theme.tui ? Theme.radiusCase : 14
         border.width: 1
         border.color: messageWindow.retainedKind === "error" ? Theme.dangerLine : Theme.cardEdge
