@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
@@ -6,15 +7,42 @@ import "../components" as C
 
 // The classic lock screen: the date and a large clock near the top with the glance chips under them, the unlock
 // group at the bottom centre, what's playing and the keyboard layout bottom left, the power keys bottom right. TUI (it
-// always uses this layout): the date lower case in grey, the clock bold and evenly spaced, nothing rises.
+// always uses this layout): the date lower case in grey, the clock bold and evenly spaced, nothing rises. Lively and
+// Playful TUI print the screen in (C.Print) instead of fading it, and un-print it when it unlocks.
 Item {
     id: root
     required property var context
     property string screenName: ""
     property real reveal: 0
     readonly property Translate rise: Translate { y: Theme.reduced || Theme.tui ? 0 : (1 - root.reveal) * 14 }
-    Component.onCompleted: reveal = 1
-    opacity: context.unlocking ? 0 : reveal
+    Component.onCompleted: {
+        reveal = 1;
+        if (Motion.tuiFull)
+            printing.start();
+    }
+    opacity: Motion.tuiFull ? 1 : context.unlocking ? 0 : reveal
+    property real printed: Motion.tuiFull ? 0 : 1
+    layer.enabled: Motion.tuiFull && printed < 1
+    layer.effect: C.Print {
+        progress: root.printed
+        keepShape: false
+    }
+    NumberAnimation {
+        id: printing
+        target: root
+        property: "printed"
+        to: root.context.unlocking ? 0 : 1
+        duration: root.context.unlocking ? Motion.tuiT.lockOut : Motion.tuiT.lockIn * 2
+    }
+    Connections {
+        target: root.context
+        function onUnlockingChanged() {
+            if (Motion.tuiFull) {
+                printing.stop();
+                printing.start();
+            }
+        }
+    }
     Behavior on opacity {
         NumberAnimation {
             duration: Theme.enter

@@ -44,7 +44,8 @@ Button {
     readonly property bool chosen: selected && interactive
     // TUI: the keyboard's row reads like a chosen one, a list cursor.
     readonly property bool cursor: Theme.tui && interactive && (chosen || visualFocus)
-    // TUI motion: the cursor steps over from the row that had it (Motion.cursorFrom) in a short crisp glide.
+    // TUI motion: the cursor steps over from the row that had it (Motion.cursorFrom) a whole row at a time, and lands
+    // as a block (▌) that shrinks back to its 2 px edge, like a terminal cursor.
     onCursorChanged: {
         if (!Theme.tui)
             return;
@@ -55,13 +56,17 @@ Button {
         // Next turn, once the row that lost the cursor has left its mark.
         Qt.callLater(() => {
             const dy = root.cursor ? Motion.cursorFrom(root) : 0;
-            if (dy === 0)
+            if (dy === 0) {
+                if (root.cursor && Motion.tuiFull)
+                    cursorLand.restart();
                 return;
+            }
             cursorGlide.stop();
             cursorGlide.from = dy;
             cursorGlide.start();
         });
     }
+    onCursorOffsetChanged: if (cursorOffset === 0 && cursor && Motion.tuiFull) cursorLand.restart()
     property real cursorOffset: 0
     NumberAnimation {
         id: cursorGlide
@@ -71,6 +76,13 @@ Button {
         duration: Motion.tuiT.cursor
         easing.type: Easing.BezierSpline
         easing.bezierCurve: Motion.tuiEase
+    }
+    property bool landing: false
+    SequentialAnimation {
+        id: cursorLand
+        PropertyAction { target: root; property: "landing"; value: true }
+        PauseAnimation { duration: 90 }
+        PropertyAction { target: root; property: "landing"; value: false }
     }
     readonly property color titleColor: Theme.tui && chosen ? Theme.accentText : Theme.text
     readonly property color subtitleColor: Theme.textDim
@@ -98,7 +110,8 @@ Button {
         // TUI: the cursor, a wash with 2 px of accent inside the row's left end; it glides in from the last row.
         Rectangle {
             visible: Theme.tui && opacity > 0
-            y: root.cursorOffset
+            // Lively and Playful: in whole rows, so it jumps through the rows between.
+            y: Motion.tuiFull && root.height > 0 ? Math.round(root.cursorOffset / root.height) * root.height : root.cursorOffset
             width: parent.width
             height: parent.height
             radius: parent.radius
@@ -107,7 +120,7 @@ Button {
             // Lively and Playful show it at once (the glide is the motion); Calm fades it.
             Behavior on opacity { NumberAnimation { duration: Motion.tuiFull ? 0 : Theme.fast } }
             Rectangle {
-                width: 2
+                width: root.landing ? Math.round(Theme.cell * 0.55) : 2
                 height: parent.height
                 radius: 1
                 color: Theme.accent

@@ -62,7 +62,10 @@ Rectangle {
         property bool settled: false
         // Where the selector is headed; it stops against the track's ends rather than run past them.
         property real slide: placed ? row.x + root.currentItem.x : 0
-        x: Math.max(row.x, Math.min(slide, row.x + row.width - width))
+        // Lively and Playful TUI: it steps across in whole cells, landing exactly.
+        readonly property real home: placed ? row.x + root.currentItem.x : 0
+        readonly property real at: Motion.tuiFull ? home + Math.round((slide - home) / Theme.cell) * Theme.cell : slide
+        x: Math.max(row.x, Math.min(at, row.x + row.width - width))
         y: placed ? row.y + root.currentItem.y : 0
         width: placed ? root.currentItem.width : 0
         height: placed ? root.currentItem.height : 0

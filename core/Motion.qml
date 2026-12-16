@@ -143,9 +143,9 @@ QtObject {
               wipeIn: 0, wipeOut: 0, lockIn: 0, lockOut: 0},
         calm: {fast: 60, enter: 90, leave: 60, slide: 60, knob: 0, cursor: 0, roll: 0, open: 90, close: 60, print: 0,
                wipeIn: 90, wipeOut: 60, lockIn: 120, lockOut: 160},
-        lively: {fast: 0, enter: 120, leave: 80, slide: 110, knob: 90, cursor: 70, roll: 150, open: 300, close: 200,
+        lively: {fast: 0, enter: 120, leave: 80, slide: 130, knob: 90, cursor: 110, roll: 150, open: 300, close: 200,
                  print: 12, wipeIn: 220, wipeOut: 160, lockIn: 220, lockOut: 260},
-        playful: {fast: 0, enter: 140, leave: 90, slide: 130, knob: 100, cursor: 80, roll: 300, open: 380, close: 240,
+        playful: {fast: 0, enter: 140, leave: 90, slide: 160, knob: 100, cursor: 140, roll: 300, open: 380, close: 240,
                   print: 18, wipeIn: 260, wipeOut: 180, lockIn: 240, lockOut: 300}
     })
     readonly property var tuiT: tuiTimes[tuiLevel] || tuiTimes.off
