@@ -1,11 +1,10 @@
 import QtQuick
-import QtQuick.Effects
 import "../core"
 
 // The 40×22 switch: a key-coloured track that turns accent, with a light knob. The knob clicks over past a detent,
 // and the track warms up like a lamp as it turns on. Used by Switch (module headers) and Toggle (rows). TUI draws a
 // smaller 26×14 sliding switch centred in the same box: a track on trackColor (accent at 30 % while on), a 10 px knob
-// in textDim that slides over and turns accent with a soft glow (no glow when effects are trimmed or motion reduced).
+// in textDim that slides over and turns accent.
 Rectangle {
     id: root
     property bool on: false
@@ -40,13 +39,6 @@ Rectangle {
             ColorAnimation {
                 duration: Theme.fast
             }
-        }
-        RectangularShadow {
-            anchors.fill: tuiKnob
-            visible: root.on && Theme.glows
-            radius: tuiKnob.radius
-            blur: 6
-            color: Theme.accentGlow
         }
         Rectangle {
             id: tuiKnob

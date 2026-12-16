@@ -2,12 +2,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "../core"
-import QtQuick.Effects
 
 // A single choice among a few options: [{key, text, glyph?, hint?}]. Arrow keys move the choice. A module-coloured
 // track (set trackColor to Theme.well inside a module); the chosen option is a raised key that slides between options.
 // TUI draws a tab track: a dark inset track (Theme.insetColor) with the options in dim text, the chosen one a filled
-// accent tab with bold accentInk text and a soft accent glow (none when effects are trimmed); it slides between
+// accent tab with bold accentInk text; it slides between
 // options. Under the pointer the others brighten.
 Rectangle {
     id: root
@@ -77,16 +76,6 @@ Rectangle {
         Detent on width {
             enabled: indicator.settled
             overshoot: 0
-        }
-        // Loaded only in TUI, so the Rack selector carries no extra item.
-        Loader {
-            anchors.fill: parent
-            active: Theme.tui && Theme.glows
-            sourceComponent: RectangularShadow {
-                radius: Theme.radiusSegment
-                blur: 10
-                color: Theme.tint(Theme.accent, 0.35)
-            }
         }
         Rectangle {
             anchors.fill: parent

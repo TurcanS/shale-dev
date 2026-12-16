@@ -98,6 +98,7 @@ Rectangle {
             }
         }
         Item {
+            id: meters
             Layout.alignment: Qt.AlignHCenter
             Layout.fillHeight: true
             Layout.minimumHeight: 80
@@ -111,7 +112,7 @@ Rectangle {
                     required property int index
                     x: modelData
                     width: 4
-                    height: parent.height
+                    height: meters.height
                     radius: Theme.tui ? 0 : 2
                     color: Theme.tui ? Theme.trackColor : Theme.mix(Theme.backdrop, Qt.rgba(0, 0, 0, 1), 0.2)
                     clip: true

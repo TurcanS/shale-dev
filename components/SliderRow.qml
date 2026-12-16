@@ -9,7 +9,7 @@ import "." as C
 // One level on one line: a 32 px icon key (a mute button when muteable), the name, a 6 px track with a light knob,
 // and the value. The fill is the accent; glow draws the volume fill as an accent gradient with a soft glow. TUI draws
 // one 26 px line, "♪ volume ━━━━━━━━●─────── 40%": the glyph as a key (a muted one in danger red), the name in eight
-// cells, a 4 px track with a second → accent gradient fill and a soft accent glow, a round light knob (always on a
+// cells, a 4 px track with a plain accent fill, a round light knob (always on a
 // glow row, else under the pointer or keyboard), the value right-aligned in five cells; muted is a grey fill and
 // "muted". Drag, wheel and keys work the same.
 RowLayout {
@@ -103,8 +103,7 @@ RowLayout {
             x: slider.leftPadding
             width: slider.availableWidth
             height: slider.height
-            // TUI: a 4 px track, the fill a second → accent gradient with a soft accent glow (grey and plain while
-            // muted; no glow when effects are trimmed).
+            // TUI: a 4 px track, a plain accent fill (grey while muted).
             Rectangle {
                 visible: Theme.tui
                 y: (parent.height - height) / 2
@@ -112,15 +111,7 @@ RowLayout {
                 height: 4
                 radius: 2
                 color: Theme.trackColor
-                RectangularShadow {
-                    anchors.fill: tuiFill
-                    visible: tuiFill.visible && !root.muted && Theme.glows
-                    radius: 2
-                    blur: 8
-                    color: Theme.tint(Theme.accent, 0.45)
-                }
                 Rectangle {
-                    id: tuiFill
                     visible: slider.drawn > 0.002
                     width: Math.max(height, slider.drawn * parent.width)
                     height: parent.height

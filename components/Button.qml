@@ -5,13 +5,12 @@ import QtQuick.Layouts
 import "../core"
 // Qualified: QtQuick.Controls has its own Label, which would ignore the shell font and text size.
 import "." as C
-import QtQuick.Effects
 
 // Secondary keys by default; accent is the primary action (accent fill, dark ink), danger is destructive (danger
 // edge, wash and text), selected is "on" (a raised neutral key with an accent glyph), flat has no key until hovered.
 // TUI draws a small rounded key: an outline in the frame colour (flat and icon-only keys none) with grey text that
 // lights up over a faint wash under the pointer or with focus. "On" (selected) is a 14 % accent wash with the glyph in
-// the accent; the primary key (accent) is filled with the accent, bold accentInk text and a soft glow; danger keys are
+// the accent; the primary key (accent) is filled with the accent, bold accentInk text; danger keys are
 // danger text over a danger edge and wash.
 AbstractButton {
     id: root
@@ -132,18 +131,6 @@ AbstractButton {
         Behavior on color {
             ColorAnimation {
                 duration: Theme.fast
-            }
-        }
-        // TUI: the primary key's soft glow (none when effects are trimmed). Loaded only then: a hidden shadow item
-        // under the fill was seen to dim the key.
-        Loader {
-            anchors.fill: parent
-            z: -1
-            active: Theme.tui && root.accent && root.enabled && Theme.glows
-            sourceComponent: RectangularShadow {
-                radius: root.cornerRadius
-                blur: 10
-                color: Theme.tint(Theme.accent, 0.35)
             }
         }
         // Keys sit up a little; an "on" key a little more. Flat keys only when on; danger keys keep their edge.
