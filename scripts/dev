@@ -80,10 +80,13 @@ cmd_lint() {
   [ -x "$QMLLINT" ] || die "qmllint not found at $QMLLINT"
   local files=("$@")
   if [ ${#files[@]} -eq 0 ]; then
-    mapfile -t files < <( { git -C "$DEV" diff --name-only "$(base)" HEAD; git -C "$DEV" diff --name-only; } | grep '\.qml$' | sort -u)
+    # The public repo takes squashed commits, so the merge base can predate already published changes.
+    git -C "$DEV" fetch -q public main 2>/dev/null || true
+    git -C "$DEV" rev-parse --verify --quiet public/main >/dev/null || die "public/main is unavailable"
+    mapfile -t files < <(git -C "$DEV" diff --name-only --diff-filter=ACMR public/main -- '*.qml')
   fi
   [ ${#files[@]} -gt 0 ] || { say "No changed QML files"; return; }
-  cd "$DEV" && "$QMLLINT" -I "$DEV" "${files[@]}"
+  cd "$DEV" && "$DEV/scripts/lint-qml" "${files[@]}"
 }
 
 cmd_tests() {
