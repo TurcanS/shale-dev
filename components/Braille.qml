@@ -29,6 +29,11 @@ Canvas {
     onRevisionChanged: requestPaint()
     onEndChanged: requestPaint()
     onMaximumChanged: requestPaint()
+    onSpanChanged: requestPaint()
+    onFilledChanged: requestPaint()
+    onSecondaryColorChanged: requestPaint()
+    onColumnsChanged: requestPaint()
+    onRowsChanged: requestPaint()
     onColorChanged: requestPaint()
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
@@ -40,7 +45,10 @@ Canvas {
         const start = end - span, top = Math.max(1e-9, maximum);
         for (let i = series.length - 1; i >= 0; i--) {
             const time = series[i][0], value = series[i][1];
-            const column = Math.floor((time - start) / span * columns);
+            if (time > end)
+                continue;
+            // The newest sample lies on the right edge of the last cell.
+            const column = Math.min(columns - 1, Math.floor((time - start) / span * columns));
             if (column >= 0 && column < columns && result[column] === undefined)
                 result[column] = value === null || value === undefined ? null : Math.max(0, Math.min(1, value / top));
             if (time < start)

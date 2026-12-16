@@ -11,7 +11,7 @@ Row {
     spacing: 1
     height: 10
     Repeater {
-        model: [0.3, 0.5, 0.8, 1]
+        model: root.visible ? [0.3, 0.5, 0.8, 1] : []
         Rectangle {
             required property real modelData
             required property int index

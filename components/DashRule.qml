@@ -13,7 +13,7 @@ Item {
     Row {
         spacing: root.gap
         Repeater {
-            model: Math.ceil(root.width / (root.dash + root.gap))
+            model: root.visible ? Math.ceil(root.width / (root.dash + root.gap)) : 0
             Rectangle {
                 width: root.dash
                 height: root.height

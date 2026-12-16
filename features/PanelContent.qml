@@ -42,8 +42,7 @@ Rectangle {
     // A hairline edge keeps the case apart from dark wallpapers; TUI's is the accent-tinted frame.
     border.width: chromeless || bare ? 0 : 1
     border.color: Theme.tui ? Theme.frameColor : Theme.hairline
-    // TUI: the light line along the inside of the top edge, and the accent → second line on the edge, fading out at
-    // both ends.
+    // TUI: the light line along the inside of the top edge.
     Rectangle {
         visible: root.framed
         x: root.radius
@@ -154,7 +153,7 @@ Rectangle {
                 spacing: 2
                 Layout.alignment: Qt.AlignVCenter
                 Repeater {
-                    model: 10
+                    model: gaugeRow.visible ? 10 : 0
                     Rectangle {
                         required property int index
                         width: 5
