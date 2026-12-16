@@ -181,7 +181,7 @@ PanelWindow {
             // The panel went back into its key: the key catches it.
             if (host.closing && ["drawer", "unroll", "eject", "iris"].indexOf(host.entrance) >= 0 && host.origin)
                 Motion.landed(host.origin.item);
-            // TUI: drawn in, the prompt blinks once.
+            // TUI: printed in, the cursor after the title blinks.
             if (!host.closing && host.entrance === "draw" && Motion.tuiFull && host.showing)
                 content.promptBlink();
         }
@@ -200,7 +200,7 @@ PanelWindow {
     // size follows the case and the case follows the page, and as a binding that round trip was reported as a loop.
     property var f: ({bx: 0, by: 0, bw: 0, bh: 0, cx: 0, cy: 0, cw: 0, ch: 0, r: 0, o: 0, co: 1, dx: 0, dy: 0, tx: 0, ty: 0,
                       sc: 1, rot: 0, shade: 0, flash: 0, vig: 0, line: null, roll: null, brk: null, dim: -1, plot: null,
-                      iris: null, frame: 0, reveal: -1, rows: 1, typed: 1})
+                      iris: null, frame: 0, print: -1})
     readonly property var frameInputs: [entrance, closing, t, caseX, caseY, caseWidth, caseHeight, zoom, origin, width, height,
                                         barBottom, Theme.radiusCase, Theme.line, Theme.panelRise, Motion.style, Motion.tuiLevel]
     onFrameInputsChanged: reframe()
@@ -234,7 +234,7 @@ PanelWindow {
         const clamp = v => M.clamp(v, 0, 1);
         const f = {bx: X, by: Y, bw: W, bh: H, cx: X, cy: Y, cw: W, ch: H, r: R, o: 1, co: 1, dx: 0, dy: 0, tx: 0, ty: 0,
                    sc: 1, rot: 0, shade: 0, flash: 0, vig: 0, line: null, roll: null, brk: null, dim: -1, plot: null, iris: null,
-                   frame: 0, reveal: -1, rows: 1, typed: 1};
+                   frame: 0, print: -1};
         // With no key to come from (a shortcut), a key-sized place at the top of the case.
         const k = o || {x: X + W / 2 - 30, y: Math.max(0, barBottom - 33), w: 60, h: 28};
         const cy = Y + H / 2;
@@ -244,10 +244,10 @@ PanelWindow {
             f.ty = (leaving ? p : 1 - p) * Theme.panelRise;
         } else if (name === "draw") {
             // TUI. Calm: a plain fade. Lively and Playful: the case opens from its top-left corner with its frame lit,
-            // the top edge running across first and the sides down in whole text lines; the page then draws in line by
-            // line from the top (reveal), the rows inside blocks a beat behind their frames (rows, see PanelContent's
-            // rowsDrawn), Playful types the title in, and the lit frame settles. Leaving, it collapses back up line
-            // by line and goes.
+            // the top edge running across first and the sides down in whole text lines, and the page prints in
+            // behind it (print, C.Print): line after line, each written out left to right as accent blocks that
+            // settle through ▓ ▒ ░ to the text. The lit frame then settles. Leaving, it un-prints (the last line first,
+            // each from its end) and the case folds back up line by line and goes.
             const row = Theme.line * zoom;
             if (!M.tuiFull) {
                 f.o = leaving ? 1 - t : t;
@@ -255,16 +255,15 @@ PanelWindow {
                 const a = M.out(clamp(t / 0.22)), b = M.out(clamp((t - 0.06) / 0.34));
                 f.cw = f.bw = Math.max(2 * R, W * a);
                 f.ch = f.bh = Math.min(H, Math.max(row, M.steps(H * b, row)));
-                f.reveal = t >= 1 ? -1 : Math.min(f.ch, M.steps(H * clamp((t - 0.3) / 0.5), row));
-                f.rows = clamp((t - 0.42) / 0.58);
-                f.typed = M.tuiPlayful ? clamp((t - 0.3) / 0.45) : 1;
-                f.frame = 1 - clamp((t - 0.55) / 0.45);
+                f.print = t >= 1 ? -1 : clamp((t - 0.16) / 0.84);
+                f.frame = 1 - clamp((t - 0.6) / 0.4);
             } else {
-                const p = M.bezier(0.5, 0, 0.75, 0, t);
+                f.print = clamp(1 - t / 0.6);
+                const p = M.bezier(0.5, 0, 0.75, 0, clamp((t - 0.4) / 0.6));
                 f.ch = f.bh = Math.max(row, M.steps(H * (1 - p), row));
                 f.frame = clamp(t * 3);
-                if (t > 0.7)
-                    f.o = 1 - (t - 0.7) / 0.3;
+                if (t > 0.75)
+                    f.o = 1 - (t - 0.75) / 0.25;
             }
         } else if (name === "drawer") {
             // Pulled out from under its key: widens from the key's width, then pulls down and seats.
@@ -648,12 +647,20 @@ PanelWindow {
                 border.width: 1
                 border.color: Theme.frameFocused
             }
-            // TUI's draw-in reveals the page line by line from the top; at rest (and in Rack) it holds the whole window.
+            // TUI's draw-in prints the page in (C.Print, laid out over the whole case while the case still grows);
+            // the layer and its pass exist only meanwhile.
             Item {
                 id: sweep
                 width: window_.width
-                height: host.f.reveal >= 0 ? host.f.reveal : window_.height
-                clip: host.f.reveal >= 0
+                height: window_.height
+                layer.enabled: host.f.print >= 0
+                layer.effect: C.Print {
+                    progress: Math.max(0, host.f.print)
+                    keepShape: false
+                    span: Qt.size(host.caseWidth * host.zoom, host.caseHeight * host.zoom)
+                    cellWidth: Theme.cell * host.zoom
+                    cellHeight: Theme.line * host.zoom
+                }
                 PanelContent {
                     id: content
                     bare: true
@@ -666,8 +673,6 @@ PanelWindow {
                     transformOrigin: Item.TopLeft
                     opacity: host.f.co
                     entering: drive.running && !host.closing
-                    hostRows: host.f.rows
-                    typed: host.f.typed
                     enabled: host.showing
                     visible: host.visible
                     active: host.visible

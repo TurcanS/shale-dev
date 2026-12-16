@@ -22,28 +22,9 @@ Rectangle {
     property bool bare: false
     // The panel window's shared hint popup; icon-only Buttons in the page find it through their parents.
     property var panelTooltip: null
-    // TUI motion. The host's draw-in hands over how far the rows inside blocks are drawn (hostRows, 0…1) and how much
-    // of the title is typed (typed, 0…1); switching pages draws the new page's rows the same way (pageRows). Blocks
-    // read rowsDrawn: how far down, in the case's own coordinates and whole lines, their rows show (−1: all).
-    property real hostRows: 1
-    property real typed: 1
-    property real pageRows: 1
-    property real pageFrom: 0
-    readonly property real rowsDrawn: {
-        const p = Math.min(hostRows, pageRows);
-        if (p >= 1 || !Theme.tui)
-            return -1;
-        const from = pageRows < 1 ? pageFrom : 0;
-        return from + Motion.steps((height - from) * p, Theme.line);
-    }
-    onRowsDrawnChanged: if (rowsDrawn >= 0 && !drawing_) {
-        drawing_ = true;
-        Motion.sweepGen++;
-    } else if (rowsDrawn < 0) {
-        drawing_ = false;
-    }
-    property bool drawing_: false
-    // Drawn in: the ❯ prompt blinks once, like a terminal's cursor settling.
+    // TUI: a page switched in an open case prints in (C.Print), 0…1.
+    property real pagePrint: 1
+    // Printed in: a block cursor after the title blinks twice and goes, like a prompt coming ready.
     function promptBlink() {
         if (framed && Motion.tuiFull)
             blinkOnce.restart();
@@ -117,31 +98,36 @@ Rectangle {
                 name: "terminal"
                 color: Theme.accent
                 Layout.rightMargin: -Math.round(Theme.cell * 0.25)
-                SequentialAnimation {
-                    id: blinkOnce
-                    PropertyAction { target: prompt; property: "opacity"; value: 0 }
-                    PauseAnimation { duration: 110 }
-                    PropertyAction { target: prompt; property: "opacity"; value: 1 }
-                }
             }
             C.Label {
                 id: titleLabel
-                readonly property string full: root.page("title", "Shale")
-                // Playful TUI types the title in while the case draws; it keeps its full width meanwhile, so the
-                // header doesn't shift.
-                readonly property bool typing: root.framed && root.typed < 1
-                text: typing ? full.substring(0, Math.ceil(full.length * root.typed)) : full
+                text: root.page("title", "Shale")
                 font.pixelSize: root.framed ? Theme.lead : root.page("titleSize", Theme.title)
                 font.weight: root.framed ? Font.Bold : Theme.titleWeight
                 font.capitalization: root.framed ? Font.AllLowercase : Font.MixedCase
                 elide: Text.ElideNone
                 Layout.leftMargin: root.framed ? 0 : root.canGoBack ? -2 : 2
                 Layout.preferredHeight: root.framed ? 24 : 32
-                Layout.preferredWidth: typing ? Math.ceil(titleMetrics.advanceWidth) : -1
-                TextMetrics {
-                    id: titleMetrics
-                    font: titleLabel.font
-                    text: titleLabel.typing ? titleLabel.full : ""
+                // TUI: the block cursor (▌) that blinks after the title once the case has printed in. It sits in the
+                // header's spacing, so nothing moves.
+                Rectangle {
+                    id: caret
+                    visible: false
+                    x: Math.ceil(titleLabel.contentWidth) + Math.round(Theme.cell * 0.2)
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.round(Theme.cell * 0.55)
+                    height: Math.round(titleLabel.font.pixelSize * 1.2)
+                    color: Theme.accent
+                }
+                SequentialAnimation {
+                    id: blinkOnce
+                    PropertyAction { target: caret; property: "visible"; value: true }
+                    PauseAnimation { duration: 220 }
+                    PropertyAction { target: caret; property: "visible"; value: false }
+                    PauseAnimation { duration: 160 }
+                    PropertyAction { target: caret; property: "visible"; value: true }
+                    PauseAnimation { duration: 220 }
+                    PropertyAction { target: caret; property: "visible"; value: false }
                 }
             }
             C.Count {
@@ -256,7 +242,13 @@ Rectangle {
         Loader {
             id: loader
             property real entrance: 1
-            opacity: entrance
+            // Lively and Playful TUI print the page in instead of fading it.
+            opacity: Motion.tuiFull ? 1 : entrance
+            layer.enabled: root.pagePrint < 1
+            layer.effect: C.Print {
+                progress: root.pagePrint
+                keepShape: false
+            }
             // Switching pages in an open case: the new page rises and fades in like the case itself.
             transform: Translate {
                 y: (1 - loader.entrance) * Theme.panelRise
@@ -271,14 +263,13 @@ Rectangle {
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.easeOut
             }
-            // TUI: a new page's block rows draw in line by line under its frames as it fades in.
             NumberAnimation {
-                id: pageSweep
+                id: pagePrintIn
                 target: root
-                property: "pageRows"
+                property: "pagePrint"
                 from: 0
                 to: 1
-                duration: Math.round(Motion.tuiT.open * 0.7)
+                duration: Math.round(Motion.tuiT.open * 0.8)
             }
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -304,14 +295,11 @@ Rectangle {
                     entrance = 1;
                 } else {
                     pageEntrance.restart();
-                    // Only for a page switched in an open case: a case that is opening draws its rows itself, and
-                    // by the next turn it has started to (hostRows below 1, or entering).
-                    if (Theme.tui && Motion.tuiFull)
+                    // Only for a page switched in an open case: a case that is opening prints itself in.
+                    if (Motion.tuiFull)
                         Qt.callLater(() => {
-                            if (root.entering || root.hostRows < 1)
-                                return;
-                            root.pageFrom = loader.mapToItem(root, 0, 0).y;
-                            pageSweep.restart();
+                            if (!root.entering)
+                                pagePrintIn.restart();
                         });
                 }
                 const loaded = item as Item;

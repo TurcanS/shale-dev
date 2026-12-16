@@ -120,30 +120,33 @@ QtObject {
                                       0.28 + 0.24, 1.6, 0.28 + 0.48, 1, 1, 1]
 
     // ---- TUI motion: a terminal's ----
-    // A case traces its frame from the top-left corner and its page draws in line by line, block frames before their
-    // rows; the row cursor and tab fill step across, switch knobs snap, numbers tick and meters fill in whole cells;
-    // toasts wipe in from their edge; the lock clears like a screen. The motion setting picks how much: Calm is short
-    // fades only, Lively the whole set, Playful the same with titles typed in and numbers counting up visibly.
-    // Reduce motion or power saver: everything instant. Rack never reads any of this (tuiLevel is "" there).
+    // Things are written out, not slid or faded: a case traces its frame from the top-left corner and its page prints
+    // in cell by cell, text first as accent blocks that settle through ▓ ▒ ░ (C.Print); toasts and the OSD print in
+    // from their edge the same way; a printed case shows a blinking block cursor after its title; the row cursor and
+    // tab fill step across, switch knobs snap, hover and colour change at once, numbers tick and meters fill in whole
+    // cells; the lock clears like a screen. The motion setting picks how much: Calm is short fades only, Lively the
+    // whole set, Playful the same a little slower with numbers counting up visibly. Reduce motion or power saver:
+    // everything instant. Rack never reads any of this (tuiLevel is "" there).
     readonly property string tuiLevel: !tui ? "" : Theme.reduced || Theme.lowPower ? "off"
                                      : ["calm", "lively", "playful"].indexOf(chosen) >= 0 ? chosen : "lively"
     readonly property bool tuiOff: tuiLevel === "off"
     // The traced, stepped motion: Lively and Playful.
     readonly property bool tuiFull: tuiLevel === "lively" || tuiLevel === "playful"
     readonly property bool tuiPlayful: tuiLevel === "playful"
-    // Milliseconds per level. fast: hover and colour; enter / leave: small things appearing; slide: the tab fill and
-    // other glides; knob: a switch; cursor: the list cursor's step; roll: a number or level ticking over; open /
-    // close: a panel case; print: between result rows as they print; wipeIn / wipeOut: toasts and the OSD;
-    // lockIn / lockOut: the lock covering and clearing the screen.
+    // Milliseconds per level. fast: hover and colour (at once in Lively and Playful, as in a terminal); enter /
+    // leave: small things appearing; slide: the tab fill and other glides; knob: a switch; cursor: the list cursor's
+    // step; roll: a number or level ticking over; open / close: a panel case; print: between result rows as they
+    // print; wipeIn / wipeOut: toasts and the OSD printing; lockIn / lockOut: the lock covering and clearing the
+    // screen.
     readonly property var tuiTimes: ({
         off: {fast: 0, enter: 0, leave: 0, slide: 0, knob: 0, cursor: 0, roll: 0, open: 0, close: 0, print: 0,
               wipeIn: 0, wipeOut: 0, lockIn: 0, lockOut: 0},
         calm: {fast: 60, enter: 90, leave: 60, slide: 60, knob: 0, cursor: 0, roll: 0, open: 90, close: 60, print: 0,
                wipeIn: 90, wipeOut: 60, lockIn: 120, lockOut: 160},
-        lively: {fast: 60, enter: 120, leave: 80, slide: 110, knob: 90, cursor: 70, roll: 150, open: 210, close: 110,
-                 print: 12, wipeIn: 140, wipeOut: 90, lockIn: 220, lockOut: 260},
-        playful: {fast: 70, enter: 140, leave: 90, slide: 130, knob: 100, cursor: 80, roll: 300, open: 250, close: 120,
-                  print: 18, wipeIn: 160, wipeOut: 100, lockIn: 240, lockOut: 300}
+        lively: {fast: 0, enter: 120, leave: 80, slide: 110, knob: 90, cursor: 70, roll: 150, open: 300, close: 200,
+                 print: 12, wipeIn: 220, wipeOut: 160, lockIn: 220, lockOut: 260},
+        playful: {fast: 0, enter: 140, leave: 90, slide: 130, knob: 100, cursor: 80, roll: 300, open: 380, close: 240,
+                  print: 18, wipeIn: 260, wipeOut: 180, lockIn: 240, lockOut: 300}
     })
     readonly property var tuiT: tuiTimes[tuiLevel] || tuiTimes.off
     // A crisp ease-out for steps and glides, and its ease-in twin for things leaving (Easing.BezierSpline lists).
@@ -153,9 +156,6 @@ QtObject {
     function steps(px, size) {
         return size > 0 ? Math.ceil(px / size - 1e-6) * size : px;
     }
-    // Bumped each time a panel starts drawing its rows in (PanelContent), so blocks look up the case they sit in
-    // once per draw-in rather than on every frame (Block.sweepHost).
-    property int sweepGen: 0
     // The list cursor's glide: a row that loses the cursor leaves its place here, and the row that takes it next
     // (in the same list, within a moment) slides its cursor in from there. dy is the offset to start from.
     property var cursorMark_: null
