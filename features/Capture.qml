@@ -10,7 +10,8 @@ import "../core/keys.js" as KeyNames
 import "../components" as C
 
 // Screenshot or Record beside the title, the mode tiles, one module of options, then the recent shots and one large
-// action key at the bottom.
+// action key at the bottom. TUI: "❯ capture" as every panel's header, the modes as outlined keys (the chosen one on the
+// accent wash), the options in a block named for the kind, and the action a plain accent key.
 FocusScope {
     id: root
     readonly property string title: "Capture"
@@ -98,19 +99,27 @@ FocusScope {
         // Title, the kind, the shortcuts, close.
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 32
-            spacing: 12
+            Layout.preferredHeight: Theme.tui ? 24 : 32
+            spacing: Theme.tui ? Theme.cell : 12
+            C.Icon {
+                visible: Theme.tui
+                name: "terminal"
+                color: Theme.accent
+                Layout.leftMargin: 2
+                Layout.rightMargin: -Math.round(Theme.cell * 0.25)
+            }
             C.Label {
                 text: root.title
-                font.pixelSize: Theme.title
-                font.weight: 650
+                font.pixelSize: Theme.tui ? Theme.lead : Theme.title
+                font.weight: Theme.tui ? Font.Bold : 650
+                font.capitalization: Theme.tui ? Font.AllLowercase : Font.MixedCase
                 elide: Text.ElideNone
-                Layout.leftMargin: 2
+                Layout.leftMargin: Theme.tui ? 0 : 2
             }
             C.Segmented {
                 Layout.fillWidth: false
                 Layout.preferredWidth: Math.max(196, implicitWidth)
-                segmentHeight: 32
+                segmentHeight: Theme.tui ? 26 : 32
                 enabled: !root.pending
                 model: [{key: "screenshot", text: "Screenshot"}, {key: "recording", text: "Record", accessibleName: "Record the screen"}]
                 current: root.kind
@@ -126,8 +135,8 @@ FocusScope {
             }
             C.Button {
                 glyph: "close"
-                implicitWidth: 32
-                implicitHeight: 32
+                implicitWidth: Theme.tui ? 24 : 32
+                implicitHeight: Theme.tui ? 22 : 32
                 flat: true
                 hint: "Close · Escape"
                 onClicked: ShellState.close()
@@ -147,8 +156,8 @@ FocusScope {
                     readonly property bool on: root.effectiveMode === modelData.key
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
-                    implicitHeight: 84
-                    cornerRadius: 14
+                    implicitHeight: Theme.tui ? Theme.lines(3.4) : 84
+                    cornerRadius: Theme.tui ? Theme.radiusKey : 14
                     enabled: !root.pending && !root.recordingActive
                     Accessible.role: Accessible.RadioButton
                     Accessible.checkable: true
@@ -157,9 +166,13 @@ FocusScope {
                     Keys.onLeftPressed: root.stepMode(-1)
                     Keys.onRightPressed: root.stepMode(1)
                     onClicked: root.mode = modelData.key
+                    // TUI: an outlined key; the chosen mode on the accent wash with its glyph in the accent.
                     background: Rectangle {
                         radius: tile.cornerRadius
-                        color: tile.on ? Theme.raised : tile.hovered || tile.visualFocus ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
+                        border.width: Theme.tui && !tile.on ? 1 : 0
+                        border.color: Theme.frameColor
+                        color: Theme.tui ? (tile.on ? Theme.accentSoft : tile.hovered || tile.visualFocus ? tile.wash : "transparent")
+                             : tile.on ? Theme.raised : tile.hovered || tile.visualFocus ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
                         opacity: tile.enabled || tile.on ? 1 : Theme.disabledOpacity
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
                         C.Raise {
@@ -173,10 +186,10 @@ FocusScope {
                         ColumnLayout {
                             id: tileContent
                             anchors.centerIn: parent
-                            spacing: 8
+                            spacing: Theme.tui ? Theme.lines(0.3) : 8
                             C.Icon {
                                 name: tile.modelData.glyph
-                                size: 24
+                                size: Theme.tui ? Theme.iconLarge : 24
                                 color: tile.on ? Theme.accentText : Theme.textSecondary
                                 Layout.alignment: Qt.AlignHCenter
                             }
@@ -184,7 +197,7 @@ FocusScope {
                                 text: tile.modelData.text
                                 color: tile.on ? Theme.text : Theme.textSecondary
                                 font.pixelSize: Theme.label
-                                font.weight: Font.DemiBold
+                                font.weight: Theme.tui && !tile.on ? Font.Normal : Font.DemiBold
                                 Layout.alignment: Qt.AlignHCenter
                             }
                         }
@@ -193,19 +206,29 @@ FocusScope {
             }
         }
         // The options for this kind, one row each with a hairline between them.
+        // TUI: a block named for the kind, its rows without rules.
         Rectangle {
             Layout.fillWidth: true
-            implicitHeight: options.implicitHeight + 8
+            implicitHeight: options.implicitHeight + 8 + optionsFrame.overhang
             radius: Theme.radiusModule
-            color: Theme.module
+            color: Theme.tui ? "transparent" : Theme.module
+            C.Block {
+                id: optionsFrame
+                visible: Theme.tui
+                anchors.fill: parent
+                z: -1
+                title: root.kind === "screenshot" ? "screenshot" : "record"
+                scope: parent
+            }
             ColumnLayout {
                 id: options
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.margins: 4
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
+                anchors.topMargin: 4 + optionsFrame.overhang
+                anchors.leftMargin: Theme.tui ? Theme.cells(1.25) : 14
+                anchors.rightMargin: Theme.tui ? Theme.cells(1.25) : 14
                 spacing: 0
                 component OptionRow: Item {
                     id: optionRow
@@ -214,10 +237,10 @@ FocusScope {
                     property bool rule: true
                     default property alias trailing: trailingSlot.data
                     Layout.fillWidth: true
-                    implicitHeight: 44
+                    implicitHeight: Theme.tui ? Theme.lines(1.9) : 44
                     RowLayout {
                         anchors.fill: parent
-                        spacing: 12
+                        spacing: Theme.tui ? Theme.cell : 12
                         C.Label {
                             text: optionRow.text
                             Layout.fillWidth: true
@@ -236,7 +259,7 @@ FocusScope {
                         }
                     }
                     Rectangle {
-                        visible: optionRow.rule
+                        visible: optionRow.rule && !Theme.tui
                         anchors.bottom: parent.bottom
                         width: parent.width
                         height: 1
@@ -245,12 +268,12 @@ FocusScope {
                 }
                 OptionRow {
                     visible: root.kind === "screenshot" && root.effectiveMode !== "color"
-                    implicitHeight: 46
+                    implicitHeight: Theme.tui ? Theme.lines(2) : 46
                     text: "Delay"
                     C.Segmented {
                         Layout.fillWidth: false
                         Layout.preferredWidth: Math.max(4 * 52 + 3 * 2 + 6, implicitWidth)
-                        segmentHeight: 32
+                        segmentHeight: Theme.tui ? 26 : 32
                         trackColor: Theme.well
                         enabled: !root.pending
                         model: [0, 3, 5, 10].map(seconds => ({key: seconds, text: seconds === 0 ? "Off" : seconds + " s",
@@ -278,8 +301,8 @@ FocusScope {
                         text: "Open"
                         flat: true
                         labelSize: Theme.small
-                        implicitHeight: 26
-                        cornerRadius: 7
+                        implicitHeight: Theme.tui ? 22 : 26
+                        cornerRadius: Theme.tui ? Theme.radiusKey : 7
                         leftPadding: 8
                         rightPadding: 8
                         hint: "Open " + root.screenshotFolder
@@ -319,7 +342,7 @@ FocusScope {
                 OptionRow {
                     visible: root.kind === "recording"
                     rule: false
-                    implicitHeight: 40
+                    implicitHeight: Theme.tui ? Theme.lines(1.9) : 40
                     text: "One sound source at a time"
                     note: "Save to " + root.folderName(root.recordingFolder) + " · MP4"
                 }
@@ -370,7 +393,7 @@ FocusScope {
                             }
                             contentItem: Item {}
                             background: ClippingRectangle {
-                                radius: 9
+                                radius: Theme.tui ? Theme.radiusKey : 9
                                 color: Theme.well
                                 Image {
                                     anchors.fill: parent
@@ -395,23 +418,23 @@ FocusScope {
                                     text: Qt.formatTime(shots.get(shot.index, "fileModified"), ShellState.timeFormat)
                                     font.pixelSize: 11
                                     style: Text.Raised
-                                    styleColor: "#000000"
+                                    styleColor: Theme.tui ? Theme.backdrop : "#000000"
                                 }
                             }
                             // The newest shot carries the accent ring; the rest a hairline.
                             Rectangle {
                                 anchors.fill: parent
-                                anchors.margins: shot.index === 0 ? -2 : 0
-                                radius: 9 - anchors.margins
+                                anchors.margins: shot.index === 0 && !Theme.tui ? -2 : 0
+                                radius: (Theme.tui ? Theme.radiusKey : 9) - anchors.margins
                                 color: "transparent"
-                                border.width: shot.index === 0 ? 2 : 1
-                                border.color: shot.index === 0 ? Theme.accent : Theme.hairline
+                                border.width: shot.index === 0 && !Theme.tui ? 2 : 1
+                                border.color: shot.index === 0 ? Theme.accent : Theme.tui ? Theme.frameColor : Theme.hairline
                             }
                             Rectangle {
                                 anchors.fill: parent
                                 anchors.margins: -3
                                 visible: shot.visualFocus
-                                radius: 12
+                                radius: Theme.tui ? Theme.radiusKey + 3 : 12
                                 color: "transparent"
                                 border.width: 2
                                 border.color: Theme.text
@@ -433,8 +456,8 @@ FocusScope {
                     glyph: "folder"
                     flat: true
                     labelSize: Theme.small
-                    implicitHeight: 30
-                    cornerRadius: 8
+                    implicitHeight: Theme.tui ? 24 : 30
+                    cornerRadius: Theme.tui ? Theme.radiusKey : 8
                     leftPadding: 8
                     rightPadding: 10
                     Layout.leftMargin: -8
@@ -451,7 +474,7 @@ FocusScope {
                 implicitHeight: action.implicitHeight
                 RectangularShadow {
                     anchors.fill: action
-                    visible: !Theme.lowPower && action.accent && action.enabled
+                    visible: !Theme.lowPower && !Theme.tui && action.accent && action.enabled
                     radius: action.cornerRadius
                     blur: 20
                     offset.y: 8
@@ -470,17 +493,17 @@ FocusScope {
                     hint: root.missingTool ? "Install " + root.missingTool + " to " + (root.effectiveMode === "color" ? "pick colours" : root.kind === "screenshot" ? "take screenshots" : "record") : text
                     accent: !root.recordingActive
                     focus: true
-                    implicitHeight: 52
-                    cornerRadius: 14
-                    leftPadding: 22
-                    rightPadding: 22
+                    implicitHeight: Theme.tui ? 36 : 52
+                    cornerRadius: Theme.tui ? Theme.radiusKey : 14
+                    leftPadding: Theme.tui ? Theme.cells(2) : 22
+                    rightPadding: Theme.tui ? Theme.cells(2) : 22
                     labelSize: Theme.body
                     enabled: !root.pending && Backend.ready && !root.missingTool
                     onClicked: root.capture()
                     background: Rectangle {
                         readonly property bool lit: action.hovered || action.down || action.visualFocus
                         radius: action.cornerRadius
-                        color: !action.enabled ? Theme.module : action.accent ? (lit ? Theme.accentHover : Theme.accent) : (lit ? Theme.keyHover : Theme.keySelected)
+                        color: !action.enabled ? (Theme.tui ? Theme.trackColor : Theme.module) : action.accent ? (lit ? Theme.accentHover : Theme.accent) : (lit ? Theme.keyHover : Theme.keySelected)
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
                         C.Raise {
                             shown: action.enabled
@@ -517,7 +540,7 @@ FocusScope {
                                 text: action.text
                                 color: action.foreground
                                 font.pixelSize: action.labelSize
-                                font.weight: 650
+                                font.weight: Theme.tui ? Font.Bold : 650
                                 font.features: ({"tnum": 1})
                             }
                         }
