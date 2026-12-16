@@ -17,9 +17,10 @@ import "../components" as C
 FocusScope {
     id: root
     readonly property string title: "AirDrop"
-    readonly property bool showHeader: false
-    readonly property int panelWidth: 600
-    readonly property int panelHeight: browsing ? 640 : Math.ceil(body.implicitHeight) + Theme.casePadding * 2
+    readonly property bool showHeader: Theme.tui
+    readonly property string headerNote: browsing ? "choose files" : ""
+    readonly property int panelWidth: Theme.tui ? Math.max(640, Theme.cells(76)) : 600
+    readonly property int panelHeight: browsing ? 640 : Math.ceil(body.implicitHeight) + (Theme.tui ? 58 : Theme.casePadding * 2)
     property bool browsing: false
     readonly property bool canGoBack: browsing
     function back() {
@@ -54,7 +55,11 @@ FocusScope {
     }
     Component.onDestruction: AirDrop.endSearch()
     Keys.onPressed: event => {
-        if (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_V) {
+        if (Theme.tui && !browsing && event.modifiers === Qt.NoModifier && event.key >= Qt.Key_1 && event.key <= Qt.Key_3) {
+            const block = [receiveBlock, sendBlock, recentBlock][event.key - Qt.Key_1];
+            if (block.visible)
+                event.accepted = block.enter();
+        } else if (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_V) {
             paste();
             event.accepted = true;
         } else if (event.modifiers & Qt.ControlModifier && event.key === Qt.Key_O) {
@@ -118,9 +123,10 @@ FocusScope {
     ColumnLayout {
         id: body
         anchors.fill: parent
-        spacing: 10
+        spacing: Theme.tui ? Theme.lines(0.6) : 10
         // Title and close; Back while choosing files.
         RowLayout {
+            visible: !Theme.tui
             Layout.fillWidth: true
             Layout.preferredHeight: 32
             spacing: 10
@@ -142,7 +148,7 @@ FocusScope {
             C.Label {
                 text: root.browsing ? "Choose files" : root.title
                 font.pixelSize: Theme.title
-                font.weight: 650
+                font.weight: Theme.titleWeight
                 elide: Text.ElideNone
                 Layout.fillWidth: true
             }
@@ -264,507 +270,545 @@ FocusScope {
             }
         }
         // Receiving: what it is now in words, the extra ten minutes, and the choice.
-        Rectangle {
+        C.Block {
+            id: receiveBlock
+            title: "receive"
+            number: 1
             visible: AirDrop.available && !root.browsing
             Layout.fillWidth: true
-            implicitHeight: 60
-            radius: Theme.radiusTile
-            color: root.shownMode === "off" ? Theme.moduleAlt : Theme.raised
-            border.width: 1
-            border.color: root.shownMode === "off" ? Theme.hairline : "transparent"
-            Behavior on color {
-                ColorAnimation {
-                    duration: Theme.fast
-                }
-            }
-            C.Raise {
-                shown: root.shownMode !== "off"
-            }
-            RowLayout {
-                anchors.fill: parent
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
-                spacing: 12
-                C.GlyphTile {
-                    glyph: root.shownMode === "off" ? "eye-off" : "eye"
-                    size: 34
-                    selected: root.shownMode !== "off"
-                }
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 1
-                    C.Label {
-                        text: root.modeTitle
-                        font.pixelSize: Theme.body
-                        font.weight: Font.DemiBold
-                        font.features: ({"tnum": 1})
-                        color: Theme.text
-                        Layout.fillWidth: true
-                    }
-                    C.Label {
-                        text: root.statusText
-                        color: Theme.textDim
-                        font.pixelSize: Theme.small
-                        Layout.fillWidth: true
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: Theme.tui ? Theme.lines(2.8) : 60
+                radius: Theme.radiusTile
+                color: Theme.tui ? "transparent" : root.shownMode === "off" ? Theme.moduleAlt : Theme.raised
+                border.width: Theme.tui ? 0 : 1
+                border.color: root.shownMode === "off" ? Theme.hairline : "transparent"
+                Behavior on color {
+                    ColorAnimation {
+                        duration: Theme.fast
                     }
                 }
-                C.Chip {
-                    visible: AirDrop.mode === "visible" && AirDrop.receiverState === "ready"
-                    text: "+10 min"
-                    hint: "Stay visible ten more minutes"
-                    onClicked: AirDrop.extend()
+                C.Raise {
+                    shown: root.shownMode !== "off"
                 }
-                C.Segmented {
-                    fill: false
-                    segmentHeight: 32
-                    trackColor: Theme.well
-                    enabled: !AirDrop.recovering
-                    model: [{key: "off", text: "Off", hint: "Receive nothing"},
-                            {key: "visible", text: "Visible", hint: "Visible to everyone nearby for 10 minutes"},
-                            {key: "background", text: "Background", hint: "Show up when an iPhone nearby opens AirDrop"}]
-                    current: root.shownMode
-                    onActivated: key => AirDrop.setMode(key)
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    spacing: 12
+                    C.GlyphTile {
+                        glyph: root.shownMode === "off" ? "eye-off" : "eye"
+                        size: 34
+                        selected: root.shownMode !== "off"
+                    }
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1
+                        C.Label {
+                            text: root.modeTitle
+                            font.pixelSize: Theme.body
+                            font.weight: Font.DemiBold
+                            font.features: ({"tnum": 1})
+                            color: Theme.text
+                            Layout.fillWidth: true
+                        }
+                        C.Label {
+                            text: root.statusText
+                            color: Theme.textDim
+                            font.pixelSize: Theme.small
+                            Layout.fillWidth: true
+                        }
+                    }
+                    C.Chip {
+                        visible: AirDrop.mode === "visible" && AirDrop.receiverState === "ready"
+                        text: "+10 min"
+                        hint: "Stay visible ten more minutes"
+                        onClicked: AirDrop.extend()
+                    }
+                    C.Segmented {
+                        fill: false
+                        segmentHeight: 32
+                        trackColor: Theme.well
+                        enabled: !AirDrop.recovering
+                        model: [{key: "off", text: "Off", hint: "Receive nothing"},
+                                {key: "visible", text: "Visible", hint: "Visible to everyone nearby for 10 minutes"},
+                                {key: "background", text: "Background", hint: "Show up when an iPhone nearby opens AirDrop"}]
+                        current: root.shownMode
+                        onActivated: key => AirDrop.setMode(key)
+                    }
                 }
             }
         }
         // Send: a drop well, or what is chosen; then the devices to send it to. Files or a link dropped anywhere here
         // are taken.
-        Rectangle {
-            id: send
+        C.Block {
+            id: sendBlock
+            title: "send"
+            number: 2
             visible: AirDrop.available && !root.browsing
             Layout.fillWidth: true
-            implicitHeight: sendColumn.implicitHeight + 28
-            radius: Theme.radiusModule
-            color: Theme.module
-            border.width: 1
-            border.color: drop.containsDrag ? Theme.accentLine : "transparent"
-            Behavior on border.color {
-                ColorAnimation {
-                    duration: Theme.fast
-                }
-            }
-            DropArea {
-                id: drop
-                anchors.fill: parent
-                keys: ["text/uri-list"]
-                // Files, or a link dragged from a browser.
-                onDropped: event => {
-                    const urls = (event.urls || []).map(url => String(url));
-                    const paths = urls.filter(url => url.startsWith("file://"));
-                    const links = urls.filter(url => /^https?:\/\//i.test(url));
-                    if (paths.length)
-                        AirDrop.stage(paths);
-                    else if (!links.length || !AirDrop.stageUrl(links[0]))
-                        return;
-                    event.acceptProposedAction();
-                }
-            }
-            ColumnLayout {
-                id: sendColumn
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: 14
-                spacing: 12
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 28
-                    spacing: 8
-                    C.Label {
-                        text: "Send"
-                        font.pixelSize: Theme.body
-                        font.weight: Font.DemiBold
+            focused: holdsFocus || drop.containsDrag
+            Rectangle {
+                id: send
+                Layout.fillWidth: true
+                implicitHeight: sendColumn.implicitHeight + (Theme.tui ? 0 : 28)
+                radius: Theme.radiusModule
+                color: Theme.tui ? "transparent" : Theme.module
+                border.width: Theme.tui ? 0 : 1
+                border.color: drop.containsDrag ? Theme.accentLine : "transparent"
+                Behavior on border.color {
+                    ColorAnimation {
+                        duration: Theme.fast
                     }
-                    C.Label {
-                        visible: AirDrop.hasStaged
-                        text: AirDrop.stagedUrl ? "a link" : (AirDrop.staged.length === 1 ? "1 item" : AirDrop.staged.length + " items") + " · " + Format.bytes(AirDrop.stagedBytes)
-                        color: Theme.textDim
-                        font.pixelSize: Theme.small
-                        font.features: ({"tnum": 1})
+                }
+                DropArea {
+                    id: drop
+                    anchors.fill: parent
+                    keys: ["text/uri-list"]
+                    // Files, or a link dragged from a browser.
+                    onDropped: event => {
+                        const urls = (event.urls || []).map(url => String(url));
+                        const paths = urls.filter(url => url.startsWith("file://"));
+                        const links = urls.filter(url => /^https?:\/\//i.test(url));
+                        if (paths.length)
+                            AirDrop.stage(paths);
+                        else if (!links.length || !AirDrop.stageUrl(links[0]))
+                            return;
+                        event.acceptProposedAction();
+                    }
+                }
+                ColumnLayout {
+                    id: sendColumn
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: Theme.tui ? 0 : 14
+                    spacing: 12
+                    RowLayout {
                         Layout.fillWidth: true
-                    }
-                    Item {
-                        visible: !AirDrop.hasStaged
-                        Layout.fillWidth: true
-                    }
-                    C.Button {
-                        visible: AirDrop.hasStaged && !AirDrop.stagedUrl
-                        text: "Add"
-                        glyph: "plus"
-                        flat: true
-                        hint: "Add files · Ctrl+O"
-                        implicitHeight: 28
-                        enabled: !root.busy
-                        onClicked: root.browsing = true
-                    }
-                    C.Button {
-                        visible: AirDrop.hasStaged
-                        text: "Clear"
-                        flat: true
-                        implicitHeight: 28
-                        enabled: !root.busy
-                        onClicked: AirDrop.clearStaged()
-                    }
-                }
-                // Nothing chosen yet: where to drop, and the quick ways to choose.
-                Rectangle {
-                    visible: !AirDrop.hasStaged
-                    Layout.fillWidth: true
-                    implicitHeight: 156
-                    radius: Theme.radiusCard
-                    color: drop.containsDrag ? Theme.accentSoft : Theme.well
-                    border.width: 1
-                    border.color: drop.containsDrag ? Theme.accentLine : Theme.edge
-                    Behavior on color {
-                        ColorAnimation {
-                            duration: Theme.fast
+                        visible: !Theme.tui || AirDrop.hasStaged
+                        Layout.preferredHeight: 28
+                        spacing: 8
+                        C.Label {
+                            visible: !Theme.tui
+                            text: "Send"
+                            font.pixelSize: Theme.body
+                            font.weight: Font.DemiBold
+                        }
+                        C.Label {
+                            visible: AirDrop.hasStaged
+                            text: AirDrop.stagedUrl ? "a link" : (AirDrop.staged.length === 1 ? "1 item" : AirDrop.staged.length + " items") + " · " + Format.bytes(AirDrop.stagedBytes)
+                            color: Theme.textDim
+                            font.pixelSize: Theme.small
+                            font.features: ({"tnum": 1})
+                            Layout.fillWidth: true
+                        }
+                        Item {
+                            visible: !AirDrop.hasStaged
+                            Layout.fillWidth: true
+                        }
+                        C.Button {
+                            visible: AirDrop.hasStaged && !AirDrop.stagedUrl
+                            text: "Add"
+                            glyph: "plus"
+                            flat: true
+                            hint: "Add files · Ctrl+O"
+                            implicitHeight: 28
+                            enabled: !root.busy
+                            onClicked: root.browsing = true
+                        }
+                        C.Button {
+                            visible: AirDrop.hasStaged
+                            text: "Clear"
+                            flat: true
+                            implicitHeight: 28
+                            enabled: !root.busy
+                            onClicked: AirDrop.clearStaged()
                         }
                     }
-                    Column {
-                        anchors.centerIn: parent
-                        spacing: 6
-                        C.Icon {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            name: "send"
-                            size: 26
-                            color: drop.containsDrag ? Theme.accentText : Theme.textDim
-                            transform: Translate {
-                                y: drop.containsDrag && !Theme.reduced ? -4 : 0
-                                Behavior on y {
-                                    NumberAnimation {
-                                        duration: Theme.reduced ? 0 : Theme.enter
-                                        easing.type: Easing.OutBack
+                    // Nothing chosen yet: where to drop, and the quick ways to choose.
+                    Rectangle {
+                        visible: !AirDrop.hasStaged
+                        Layout.fillWidth: true
+                        implicitHeight: 156
+                        radius: Theme.radiusCard
+                        color: drop.containsDrag ? Theme.accentSoft : Theme.well
+                        border.width: 1
+                        border.color: drop.containsDrag ? Theme.accentLine : Theme.edge
+                        Behavior on color {
+                            ColorAnimation {
+                                duration: Theme.fast
+                            }
+                        }
+                        Column {
+                            anchors.centerIn: parent
+                            spacing: 6
+                            C.Icon {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                name: "send"
+                                size: 26
+                                color: drop.containsDrag ? Theme.accentText : Theme.textDim
+                                transform: Translate {
+                                    y: drop.containsDrag && !Theme.reduced && !Theme.tui ? -4 : 0
+                                    Behavior on y {
+                                        NumberAnimation {
+                                            duration: Theme.reduced ? 0 : Theme.enter
+                                            easing.type: Easing.OutBack
+                                        }
                                     }
                                 }
                             }
-                        }
-                        C.Label {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: drop.containsDrag ? "Drop to share" : "Drop files or a link here"
-                            font.pixelSize: Theme.body
-                            font.weight: Font.DemiBold
-                            color: drop.containsDrag ? Theme.accentText : Theme.text
-                        }
-                        C.Label {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: "Ctrl+O to browse · Ctrl+V to paste a link"
-                            color: Theme.textDim
-                            font.pixelSize: Theme.small
-                        }
-                        Item {
-                            width: 1
-                            height: 4
-                        }
-                        Row {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            spacing: 8
-                            C.Button {
-                                text: "Browse"
-                                glyph: "folder"
-                                implicitHeight: 32
-                                onClicked: root.browsing = true
+                            C.Label {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: drop.containsDrag ? "Drop to share" : "Drop files or a link here"
+                                font.pixelSize: Theme.body
+                                font.weight: Font.DemiBold
+                                color: drop.containsDrag ? Theme.accentText : Theme.text
                             }
-                            C.Button {
-                                visible: root.latestShot !== ""
-                                text: "Latest screenshot"
-                                glyph: "image"
-                                implicitHeight: 32
-                                onClicked: AirDrop.stage([root.latestShot])
+                            C.Label {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                visible: !Theme.tui
+                                text: "Ctrl+O to browse · Ctrl+V to paste a link"
+                                color: Theme.textDim
+                                font.pixelSize: Theme.small
                             }
-                            C.Button {
-                                visible: root.clipboardLink
-                                text: "Link from clipboard"
-                                glyph: "link"
-                                implicitHeight: 32
-                                onClicked: AirDrop.stageUrl(root.clipboard)
+                            Item {
+                                width: 1
+                                height: 4
+                            }
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: 8
+                                C.Button {
+                                    text: "Browse"
+                                    glyph: "folder"
+                                    implicitHeight: 32
+                                    onClicked: root.browsing = true
+                                }
+                                C.Button {
+                                    visible: root.latestShot !== ""
+                                    text: "Latest screenshot"
+                                    glyph: "image"
+                                    implicitHeight: 32
+                                    onClicked: AirDrop.stage([root.latestShot])
+                                }
+                                C.Button {
+                                    visible: root.clipboardLink
+                                    text: "Link from clipboard"
+                                    glyph: "link"
+                                    implicitHeight: 32
+                                    onClicked: AirDrop.stageUrl(root.clipboard)
+                                }
                             }
                         }
                     }
-                }
-                // What is chosen, a row each; four at most, then how many more.
-                ColumnLayout {
-                    visible: AirDrop.hasStaged
-                    Layout.fillWidth: true
-                    spacing: 2
-                    Repeater {
-                        model: AirDrop.stagedUrl ? [{name: AirDrop.stagedUrl, kind: "link", size: -1}] : AirDrop.staged.slice(0, 4)
-                        RowLayout {
-                            id: item
-                            required property var modelData
-                            required property int index
-                            Layout.fillWidth: true
-                            Layout.preferredHeight: 36
-                            spacing: 10
-                            opacity: 0
-                            Component.onCompleted: opacity = 1
-                            Behavior on opacity {
-                                NumberAnimation {
-                                    duration: Theme.reduced ? 0 : Theme.enter
+                    // What is chosen, a row each; four at most, then how many more.
+                    ColumnLayout {
+                        visible: AirDrop.hasStaged
+                        Layout.fillWidth: true
+                        spacing: 2
+                        Repeater {
+                            model: AirDrop.stagedUrl ? [{name: AirDrop.stagedUrl, kind: "link", size: -1}] : AirDrop.staged.slice(0, 4)
+                            RowLayout {
+                                id: item
+                                required property var modelData
+                                required property int index
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 36
+                                spacing: 10
+                                opacity: 0
+                                Component.onCompleted: opacity = 1
+                                Behavior on opacity {
+                                    NumberAnimation {
+                                        duration: Theme.reduced ? 0 : Theme.enter
+                                    }
+                                }
+                                C.GlyphTile {
+                                    glyph: root.kindGlyph(item.modelData.kind)
+                                    size: 28
+                                    color: Theme.keyTile
+                                }
+                                C.Label {
+                                    text: item.modelData.name
+                                    font.pixelSize: Theme.label
+                                    elide: Text.ElideMiddle
+                                    Layout.fillWidth: true
+                                }
+                                C.Label {
+                                    visible: item.modelData.size >= 0
+                                    text: Format.bytes(item.modelData.size)
+                                    color: Theme.textDim
+                                    font.pixelSize: Theme.small
+                                    font.features: ({"tnum": 1})
+                                }
+                                C.Button {
+                                    glyph: "close"
+                                    flat: true
+                                    hint: "Remove"
+                                    implicitWidth: 28
+                                    implicitHeight: 28
+                                    enabled: !root.busy
+                                    onClicked: AirDrop.unstage(AirDrop.stagedUrl ? -1 : item.index)
                                 }
                             }
-                            C.GlyphTile {
-                                glyph: root.kindGlyph(item.modelData.kind)
+                        }
+                        C.Label {
+                            visible: !AirDrop.stagedUrl && AirDrop.staged.length > 4
+                            text: "and " + (AirDrop.staged.length - 4) + " more"
+                            color: Theme.textDim
+                            font.pixelSize: Theme.small
+                            Layout.leftMargin: 38
+                            Layout.topMargin: 2
+                        }
+                    }
+                    // The devices nearby, once there is something to send.
+                    Rectangle {
+                        visible: AirDrop.hasStaged || AirDrop.looking || AirDrop.peers.count > 0
+                        Layout.fillWidth: true
+                        implicitHeight: 1
+                        color: Theme.tui ? Theme.ruleColor : Theme.hairline
+                    }
+                    RowLayout {
+                        visible: AirDrop.hasStaged || AirDrop.looking || AirDrop.peers.count > 0
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 28
+                        spacing: 8
+                        C.Label {
+                            text: "Send to"
+                            font.pixelSize: Theme.body
+                            font.weight: Font.DemiBold
+                        }
+                        C.Label {
+                            text: root.sendStatus
+                            color: root.busy ? Theme.accentText : Theme.textDim
+                            font.pixelSize: Theme.small
+                            font.features: ({"tnum": 1})
+                            Layout.fillWidth: true
+                        }
+                        C.Button {
+                            visible: root.busy
+                            text: "Cancel"
+                            implicitHeight: 28
+                            onClicked: AirDrop.cancel(AirDrop.sending.peerId)
+                        }
+                        C.Button {
+                            visible: AirDrop.looking && !root.busy
+                            text: "Stop"
+                            flat: true
+                            hint: "Stop looking; Wi-Fi gets the radio back"
+                            implicitHeight: 28
+                            onClicked: AirDrop.endSearch()
+                        }
+                        C.Button {
+                            visible: !AirDrop.looking
+                            text: AirDrop.sendState === "ended" ? "Look again" : "Look for devices"
+                            glyph: "search"
+                            accent: AirDrop.hasStaged
+                            enabled: !AirDrop.recovering
+                            implicitHeight: 28
+                            onClicked: AirDrop.search()
+                        }
+                    }
+                    // No device yet: the radar while looking, else why not and what to do.
+                    RowLayout {
+                        visible: AirDrop.peers.count === 0 && (AirDrop.hasStaged || AirDrop.looking)
+                        Layout.fillWidth: true
+                        Layout.leftMargin: -6
+                        spacing: 8
+                        // Room for the rings to widen without reaching the edge or the row above.
+                        Item {
+                            implicitWidth: 60
+                            implicitHeight: Theme.tui ? Theme.lines(2.8) : 60
+                            AirDropRadar {
+                                anchors.centerIn: parent
                                 size: 28
-                                color: Theme.keyTile
+                                live: AirDrop.looking
                             }
+                        }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 2
                             C.Label {
-                                text: item.modelData.name
+                                text: root.searchWords[0]
                                 font.pixelSize: Theme.label
-                                elide: Text.ElideMiddle
+                                font.weight: Font.DemiBold
                                 Layout.fillWidth: true
                             }
                             C.Label {
-                                visible: item.modelData.size >= 0
-                                text: Format.bytes(item.modelData.size)
+                                text: root.searchWords[1]
                                 color: Theme.textDim
                                 font.pixelSize: Theme.small
-                                font.features: ({"tnum": 1})
-                            }
-                            C.Button {
-                                glyph: "close"
-                                flat: true
-                                hint: "Remove"
-                                implicitWidth: 28
-                                implicitHeight: 28
-                                enabled: !root.busy
-                                onClicked: AirDrop.unstage(AirDrop.stagedUrl ? -1 : item.index)
+                                wrapMode: Text.WordWrap
+                                elide: Text.ElideNone
+                                Layout.fillWidth: true
                             }
                         }
                     }
-                    C.Label {
-                        visible: !AirDrop.stagedUrl && AirDrop.staged.length > 4
-                        text: "and " + (AirDrop.staged.length - 4) + " more"
-                        color: Theme.textDim
-                        font.pixelSize: Theme.small
-                        Layout.leftMargin: 38
-                        Layout.topMargin: 2
-                    }
-                }
-                // The devices nearby, once there is something to send.
-                Rectangle {
-                    visible: AirDrop.hasStaged || AirDrop.looking || AirDrop.peers.count > 0
-                    Layout.fillWidth: true
-                    implicitHeight: 1
-                    color: Theme.hairline
-                }
-                RowLayout {
-                    visible: AirDrop.hasStaged || AirDrop.looking || AirDrop.peers.count > 0
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 28
-                    spacing: 8
-                    C.Label {
-                        text: "Send to"
-                        font.pixelSize: Theme.body
-                        font.weight: Font.DemiBold
-                    }
-                    C.Label {
-                        text: root.sendStatus
-                        color: root.busy ? Theme.accentText : Theme.textDim
-                        font.pixelSize: Theme.small
-                        font.features: ({"tnum": 1})
+                    // Four to a row, each filling its share.
+                    Flow {
+                        id: peerFlow
+                        visible: AirDrop.peers.count > 0
                         Layout.fillWidth: true
-                    }
-                    C.Button {
-                        visible: root.busy
-                        text: "Cancel"
-                        implicitHeight: 28
-                        onClicked: AirDrop.cancel(AirDrop.sending.peerId)
-                    }
-                    C.Button {
-                        visible: AirDrop.looking && !root.busy
-                        text: "Stop"
-                        flat: true
-                        hint: "Stop looking; Wi-Fi gets the radio back"
-                        implicitHeight: 28
-                        onClicked: AirDrop.endSearch()
-                    }
-                    C.Button {
-                        visible: !AirDrop.looking
-                        text: AirDrop.sendState === "ended" ? "Look again" : "Look for devices"
-                        glyph: "search"
-                        accent: AirDrop.hasStaged
-                        enabled: !AirDrop.recovering
-                        implicitHeight: 28
-                        onClicked: AirDrop.search()
-                    }
-                }
-                // No device yet: the radar while looking, else why not and what to do.
-                RowLayout {
-                    visible: AirDrop.peers.count === 0 && (AirDrop.hasStaged || AirDrop.looking)
-                    Layout.fillWidth: true
-                    Layout.leftMargin: -6
-                    spacing: 8
-                    // Room for the rings to widen without reaching the edge or the row above.
-                    Item {
-                        implicitWidth: 60
-                        implicitHeight: 60
-                        AirDropRadar {
-                            anchors.centerIn: parent
-                            size: 28
-                            live: AirDrop.looking
-                        }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 2
-                        C.Label {
-                            text: root.searchWords[0]
-                            font.pixelSize: Theme.label
-                            font.weight: Font.DemiBold
-                            Layout.fillWidth: true
-                        }
-                        C.Label {
-                            text: root.searchWords[1]
-                            color: Theme.textDim
-                            font.pixelSize: Theme.small
-                            wrapMode: Text.WordWrap
-                            elide: Text.ElideNone
-                            Layout.fillWidth: true
-                        }
-                    }
-                }
-                // Four to a row, each filling its share.
-                Flow {
-                    id: peerFlow
-                    visible: AirDrop.peers.count > 0
-                    Layout.fillWidth: true
-                    spacing: 4
-                    readonly property real cell: Math.floor((width - spacing * 3) / 4)
-                    Repeater {
-                        model: AirDrop.peers
-                        AirDropPeer {
-                            required property int index
-                            width: peerFlow.cell
-                            order: index
-                            ready: AirDrop.hasStaged && !root.busy && AirDrop.looking
-                            onClicked: moving ? AirDrop.cancel(peerId) : AirDrop.sendTo(peerId)
+                        spacing: 4
+                        readonly property real cell: Math.floor((width - spacing * 3) / 4)
+                        Repeater {
+                            model: AirDrop.peers
+                            AirDropPeer {
+                                required property int index
+                                width: peerFlow.cell
+                                order: index
+                                ready: AirDrop.hasStaged && !root.busy && AirDrop.looking
+                                onClicked: moving ? AirDrop.cancel(peerId) : AirDrop.sendTo(peerId)
+                            }
                         }
                     }
                 }
             }
         }
         // What came and went this session, else the newest files in the AirDrop folder. A row opens what it names.
-        Rectangle {
+        C.Block {
+            id: recentBlock
+            title: "recent"
+            note: "open folder"
+            noteHint: "Open folder"
+            onNoteClicked: ShellState.openPath(AirDrop.folderPath)
+            number: 3
             visible: AirDrop.available && !root.browsing && (AirDrop.recent.length > 0 || root.folderRows.length > 0)
             Layout.fillWidth: true
-            implicitHeight: recentColumn.implicitHeight + 20
-            radius: Theme.radiusModule
-            color: Theme.module
-            ColumnLayout {
-                id: recentColumn
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.top: parent.top
-                anchors.margins: 10
-                spacing: 2
-                RowLayout {
-                    Layout.fillWidth: true
-                    Layout.leftMargin: 4
-                    Layout.bottomMargin: 2
-                    C.Label {
-                        text: "Recent"
-                        font.pixelSize: Theme.body
-                        font.weight: Font.DemiBold
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: recentColumn.implicitHeight + (Theme.tui ? 0 : 20)
+                radius: Theme.radiusModule
+                color: Theme.tui ? "transparent" : Theme.module
+                ColumnLayout {
+                    id: recentColumn
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    anchors.margins: Theme.tui ? 0 : 10
+                    spacing: 2
+                    RowLayout {
                         Layout.fillWidth: true
-                    }
-                    C.Button {
-                        text: "Open folder"
-                        glyph: "folder"
-                        flat: true
-                        implicitHeight: 28
-                        onClicked: ShellState.openPath(AirDrop.folderPath)
-                    }
-                }
-                Repeater {
-                    model: AirDrop.recent.length ? AirDrop.recent.slice(0, 3) : root.folderRows
-                    AbstractButton {
-                        id: entry
-                        required property var modelData
-                        readonly property string target: modelData.url || (modelData.paths && modelData.paths.length ? modelData.paths[0] : "")
-                        readonly property bool good: modelData.phase === "done"
-                        readonly property bool picture: good && !modelData.url && /\.(jpe?g|png|webp|gif)$/i.test(target)
-                        Layout.fillWidth: true
-                        implicitHeight: 48
-                        enabled: good && target !== ""
-                        hoverEnabled: true
-                        Accessible.name: (modelData.url ? "Open link " : "Open ") + modelData.title
-                        onClicked: modelData.url ? AirDrop.openLink(modelData.url) : ShellState.openPath(target)
-                        background: Rectangle {
-                            radius: Theme.radiusKey
-                            color: entry.hovered || entry.visualFocus ? Theme.rowWash(entry.down) : "transparent"
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: Theme.fast
-                                }
-                            }
+                        visible: !Theme.tui
+                        Layout.leftMargin: 4
+                        Layout.bottomMargin: 2
+                        C.Label {
+                            visible: !Theme.tui
+                            text: "Recent"
+                            font.pixelSize: Theme.body
+                            font.weight: Font.DemiBold
+                            Layout.fillWidth: true
                         }
-                        contentItem: RowLayout {
-                            spacing: 10
-                            // A picture shows itself; anything else its direction.
-                            Rectangle {
-                                implicitWidth: 34
-                                implicitHeight: 34
-                                radius: 9
-                                color: Theme.keyTile
-                                clip: true
-                                Layout.leftMargin: 4
-                                C.Icon {
-                                    anchors.centerIn: parent
-                                    visible: thumb.status !== Image.Ready
-                                    name: entry.modelData.url ? "link" : entry.modelData.dir === "out" ? "send" : "download"
-                                    size: 16
-                                    color: entry.good ? Theme.text : Theme.dangerText
-                                }
-                                Image {
-                                    id: thumb
-                                    anchors.fill: parent
-                                    anchors.margins: 2
-                                    source: entry.picture ? "file://" + entry.target.split("/").map(encodeURIComponent).join("/") : ""
-                                    fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
-                                    sourceSize: Qt.size(68, 68)
+                        C.Button {
+                            text: "Open folder"
+                            glyph: "folder"
+                            flat: true
+                            implicitHeight: 28
+                            onClicked: ShellState.openPath(AirDrop.folderPath)
+                        }
+                    }
+                    Repeater {
+                        model: AirDrop.recent.length ? AirDrop.recent.slice(0, 3) : root.folderRows
+                        AbstractButton {
+                            id: entry
+                            required property var modelData
+                            readonly property string target: modelData.url || (modelData.paths && modelData.paths.length ? modelData.paths[0] : "")
+                            readonly property bool good: modelData.phase === "done"
+                            readonly property bool picture: good && !modelData.url && /\.(jpe?g|png|webp|gif)$/i.test(target)
+                            Layout.fillWidth: true
+                            implicitHeight: 48
+                            enabled: good && target !== ""
+                            hoverEnabled: true
+                            Accessible.name: (modelData.url ? "Open link " : "Open ") + modelData.title
+                            onClicked: modelData.url ? AirDrop.openLink(modelData.url) : ShellState.openPath(target)
+                            background: Rectangle {
+                                radius: Theme.radiusKey
+                                C.Highlight { chosen: entry.visualFocus; hovered: entry.hovered; down: entry.down }
+                                color: Theme.tui ? "transparent" : entry.hovered || entry.visualFocus ? Theme.rowWash(entry.down) : "transparent"
+                                Behavior on color {
+                                    ColorAnimation {
+                                        duration: Theme.fast
+                                    }
                                 }
                             }
-                            ColumnLayout {
-                                spacing: 0
-                                Layout.fillWidth: true
-                                C.Label {
-                                    text: entry.modelData.title
-                                    font.pixelSize: Theme.label
-                                    elide: Text.ElideMiddle
+                            contentItem: RowLayout {
+                                spacing: 10
+                                // A picture shows itself; anything else its direction.
+                                Rectangle {
+                                    implicitWidth: 34
+                                    implicitHeight: 34
+                                    radius: Theme.tui ? Theme.radiusKey : 9
+                                    color: Theme.keyTile
+                                    clip: true
+                                    Layout.leftMargin: 4
+                                    C.Icon {
+                                        anchors.centerIn: parent
+                                        visible: thumb.status !== Image.Ready
+                                        name: entry.modelData.url ? "link" : entry.modelData.dir === "out" ? "send" : "download"
+                                        size: 16
+                                        color: entry.good ? Theme.text : Theme.dangerText
+                                    }
+                                    Image {
+                                        id: thumb
+                                        anchors.fill: parent
+                                        anchors.margins: 2
+                                        source: entry.picture ? "file://" + entry.target.split("/").map(encodeURIComponent).join("/") : ""
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        sourceSize: Qt.size(68, 68)
+                                    }
+                                }
+                                ColumnLayout {
+                                    spacing: 0
                                     Layout.fillWidth: true
+                                    C.Label {
+                                        text: entry.modelData.title
+                                        color: Theme.tui && entry.visualFocus ? Theme.accentText : Theme.text
+                                        font.pixelSize: Theme.label
+                                        elide: Text.ElideMiddle
+                                        Layout.fillWidth: true
+                                    }
+                                    C.Label {
+                                        readonly property var m: entry.modelData
+                                        text: [m.who ? (m.dir === "out" ? "to " : "from ") + m.who : "",
+                                               m.phase === "done" ? (m.bytes ? Format.bytes(m.bytes) : "")
+                                               : ({declined: "declined", failed: m.dir === "in" ? "didn't arrive" : "didn't send", cancelled: "cancelled"})[m.phase] || "",
+                                               m.time ? root.ago(m.time) : ""].filter(part => part).join(" · ")
+                                        color: entry.good ? Theme.textDim : Theme.dangerText
+                                        font.pixelSize: Theme.small
+                                        Layout.fillWidth: true
+                                    }
                                 }
                                 C.Label {
-                                    readonly property var m: entry.modelData
-                                    text: [m.who ? (m.dir === "out" ? "to " : "from ") + m.who : "",
-                                           m.phase === "done" ? (m.bytes ? Format.bytes(m.bytes) : "")
-                                           : ({declined: "declined", failed: m.dir === "in" ? "didn't arrive" : "didn't send", cancelled: "cancelled"})[m.phase] || "",
-                                           m.time ? root.ago(m.time) : ""].filter(part => part).join(" · ")
-                                    color: entry.good ? Theme.textDim : Theme.dangerText
+                                    visible: entry.enabled && entry.hovered
+                                    text: entry.modelData.url ? "Open link" : "Open"
+                                    color: Theme.textDim
                                     font.pixelSize: Theme.small
-                                    Layout.fillWidth: true
                                 }
-                            }
-                            C.Label {
-                                visible: entry.enabled && entry.hovered
-                                text: entry.modelData.url ? "Open link" : "Open"
-                                color: Theme.textDim
-                                font.pixelSize: Theme.small
-                            }
-                            C.Button {
-                                visible: entry.good && !entry.modelData.url && entry.target !== ""
-                                glyph: "folder"
-                                hint: "Show in folder"
-                                flat: true
-                                implicitWidth: 28
-                                implicitHeight: 28
-                                Layout.rightMargin: 4
-                                onClicked: ShellState.openPath(entry.target.slice(0, entry.target.lastIndexOf("/")))
+                                C.Button {
+                                    visible: entry.good && !entry.modelData.url && entry.target !== ""
+                                    glyph: "folder"
+                                    hint: "Show in folder"
+                                    flat: true
+                                    implicitWidth: 28
+                                    implicitHeight: 28
+                                    Layout.rightMargin: 4
+                                    onClicked: ShellState.openPath(entry.target.slice(0, entry.target.lastIndexOf("/")))
+                                }
                             }
                         }
                     }
                 }
             }
+        }
+        C.DashRule { visible: shortcuts.visible; Layout.fillWidth: true }
+        RowLayout {
+            id: shortcuts
+            visible: Theme.tui && AirDrop.available && !root.browsing
+            spacing: Theme.cells(2)
+            C.KeyHint { text: "Ctrl+O browse" }
+            C.KeyHint { text: "Ctrl+V paste" }
+            C.KeyHint { visible: AirDrop.hasStaged && !root.busy; text: "Del remove" }
         }
     }
     // The newest files received before this session, for Recent. A folder that doesn't exist yet leaves a folder model
