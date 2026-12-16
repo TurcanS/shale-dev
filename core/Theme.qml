@@ -33,8 +33,8 @@ QtObject {
         return Palette.mixOklab(Qt.color(color), accent, fraction);
     }
     readonly property real tuiTint: 0.02
-    readonly property color tuiBase: tuiMix(tuiTone.base, tuiTint)
-    readonly property color tuiText: tuiMix(tuiTone.greys[0], tuiTint)
+    readonly property color tuiBase: tui ? tuiMix(tuiTone.base, tuiTint) : rackSurfaces.caseColor
+    readonly property color tuiText: tui ? tuiMix(tuiTone.greys[0], tuiTint) : rackSurfaces.text
     readonly property var surfaces: tui ? ({
         backdrop: tuiMix(tuiTone.backdrop, tuiTint), caseColor: tuiBase, module: tuiBase, moduleAlt: tuiBase, group: tuiBase,
         well: mix(tuiBase, tuiText, 0.05), key: mix(tuiBase, tuiText, 0.05), keyTile: tuiBase,
@@ -87,7 +87,7 @@ QtObject {
     function shade(opacity) {
         return tint(mix(backdrop, Qt.rgba(0, 0, 0, 1), 0.6), opacity);
     }
-    // Glows and live meters in TUI: off when motion is reduced or effects are trimmed.
+    // TUI uses plain fills. Live meters run independently of glows.
     readonly property bool glows: !tui && !reduced && !lowPower
     // Per-app tags and other small series: the accent and its partner hue in turn.
     function seriesColor(index) {
@@ -185,6 +185,8 @@ QtObject {
     // chroma at the usual ANSI hues, the bright eight are lighter; black and white come from the surfaces. For charts
     // and states in TUI (the accent stays the highlight). Read by name: Theme.ansi.green, Theme.ansi.brightBlue.
     readonly property var ansi: {
+        if (!tui)
+            return {};
         const base = Palette.oklch(accent);
         const grey = accent.hslSaturation < 0.05;
         const l = Math.max(0.68, Math.min(0.78, base.l)), c = grey ? 0.09 : Math.max(0.09, Math.min(0.14, base.c));
@@ -212,14 +214,22 @@ QtObject {
         FontLoader { id: monoFile; source: "../assets/fonts/MartianMono/MartianMono-Regular.ttf" },
         FontLoader { source: "../assets/fonts/MartianMono/MartianMono-Medium.ttf" },
         FontLoader { source: "../assets/fonts/MartianMono/MartianMono-SemiBold.ttf" },
-        FontLoader { source: "../assets/fonts/MartianMono/MartianMono-Bold.ttf" },
-        FontLoader { id: termFile; source: "../assets/fonts/JetBrainsMono/JetBrainsMono-Regular.ttf" },
-        FontLoader { source: "../assets/fonts/JetBrainsMono/JetBrainsMono-Medium.ttf" },
-        FontLoader { source: "../assets/fonts/JetBrainsMono/JetBrainsMono-SemiBold.ttf" },
-        FontLoader { source: "../assets/fonts/JetBrainsMono/JetBrainsMono-Bold.ttf" }
+        FontLoader { source: "../assets/fonts/MartianMono/MartianMono-Bold.ttf" }
     ]
     readonly property var installedFonts: Qt.fontFamilies()
-    readonly property string terminal: termFile.status === FontLoader.Ready ? termFile.name
+    readonly property Loader terminalFiles: Loader {
+        active: Theme.tui
+        sourceComponent: FontLoader {
+            source: "../assets/fonts/JetBrainsMono/JetBrainsMono-Regular.ttf"
+            readonly property list<FontLoader> weights: [
+                FontLoader { source: "../assets/fonts/JetBrainsMono/JetBrainsMono-Medium.ttf" },
+                FontLoader { source: "../assets/fonts/JetBrainsMono/JetBrainsMono-SemiBold.ttf" },
+                FontLoader { source: "../assets/fonts/JetBrainsMono/JetBrainsMono-Bold.ttf" }
+            ]
+        }
+    }
+    readonly property FontLoader termFile: terminalFiles.item as FontLoader
+    readonly property string terminal: termFile && termFile.status === FontLoader.Ready ? termFile.name
                                        : installedFonts.indexOf("Adwaita Mono") >= 0 ? "Adwaita Mono" : "monospace"
     readonly property string font: tui ? terminal : sansFile.status === FontLoader.Ready ? sansFile.name
                                    : installedFonts.indexOf("Adwaita Sans") >= 0 ? "Adwaita Sans" : "sans-serif"
