@@ -38,12 +38,13 @@ print(" ".join(code))
 }
 
 restore() {
-  trap - EXIT INT TERM
+  trap - EXIT
+  trap '' HUP INT TERM
   say "Pointing your Shale shortcuts back at the installed Shale"
   rebind "$HOME/.local/bin/shale"
   say "Starting the installed Shale again"
-  if command -v shale >/dev/null; then shale start >/dev/null 2>&1 || systemctl --user start shale.service
-  else systemctl --user start shale.service; fi
+  systemctl --user reset-failed shale.service 2>/dev/null || true
+  systemctl --user start shale.service
 }
 
 backup_config() {
@@ -55,18 +56,28 @@ backup_config() {
 
 cmd_run() {
   [ -n "${WAYLAND_DISPLAY:-}" ] || die "run this inside your Hyprland session"
+  # A second runner must never restore the installed shell under the first one.
+  exec 9>"${XDG_RUNTIME_DIR:?}/shale-dev.lock"
+  flock -n 9 || die "a dev copy is already running"
   mkdir -p "$LOGS"
   local log="$LOGS/run-$(date +%Y%m%d-%H%M%S).log"
   ln -sfn "$log" "$LOGS/last.log"
   backup_config
-  say "Stopping the installed Shale"
-  systemctl --user stop shale.service || true
-  trap restore EXIT INT TERM
+  # A closed terminal can no longer accept even the first printf in restore.
+  trap 'restore >>"$LOGS/last.log" 2>&1' EXIT
+  trap 'exit 129' HUP
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
   # Your Shale shortcuts drive this copy while it runs.
   rebind "env SHALE_CONFIG=$DEV $DEV/scripts/shale"
   say "Running $DEV ($(git -C "$DEV" rev-parse --short HEAD) on $(git -C "$DEV" branch --show-current))"
   say "Ctrl+C to stop. Log: $log"
-  quickshell --path "$DEV" --no-duplicate 2>&1 | tee "$log"
+  # Order the handover both ways, including when an update starts shale.service mid-run.
+  # Wait for a child so a signal sent to the wrapper alone also runs the exit trap immediately.
+  systemd-run --user --scope --quiet --collect --unit=shale-dev.scope \
+    --property=Conflicts=shale.service --property=After=shale.service \
+    -- quickshell --path "$DEV" --no-duplicate 9>&- > >(tee "$log" 9>&-) 2>&1 &
+  wait "$!"
 }
 
 cmd_errors() {
