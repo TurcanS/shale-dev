@@ -55,7 +55,7 @@ Item {
     }
     RectangularShadow {
         anchors.fill: bar
-        visible: !Theme.lowPower
+        visible: !Theme.lowPower && !Theme.tui
         radius: bar.radius
         blur: 24
         offset.y: 10
@@ -65,7 +65,10 @@ Item {
         id: bar
         anchors.fill: parent
         radius: Theme.radiusCard
-        color: Theme.keySelected
+        // TUI: a framed line on the case's fill.
+        color: Theme.tui ? Theme.caseColor : Theme.keySelected
+        border.width: Theme.tui ? 1 : 0
+        border.color: Theme.frameColor
         Accessible.role: Accessible.StatusBar
         Accessible.name: root.text
         // Takes the clicks that miss Undo, so they don't reach the rows underneath.
@@ -83,12 +86,16 @@ Item {
                 Layout.fillWidth: true
             }
             C.Button {
+                id: undoKey
                 text: "Undo"
                 flat: true
+                bracketed: true
                 labelSize: Theme.label
                 implicitHeight: 32
-                cornerRadius: 8
-                foreground: Theme.accentText
+                cornerRadius: Theme.tui ? 0 : 8
+                foreground: Theme.tui ? (undoKey.engaged ? Theme.accentInk : Theme.accentText) : Theme.accentText
+                // TUI: the one action here lights in inverse video under the pointer.
+                selected: Theme.tui && undoKey.engaged
                 onClicked: {
                     root.close();
                     root.undone();

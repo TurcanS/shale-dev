@@ -4,7 +4,8 @@ import "../core"
 import "../services"
 
 // Live output spectrum. Levels come from the shared cava process in NowPlaying, which runs only
-// while some visualizer is active; with fewer bars each bar shows the peak of its cava bands.
+// while some visualizer is active; with fewer bars each bar shows the peak of its cava bands. TUI draws each bar as a
+// column of block characters: square, one colour, its height in eighths of a text line (▁▂▃▄▅▆▇█).
 Item {
     id: root
     property bool active: false
@@ -72,19 +73,24 @@ Item {
             Rectangle {
                 required property int index
                 readonly property real level: Math.pow(Math.min(1, (root.levels[index] || 0) / 1000), root.curve)
+                readonly property real eighth: Theme.line / 8
                 anchors.bottom: parent.bottom
                 width: (root.width - root.spacing * (root.bars - 1)) / root.bars
                 // A small floor keeps a resting baseline visible while audio fades in.
-                height: root.active ? Math.max(root.floor, level * root.height) : 0
-                topLeftRadius: Math.min(width / 2, root.maxRadius)
+                height: !root.active ? 0 : Theme.tui ? Math.max(eighth, Math.round(level * root.height / eighth) * eighth)
+                      : Math.max(root.floor, level * root.height)
+                topLeftRadius: Theme.tui ? 0 : Math.min(width / 2, root.maxRadius)
                 topRightRadius: topLeftRadius
-                gradient: Gradient {
+                color: root.color
+                gradient: Theme.tui ? null : barGradient
+                Gradient {
+                    id: barGradient
                     GradientStop { position: 0; color: root.color }
                     GradientStop { position: 1; color: Theme.tint(root.secondary, 0.45) }
                 }
                 Behavior on height {
                     NumberAnimation {
-                        duration: Theme.reduced || Theme.lowPower ? 0 : 80
+                        duration: Theme.reduced || Theme.lowPower || Theme.tui ? 0 : 80
                         easing.type: Easing.OutQuad
                     }
                 }

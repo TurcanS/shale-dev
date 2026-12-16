@@ -8,7 +8,7 @@ Rectangle {
     anchors.fill: parent
     anchors.margins: -inset
     z: 10
-    radius: Math.min(width, height) / 2
+    radius: Theme.round(Math.min(width, height))
     color: "transparent"
     border.width: Theme.focusWidth
     border.color: Theme.focusColor

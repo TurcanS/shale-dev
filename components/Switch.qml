@@ -7,7 +7,7 @@ Button {
     implicitWidth: 40
     implicitHeight: 22
     padding: 0
-    cornerRadius: 11
+    cornerRadius: Theme.round(22)
     Accessible.role: Accessible.CheckBox
     Accessible.checkable: true
     Accessible.checked: selected

@@ -166,7 +166,7 @@ Item {
         C.Button {
             glyph: "chevron"
             rotation: -90
-            cornerRadius: 8
+            cornerRadius: Theme.tui ? 0 : 8
             enabled: root.canEarlier
             hint: "Move " + root.label + " " + root.earlierWord
             implicitWidth: 28
@@ -176,7 +176,7 @@ Item {
         C.Button {
             glyph: "chevron"
             rotation: 90
-            cornerRadius: 8
+            cornerRadius: Theme.tui ? 0 : 8
             enabled: root.canLater
             hint: "Move " + root.label + " " + root.laterWord
             implicitWidth: 28

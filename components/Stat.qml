@@ -24,7 +24,7 @@ Card {
         anchors.margins: stat.inset
         spacing: 1
         Label { text: stat.label; font.pixelSize: Theme.small; color: Theme.textDim; Layout.fillWidth: true }
-        Label { text: stat.value; font.pixelSize: stat.valueSize; font.weight: 650; font.features: {"tnum": 1}; Layout.fillWidth: true }
+        Label { text: stat.value; font.pixelSize: stat.valueSize; font.weight: Theme.titleWeight; font.features: {"tnum": 1}; Layout.fillWidth: true }
         Caption { visible: stat.note !== ""; text: stat.note; font.pixelSize: stat.noteSize; color: stat.noteColor; Layout.fillWidth: true }
     }
 }

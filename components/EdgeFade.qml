@@ -2,7 +2,8 @@ import QtQuick
 import "../core"
 
 // A soft fade over the bottom edge of a scrolling view while more lies below it, so a row cut by the edge reads as
-// "there is more" rather than as a clipped panel. Anchor it to the view's bottom, over the view.
+// "there is more" rather than as a clipped panel. Anchor it to the view's bottom, over the view. TUI has no fades: its
+// scrollbar stays shown while a view can scroll.
 Item {
     id: root
     // A Flickable (ListView, GridView) or a ScrollView's contentItem.
@@ -11,7 +12,7 @@ Item {
     // The surface the view sits on.
     property color tone: Theme.caseColor
     implicitHeight: 32
-    visible: !!target && target.contentHeight > target.height + 1 && !target.atYEnd
+    visible: !Theme.tui && !!target && target.contentHeight > target.height + 1 && !target.atYEnd
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {

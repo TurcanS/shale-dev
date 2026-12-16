@@ -6,7 +6,8 @@ import "../core"
 import "." as C
 
 // One level on one line: a 32 px icon key (a mute button when muteable), the name, a 6 px track with a light knob,
-// and the value. The fill is the accent; glow draws the volume fill as an accent gradient with a soft glow.
+// and the value. The fill is the accent; glow draws the volume fill as an accent gradient with a soft glow. TUI draws
+// the level as a cell bar, "▕████████░░░░▏ 62%", with no knob or glow; drag, wheel and keys work the same.
 RowLayout {
     id: root
     property string title: ""
@@ -35,7 +36,7 @@ RowLayout {
         implicitWidth: 32
         implicitHeight: 32
         radius: Theme.radiusKey
-        color: Theme.key
+        color: Theme.tui ? "transparent" : Theme.key
         C.Icon {
             anchors.centerIn: parent
             name: root.glyph
@@ -51,7 +52,7 @@ RowLayout {
         foreground: root.muted ? Theme.dangerText : Theme.text
         background: Rectangle {
             radius: Theme.radiusKey
-            color: root.muted ? (muteButton.hovered ? Theme.tint(Theme.danger, 0.24) : Theme.dangerSoft) : muteButton.hovered || muteButton.down ? Theme.keyHover : Theme.key
+            color: Theme.tui ? "transparent" : root.muted ? (muteButton.hovered ? Theme.tint(Theme.danger, 0.24) : Theme.dangerSoft) : muteButton.hovered || muteButton.down ? Theme.keyHover : Theme.key
             Behavior on color { ColorAnimation { duration: Theme.fast } }
         }
         hint: (root.muted ? "Unmute " : "Mute ") + root.title.toLowerCase()
@@ -89,42 +90,56 @@ RowLayout {
             enabled: !slider.pressed && !Motion.reduced
         }
         readonly property real drawn: Math.max(0, Math.min(1, shown))
-        background: Rectangle {
+        background: Item {
             x: slider.leftPadding
-            y: (slider.height - height) / 2
             width: slider.availableWidth
-            height: 6
-            radius: 3
-            color: Theme.key
-            Rectangle {
-                id: fillBar
-                readonly property bool lit: root.glow && !root.muted
-                width: Math.max(height, slider.drawn * parent.width)
-                height: parent.height
-                radius: 3
-                visible: slider.drawn > 0.002
+            height: slider.height
+            C.CellBar {
+                visible: Theme.tui
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                value: slider.drawn
+                ends: "▕▏"
                 color: root.muted ? Theme.textFaint : Theme.accent
-                gradient: lit ? volumeGradient : null
-                Behavior on color {
-                    ColorAnimation {
-                        duration: Theme.fast
+            }
+            Rectangle {
+                visible: !Theme.tui
+                y: (parent.height - height) / 2
+                width: parent.width
+                height: 6
+                radius: 3
+                color: Theme.key
+                Rectangle {
+                    id: fillBar
+                    readonly property bool lit: root.glow && !root.muted
+                    width: Math.max(height, slider.drawn * parent.width)
+                    height: parent.height
+                    radius: 3
+                    visible: slider.drawn > 0.002
+                    color: root.muted ? Theme.textFaint : Theme.accent
+                    gradient: lit ? volumeGradient : null
+                    Behavior on color {
+                        ColorAnimation {
+                            duration: Theme.fast
+                        }
                     }
-                }
-                Gradient {
-                    id: volumeGradient
-                    orientation: Gradient.Horizontal
-                    GradientStop { position: 0; color: Theme.accentSoft }
-                    GradientStop { position: 1; color: Theme.accent }
-                }
-                // The glow costs a blur pass; power saver goes without it.
-                layer.enabled: lit && !Theme.lowPower
-                layer.effect: MultiEffect {
-                    shadowEnabled: true
-                    shadowColor: Theme.accentGlow
-                    shadowBlur: 1
-                    blurMax: 12
-                    shadowHorizontalOffset: 0
-                    shadowVerticalOffset: 0
+                    Gradient {
+                        id: volumeGradient
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: Theme.accentSoft }
+                        GradientStop { position: 1; color: Theme.accent }
+                    }
+                    // The glow costs a blur pass; power saver goes without it.
+                    layer.enabled: lit && !Theme.lowPower && !Theme.tui
+                    layer.effect: MultiEffect {
+                        shadowEnabled: true
+                        shadowColor: Theme.accentGlow
+                        shadowBlur: 1
+                        blurMax: 12
+                        shadowHorizontalOffset: 0
+                        shadowVerticalOffset: 0
+                    }
                 }
             }
         }
@@ -135,6 +150,7 @@ RowLayout {
             height: 18
             // A soft shadow under the knob, drawn as a darker disc a pixel lower.
             Rectangle {
+                visible: !Theme.tui
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: 1
                 width: knob.width + 2
@@ -148,6 +164,7 @@ RowLayout {
             }
             Rectangle {
                 id: knob
+                visible: !Theme.tui
                 anchors.centerIn: parent
                 width: slider.pressed ? 18 : 16
                 height: width
@@ -162,13 +179,13 @@ RowLayout {
         }
     }
     C.Label {
-        text: root.muted ? "Off" : String(Math.round((slider.pressed ? slider.value : root.value) * 100))
+        text: root.muted ? "Off" : String(Math.round((slider.pressed ? slider.value : root.value) * 100)) + (Theme.tui ? "%" : "")
         color: root.muted ? Theme.textDim : Theme.textSecondary
         font.family: Theme.mono
         font.pixelSize: Theme.small
         font.features: {"tnum": 1}
         horizontalAlignment: Text.AlignRight
-        Layout.preferredWidth: 34
+        Layout.preferredWidth: Theme.tui ? Math.ceil(Theme.cell * 4) : 34
     }
     C.Button {
         visible: root.detailHint !== ""

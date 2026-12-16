@@ -56,7 +56,7 @@ Item {
         y: root.drop ? root.drop.y - 1 : 0
         width: root.drop ? root.drop.width - 24 : 0
         height: 2
-        radius: 1
+        radius: Theme.tui ? 0 : 1
         color: Theme.accent
     }
 }

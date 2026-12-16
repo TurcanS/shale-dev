@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import "../core"
 
 // A module with a large glyph tile, a headline and an optional level meter (accent from soft to full, danger when low).
+// TUI: an inner frame, the meter a cell bar.
 Rectangle {
     id: root
     property string title: ""
@@ -13,6 +14,8 @@ Rectangle {
     implicitHeight: content.implicitHeight + 2 * Theme.gapL
     radius: Theme.radiusModule
     color: Theme.module
+    border.width: Theme.tui ? 1 : 0
+    border.color: Theme.ruleColor
     ColumnLayout {
         id: content
         anchors.left: parent.left
@@ -33,7 +36,7 @@ Rectangle {
                 Label {
                     text: root.title
                     font.pixelSize: root.level >= 0 ? Theme.heading + 6 : Theme.heading
-                    font.weight: 650
+                    font.weight: Theme.titleWeight
                     font.features: {"tnum": 1}
                     Layout.fillWidth: true
                 }
@@ -47,8 +50,14 @@ Rectangle {
                 }
             }
         }
+        CellBar {
+            visible: Theme.tui && root.level >= 0
+            Layout.fillWidth: true
+            value: root.level
+            color: root.level < 0.15 ? Theme.danger : Theme.accent
+        }
         Rectangle {
-            visible: root.level >= 0
+            visible: !Theme.tui && root.level >= 0
             Layout.fillWidth: true
             implicitHeight: 6
             radius: 3

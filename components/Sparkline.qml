@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Shapes
 import "../core"
@@ -6,7 +7,7 @@ import "../core"
 // `end` span the width, so a short history grows in from the right. A null value breaks the line (the helper
 // wasn't sampling). An optional second series draws as a plain line in the design's `second` colour. The owner may
 // append to the arrays in place and bump `revision` instead of handing over new ones. `filled: false` draws the line
-// alone (a device that is asleep).
+// alone (a device that is asleep). TUI plots the same series in braille dots (Braille).
 Item {
     id: root
     property var values: []
@@ -56,10 +57,26 @@ Item {
         }
         return {line: lines.join(" "), area: areas.join(" ")};
     }
-    readonly property var mainPaths: paths(segments(values, revision), filled)
-    readonly property string secondaryLine: paths(segments(secondary, revision), false).line
+    readonly property var mainPaths: Theme.tui ? ({line: "", area: ""}) : paths(segments(values, revision), filled)
+    readonly property string secondaryLine: Theme.tui ? "" : paths(segments(secondary, revision), false).line
+    Loader {
+        anchors.fill: parent
+        active: Theme.tui
+        sourceComponent: Braille {
+            values: root.values
+            secondary: root.secondary
+            maximum: root.maximum
+            span: root.span
+            end: root.end
+            revision: root.revision
+            color: root.color
+            secondaryColor: root.secondaryColor
+            filled: root.filled
+        }
+    }
     Shape {
         anchors.fill: parent
+        visible: !Theme.tui
         ShapePath {
             strokeWidth: 0
             strokeColor: "transparent"

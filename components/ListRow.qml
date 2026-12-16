@@ -4,7 +4,8 @@ import "../core"
 
 // One row of a list: glyph (or an app image), title, subtitle, a check when selected, and a trailing slot for
 // buttons. Children go below the main line (a password field, a confirmation). Rows that only hold buttons set
-// interactive: false so the row itself doesn't light up.
+// interactive: false so the row itself doesn't light up. TUI: no tiles or fills; the chosen row is an inverse line
+// (accent fill, accentInk text) marked with ▸ in its first cell.
 Button {
     id: root
     property string subtitle: ""
@@ -31,20 +32,25 @@ Button {
     padding: Theme.gapM - 2
     topPadding: 7
     bottomPadding: 7
-    cornerRadius: Theme.radiusKey + 2
+    cornerRadius: Theme.tui ? 0 : Theme.radiusKey + 2
+    readonly property bool chosen: selected && interactive
+    readonly property color titleColor: Theme.tui && chosen ? Theme.accentInk : Theme.text
+    readonly property color subtitleColor: Theme.tui && chosen ? Theme.tint(Theme.accentInk, 0.72) : Theme.textDim
     // A whole row only gives a little under the pointer.
     scale: down && !Theme.reduced ? Theme.rowPressScale : 1
     pressDepth: 0
     // A module at rest; the chosen row is a raised neutral key.
     background: Rectangle {
         radius: root.cornerRadius
-        color: root.quiet ? (root.highlighted && !root.selected ? root.wash : "transparent")
+        color: Theme.tui ? (root.chosen ? Theme.accent : root.highlighted ? Theme.rowWash(root.down) : "transparent")
+             : root.quiet ? (root.highlighted && !root.selected ? root.wash : "transparent")
              : root.highlighted ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
         Behavior on color { ColorAnimation { duration: Theme.fast } }
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
             color: Theme.raised
+            visible: !Theme.tui
             opacity: root.selected && root.interactive ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.fast } }
         }
@@ -61,13 +67,21 @@ Button {
             Layout.fillWidth: true
             Layout.minimumHeight: 30
             spacing: Theme.gapM
+            // TUI: the chosen row's marker, a blank cell on the others so titles line up.
+            Label {
+                visible: Theme.tui
+                text: root.chosen ? "▸" : " "
+                color: root.titleColor
+                Layout.preferredWidth: Theme.cell
+                Layout.rightMargin: -Theme.gapS
+            }
             GlyphTile {
                 size: 30
-                color: selected ? Theme.accent : Theme.keyTile
-                glyphColor: selected ? Theme.accentInk : Theme.textSecondary
+                color: Theme.tui ? "transparent" : selected ? Theme.accent : Theme.keyTile
+                glyphColor: Theme.tui ? (root.chosen ? Theme.accentInk : Theme.textSecondary) : selected ? Theme.accentInk : Theme.textSecondary
                 visible: root.image === "" || root.tileImage
                 glyph: tileIcon.visible ? "" : root.glyph
-                selected: root.selected && root.interactive
+                selected: root.chosen && !Theme.tui
                 positive: root.positive
                 Image {
                     id: tileIcon
@@ -100,7 +114,8 @@ Button {
                 rowSpacing: 2
                 Label {
                     text: root.text
-                    color: Theme.text
+                    color: root.titleColor
+                    font.underline: Theme.tui && root.highlighted && !root.chosen
                     font.weight: root.inline || root.selected && root.interactive ? Font.DemiBold : Font.Medium
                     Layout.fillWidth: !root.inline
                     // From the row's own width: bound to the grid's width, it laid the grid out again and again.
@@ -109,7 +124,7 @@ Button {
                 Label {
                     visible: root.subtitle !== ""
                     text: root.subtitle
-                    color: Theme.textDim
+                    color: root.subtitleColor
                     font.pixelSize: root.inline ? Theme.label : Theme.small
                     Layout.fillWidth: true
                 }
@@ -117,7 +132,7 @@ Button {
             Icon {
                 visible: root.checkmark
                 name: "check"
-                color: Theme.accentText
+                color: Theme.tui && root.chosen ? Theme.accentInk : Theme.accentText
                 Layout.rightMargin: trailingRow.visibleChildren.length ? 0 : 4
             }
             RowLayout {

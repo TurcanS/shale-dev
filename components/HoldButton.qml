@@ -82,28 +82,30 @@ C.Button {
     background: Rectangle {
         readonly property bool lit: root.hovered || root.visualFocus || root.down
         radius: Theme.radiusCard
-        color: root.destructive ? (lit ? Theme.dangerSoft : Theme.dangerWash) : lit ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
-        border.width: root.destructive ? 1 : 0
-        border.color: Theme.dangerLine
+        // TUI: a box of rule lines (danger lines when destructive) that brightens under the pointer.
+        color: Theme.tui ? "transparent" : root.destructive ? (lit ? Theme.dangerSoft : Theme.dangerWash) : lit ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
+        border.width: root.destructive || Theme.tui ? 1 : 0
+        border.color: !Theme.tui || root.destructive ? Theme.dangerLine : lit ? Theme.frameColor : Theme.ruleColor
         C.Raise {
             shown: !root.destructive && root.enabled
             resting: true
             sunk: root.sunk
         }
 
-        // Clipped square on the right, so the fill keeps the key's rounded left end as it grows.
+        // Clipped square on the right, so the fill keeps the key's rounded left end as it grows. TUI fills whole cells.
         Item {
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            width: parent.width * root.progress
+            width: Theme.tui ? Math.floor(parent.width * root.progress / Theme.cell) * Theme.cell : parent.width * root.progress
             clip: true
 
             Rectangle {
                 width: root.width
                 height: parent.height
                 radius: Theme.radiusCard
-                color: root.destructive ? Theme.tint(Theme.danger, 0.28) : Theme.accentSoft
+                color: Theme.tui ? Theme.tint(root.destructive ? Theme.danger : Theme.accent, 0.32)
+                     : root.destructive ? Theme.tint(Theme.danger, 0.28) : Theme.accentSoft
             }
 
         }
@@ -137,6 +139,7 @@ C.Button {
             C.Label {
                 text: root.text
                 font.weight: Font.DemiBold
+                font.underline: Theme.tui && root.engaged && root.enabled
                 color: root.destructive ? Theme.dangerText : Theme.text
                 Layout.fillWidth: true
             }

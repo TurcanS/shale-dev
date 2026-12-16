@@ -4,9 +4,12 @@ import QtQuick.Layouts
 import "../core"
 // Qualified: QtQuick.Controls has its own Label, which would ignore the shell font and text size.
 import "." as C
+import "tui" as T
 
 // Secondary keys by default; accent is the primary action (accent fill, dark ink), danger is destructive (danger
 // edge, wash and text), selected is "on" (a raised neutral key with an accent glyph), flat has no key until hovered.
+// TUI draws the same key as text: "[ Lock ]" (flat and icon-only keys bare), hover brightens and underlines it, and
+// "on" (or a lit primary or danger key) is inverse video: an accent line behind accentInk text.
 AbstractButton {
     id: root
     property string glyph: ""
@@ -22,10 +25,21 @@ AbstractButton {
     property int labelSize: Theme.label
     property real cornerRadius: height > 40 ? Theme.radiusCard : Theme.radiusKey
     readonly property bool iconOnly: text === "" && glyph !== ""
+    // TUI: the label in brackets; flat keys and icon-only keys show their text or glyph alone. bracketPad is the room
+    // inside the brackets ("[ Lock ]"; chips use "" for "[rec]").
+    property bool bracketed: !flat && !iconOnly
+    property string bracketPad: " "
+    readonly property bool engaged: hovered || visualFocus || down
+    // TUI: drawn in inverse video.
+    readonly property bool inverse: Theme.tui && enabled && (selected || (accent || danger) && engaged)
+    readonly property color inverseColor: danger || tone === "danger" ? Theme.danger : Theme.accent
+    readonly property color tuiForeground: !enabled ? Theme.textFaint : inverse ? Theme.accentInk
+                                         : danger || tone === "danger" ? Theme.dangerText : tone === "warning" ? Theme.warning
+                                         : accent ? Theme.accentText : engaged ? Theme.text : Theme.textSecondary
     // Label and glyph share one colour, except that an "on" key keeps the accent on its glyph only. Controls built on
     // Button may set their own.
-    property color foreground: !enabled ? Theme.textFaint : danger || tone === "danger" ? Theme.dangerText : tone === "warning" ? Theme.warning : accent ? Theme.accentInk : Theme.text
-    property color glyphColor: enabled && selected && !accent && !danger && tone === "" ? Theme.accentText : foreground
+    property color foreground: Theme.tui ? tuiForeground : !enabled ? Theme.textFaint : danger || tone === "danger" ? Theme.dangerText : tone === "warning" ? Theme.warning : accent ? Theme.accentInk : Theme.text
+    property color glyphColor: !Theme.tui && enabled && selected && !accent && !danger && tone === "" ? Theme.accentText : foreground
     // Hover and press tints for keys without a fill of their own; translucent so they work on any surface.
     readonly property color wash: Theme.keyWash(down)
     // implicitContentWidth is the control's own measure of its content item: it follows a custom content item and
@@ -95,14 +109,15 @@ AbstractButton {
     background: Rectangle {
         readonly property bool lit: root.hovered || root.down || root.visualFocus
         radius: root.cornerRadius
-        color: !root.enabled ? (root.flat ? "transparent" : Theme.module)
+        color: Theme.tui ? "transparent"
+             : !root.enabled ? (root.flat ? "transparent" : Theme.module)
              : root.accent ? (lit ? Theme.accentHover : Theme.accent)
              : root.danger && !root.flat ? (lit ? Theme.dangerSoft : Theme.dangerWash)
              : root.danger ? (lit ? Theme.dangerWash : "transparent")
              : root.selected ? Theme.raised
              : root.flat ? (lit ? root.wash : "transparent")
              : lit ? Theme.keyHover : Theme.key
-        border.width: root.enabled && !root.flat && root.danger ? 1 : 0
+        border.width: root.enabled && !root.flat && root.danger && !Theme.tui ? 1 : 0
         border.color: Theme.dangerLine
         Behavior on color {
             ColorAnimation {
@@ -120,7 +135,7 @@ AbstractButton {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            visible: root.enabled && root.selected && !root.accent && !root.danger
+            visible: root.enabled && root.selected && !root.accent && !root.danger && !Theme.tui
             color: root.wash
             opacity: parent.lit ? 1 : 0
             Behavior on opacity {
@@ -128,6 +143,10 @@ AbstractButton {
                     duration: Theme.fast
                 }
             }
+        }
+        T.InverseLine {
+            shown: root.inverse
+            color: root.inverseColor
         }
     }
     Rectangle {
@@ -148,20 +167,31 @@ AbstractButton {
         color: "transparent"
         radius: (root.background as Rectangle)?.radius ?? root.cornerRadius
         border.width: Theme.focusWidth
-        border.color: root.accent ? Theme.accentInk : Theme.focusColor
+        border.color: root.accent && !Theme.tui ? Theme.accentInk : Theme.focusColor
         opacity: Theme.focusOpacity
     }
     contentItem: Item {
+        id: face
+        readonly property bool brackets: Theme.tui && root.bracketed
         // Summed from the parts rather than read from the layout, which only measures again on its next polish.
         // Rounded up: the layout gives the label whole pixels, and a fraction short would elide it.
         implicitWidth: Math.ceil((root.glyph !== "" ? glyphIcon.implicitWidth : 0) + (root.text !== "" ? label.implicitWidth : 0)
-                       + (root.glyph !== "" && root.text !== "" ? contents.spacing : 0))
+                       + (root.glyph !== "" && root.text !== "" ? (Theme.tui ? Theme.cell : contents.spacing) : 0))
+                       + (brackets ? Math.ceil(openBracket.implicitWidth) + Math.ceil(closeBracket.implicitWidth) + 1 : 0)
         implicitHeight: Math.max(root.glyph !== "" ? glyphIcon.implicitHeight : 0, root.text !== "" ? label.implicitHeight : 0)
         RowLayout {
             id: contents
             anchors.centerIn: parent
             width: Math.min(parent.width, implicitWidth)
-            spacing: Theme.gapS
+            spacing: Theme.tui ? 0 : Theme.gapS
+            C.Label {
+                id: openBracket
+                visible: face.brackets
+                text: "[" + root.bracketPad
+                font.pixelSize: root.labelSize
+                color: root.foreground
+                Layout.alignment: Qt.AlignVCenter
+            }
             C.Icon {
                 id: glyphIcon
                 visible: root.glyph !== ""
@@ -174,14 +204,34 @@ AbstractButton {
                 visible: root.text !== ""
                 text: root.text
                 font.pixelSize: root.labelSize
-                font.weight: root.accent ? 650 : Font.DemiBold
+                font.weight: Theme.tui ? (root.accent || root.inverse ? Font.DemiBold : Font.Normal) : root.accent ? 650 : Font.DemiBold
+                // TUI hover: the text brightens and takes an underline, like a terminal's cursor line.
+                font.underline: Theme.tui && root.engaged && !root.inverse && root.enabled
                 color: root.foreground
                 Layout.fillWidth: true
+                Layout.leftMargin: Theme.tui && root.glyph !== "" ? Theme.cell : 0
                 Layout.alignment: Qt.AlignVCenter
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter
                 elide: Text.ElideRight
             }
+            C.Label {
+                id: closeBracket
+                visible: face.brackets
+                text: root.bracketPad + "]"
+                font.pixelSize: root.labelSize
+                color: root.foreground
+                Layout.alignment: Qt.AlignVCenter
+            }
+        }
+        // TUI hover on an icon-only key: the underline goes under its glyph.
+        Rectangle {
+            visible: Theme.tui && root.iconOnly && root.engaged && !root.inverse && root.enabled
+            x: contents.x + glyphIcon.x
+            y: contents.y + glyphIcon.y + glyphIcon.height + 1
+            width: glyphIcon.width
+            height: 1
+            color: root.foreground
         }
     }
 }

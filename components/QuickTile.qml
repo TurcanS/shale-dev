@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Layouts
 import "../core"
 
-// A 60 px quick tile: a module at rest; "on" is a raised neutral key and fills the glyph tile with the accent.
+// A 60 px quick tile: a module at rest; "on" is a raised neutral key and fills the glyph tile with the accent. TUI: a
+// box of rule lines; "on" is the glyph's cell in inverse video, and the title underlines under the pointer.
 Button {
     id: root
     property string subtitle: ""
@@ -23,7 +24,9 @@ Button {
     rightPadding: split ? detailWidth + Theme.gapS : Theme.gapM
     background: Rectangle {
         radius: root.cornerRadius
-        color: root.selected ? Theme.raised : root.bodyActive ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
+        color: Theme.tui ? "transparent" : root.selected ? Theme.raised : root.bodyActive ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
+        border.width: Theme.tui ? 1 : 0
+        border.color: root.bodyActive ? Theme.frameColor : Theme.ruleColor
         Behavior on color { ColorAnimation { duration: Theme.fast } }
         Raise {
             resting: !root.selected
@@ -33,7 +36,7 @@ Button {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            visible: root.selected
+            visible: root.selected && !Theme.tui
             color: Theme.keyWash(root.down)
             opacity: root.bodyActive ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.fast } }
@@ -62,6 +65,7 @@ Button {
                 text: root.text
                 font.pixelSize: Theme.body
                 font.weight: Font.DemiBold
+                font.underline: Theme.tui && root.bodyActive && root.enabled
                 Layout.fillWidth: true
             }
             Label {

@@ -74,12 +74,12 @@ PopupWindow {
     mask: Region {}
     Rectangle {
         anchors.fill: parent
-        radius: Theme.radiusSegment + 1
+        radius: Theme.tui ? 0 : Theme.radiusSegment + 1
         color: Theme.keySelected
         border.width: 1
-        border.color: Theme.edge
+        border.color: Theme.tui ? Theme.frameColor : Theme.edge
         opacity: Math.min(1, root.reveal)
-        transform: Translate { y: Theme.reduced || Theme.lowPower ? 0 : (1 - root.reveal) * -4 }
+        transform: Translate { y: Theme.reduced || Theme.lowPower || Theme.tui ? 0 : (1 - root.reveal) * -4 }
         Label {
             id: label
             anchors.fill: parent

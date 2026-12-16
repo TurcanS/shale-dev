@@ -4,15 +4,18 @@ import QtQuick.Shapes
 import QtQuick.Window
 import "../core"
 import "../core/icons.js" as Icons
+import "../core/glyphs.js" as Glyphs
 
 // An outline glyph from assets/icons, drawn as vector paths in any colour. Not an Image: Qt's image loader sends
-// data: URLs through its network stack, and every loader thread then sets up TLS.
+// data: URLs through its network stack, and every loader thread then sets up TLS. In the TUI style the same name is
+// drawn as a text character from core/glyphs.js, in the same box and colour; names without one keep the line icon.
 Item {
     id: root
     property string name: "grid"
     property int size: Theme.icon
     property color color: Theme.text
-    readonly property var layers: Icons.shapes[name] || []
+    readonly property string character: Theme.tui ? Glyphs.glyph(name) : ""
+    readonly property var layers: character !== "" ? [] : Icons.shapes[name] || []
     width: size
     height: size
     implicitWidth: size
@@ -29,8 +32,25 @@ Item {
         joinStyle: ShapePath.RoundJoin
         PathSvg { path: layer.source ? layer.source.d : "" }
     }
+    Text {
+        visible: root.character !== ""
+        anchors.centerIn: parent
+        width: root.size
+        height: root.size
+        text: root.character
+        color: root.color
+        font.family: Theme.terminal
+        font.pixelSize: root.size
+        // A wide fallback glyph shrinks to the box rather than spill over its neighbours.
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Math.max(6, Math.round(root.size * 0.6))
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        textFormat: Text.PlainText
+    }
     Shape {
         anchors.fill: parent
+        visible: root.character === ""
         preferredRendererType: Shape.CurveRenderer
         // Qt's software renderer draws shapes past their ancestors' clip; a layer is an ordinary texture it clips.
         // Only at a scale of 1: with fractional or double scaling the software renderer draws the shape off the

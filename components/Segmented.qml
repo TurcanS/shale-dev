@@ -2,9 +2,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "../core"
+import "tui" as T
 
 // A single choice among a few options: [{key, text, glyph?, hint?}]. Arrow keys move the choice. A module-coloured
 // track (set trackColor to Theme.well inside a module); the chosen option is a raised key that slides between options.
+// TUI writes it as text, "< Off | 25 | 50 >", the chosen option in inverse video.
 Rectangle {
     id: root
     property var model: []
@@ -35,11 +37,13 @@ Rectangle {
         }
         return widest;
     }
-    implicitWidth: row.implicitWidth + 6
+    // TUI: room for "< " and " >" at the ends, and " | " between options.
+    readonly property real tuiEnd: Theme.cell * 2
+    implicitWidth: row.implicitWidth + (Theme.tui ? 2 * tuiEnd : 6)
     implicitHeight: segmentHeight
     Layout.fillWidth: fill
-    radius: segmentHeight > 30 ? Theme.radiusKey : Theme.radiusSegment + 1
-    color: trackColor
+    radius: Theme.tui ? 0 : segmentHeight > 30 ? Theme.radiusKey : Theme.radiusSegment + 1
+    color: Theme.tui ? "transparent" : trackColor
     Accessible.role: Accessible.Grouping
     function step(index, delta) {
         const next = Math.max(0, Math.min(segments.count - 1, index + delta));
@@ -61,7 +65,7 @@ Rectangle {
         y: placed ? row.y + root.currentItem.y : 0
         width: placed ? root.currentItem.width : 0
         height: placed ? root.currentItem.height : 0
-        visible: placed
+        visible: placed && !Theme.tui
         onPlacedChanged: if (placed) Qt.callLater(() => indicator.settled = true)
         // A selector clicking over: it holds, snaps past the middle and settles (plain slide under Calm).
         Detent on slide {
@@ -79,11 +83,29 @@ Rectangle {
             Raise {}
         }
     }
+    Label {
+        visible: Theme.tui
+        anchors.left: parent.left
+        anchors.verticalCenter: parent.verticalCenter
+        text: "<"
+        color: Theme.textDim
+        font.pixelSize: root.segmentHeight > 36 ? Theme.label : Theme.small
+    }
+    Label {
+        visible: Theme.tui
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        text: ">"
+        color: Theme.textDim
+        font.pixelSize: root.segmentHeight > 36 ? Theme.label : Theme.small
+    }
     RowLayout {
         id: row
         anchors.fill: parent
         anchors.margins: 3
-        spacing: 2
+        anchors.leftMargin: Theme.tui ? root.tuiEnd : 3
+        anchors.rightMargin: Theme.tui ? root.tuiEnd : 3
+        spacing: Theme.tui ? Theme.cell * 3 : 2
         Repeater {
             id: segments
             model: root.model
@@ -101,8 +123,8 @@ Rectangle {
                 implicitHeight: root.segmentHeight - 6
                 padding: root.segmentHeight > 30 ? 12 : 10
                 labelSize: root.segmentHeight > 36 ? Theme.label : Theme.small
-                // White on the chosen option, quiet on the others until hovered.
-                foreground: !enabled ? Theme.textFaint : selected ? Theme.text : hovered || visualFocus ? Theme.text : Theme.textMuted
+                // White on the chosen option, quiet on the others until hovered; TUI's chosen option is inverse video.
+                foreground: !enabled ? Theme.textFaint : selected ? (Theme.tui ? Theme.accentInk : Theme.text) : hovered || visualFocus ? Theme.text : Theme.textMuted
                 glyphColor: foreground
                 Layout.fillWidth: root.fill
                 Layout.preferredWidth: root.fill && !root.proportional ? root.widest : implicitWidth
@@ -119,11 +141,26 @@ Rectangle {
                 Keys.onLeftPressed: root.step(index, -1)
                 Keys.onRightPressed: root.step(index, 1)
                 onClicked: root.activated(modelData.key)
-                background: Rectangle {
-                    radius: segment.cornerRadius
-                    color: Theme.rowWash(segment.down)
-                    opacity: !segment.selected && (segment.hovered || segment.down) ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+                background: Item {
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: segment.cornerRadius
+                        color: Theme.rowWash(segment.down)
+                        opacity: !segment.selected && (segment.hovered || segment.down) && !Theme.tui ? 1 : 0
+                        Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+                    }
+                    T.InverseLine {
+                        shown: segment.selected
+                    }
+                }
+                // TUI: the bar between this option and the one before it, centred in the gap.
+                Label {
+                    visible: Theme.tui && segment.index > 0
+                    x: -Math.round((row.spacing + width) / 2)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "|"
+                    color: Theme.textFaint
+                    font.pixelSize: segment.labelSize
                 }
             }
         }
