@@ -9,7 +9,7 @@ button where the panel has one today.
 ## Bar — `previews/Bar.png` → `features/Bar.qml`, `features/BarContent.qml`, `core/barItems.js`
 - Floating strip, 44 px tall, radius 14, 8 px from the screen edges (needs the layer-shell margin and exclusive zone
   updated), `case` background with hairline.
-- Left: **Search** pill (icon, "Search", `Super Space` hint) → **Pages**: dots in a `module` pill; current page
+- Left: **Find** pill (icon, "Find", `Super Space` hint) → **Pages**: dots in a `module` pill; current page
   stretches to a 26 px accent pill with glow; pages with windows `textDim`, empty `#3a3d42` → app initial tile +
   "App · title".
 - Centre (absolute): time 14/650, date, weather icon + temperature; opens Clock and sky.
@@ -96,7 +96,7 @@ button where the panel has one today.
 
 ## Capture — `previews/Capture.png` → `features/Capture.qml`
 - Screenshot / Record tabs; mode tiles (Region, Window, Screen, Colour); options group (delay segmented; copy, save,
-  pin switches — or system sound, mic, pointer when recording); recent shots; one large action button
+  float-above-windows switches — or system sound, mic, pointer when recording); recent shots; one large action button
   (recording shows a blinking dot and the elapsed time).
 
 ## Overview — `previews/Overview.png` → `features/Overview.qml`

@@ -142,7 +142,7 @@ Capture reads the hint from the live screenshot shortcuts and lists recent shots
 the fourth screenshot mode. Overview shows pages 1–8 plus any later or scratch page that has windows, places windows
 from Hyprland's `at`/`size`, picks a window on click (double-click or Enter focuses it), and the number keys go to or
 move to a page while the search is empty. Not built for lack of data: a source app and copy time per clipboard entry
-(cliphist keeps neither), snippets, Save off and Pin above windows for screenshots, the Show the pointer switch for
+(cliphist keeps neither), snippets, Save off and Float above windows for screenshots, the Show the pointer switch for
 recordings, and system sound and microphone together (wf-recorder takes one source).
 
 ## Stage 10: Settings

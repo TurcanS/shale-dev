@@ -125,6 +125,7 @@ one. The mockups carry the exact paths; add missing ones to `core/icons.js` and 
 
 Control center → **Control** · Launcher → **Find** · Workspaces → **Pages** · Desktop widgets → **Widgets** ·
 Calendar and weather → **Clock and sky** · Media → **Player** · Notifications stay **Notifications**.
+Every other word Shale shows (Detail, Settings section, Pin, Focus, …) is defined in `GLOSSARY.md` at the repo root.
 
 ## Proposed Theme.qml tokens
 

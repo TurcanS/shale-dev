@@ -1,8 +1,8 @@
 # Shale redesign workspace
 
 Shale is a Quickshell (QML) desktop shell for Hyprland with a Python helper (`helpers/backend.py`). This private repo
-is where the "Rack, studio edition" redesign is built. The owner tests every change on their own machine; this
-environment has no Wayland session, so you cannot run the shell here.
+is where the "Rack, studio edition" redesign is built. The owner tests every change on their own machine. Don't run
+the shell yourself: `scripts/dev run` stops the installed Shale and replaces it on the owner's live desktop.
 
 ## Read first, every session
 1. `docs/PLAN.md`: the stages. Do only the stage the owner names, then stop.

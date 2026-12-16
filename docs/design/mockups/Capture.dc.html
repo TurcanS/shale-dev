@@ -92,7 +92,7 @@ class Component extends DCLogic {
       return { label, on, icon: I[id], pick: () => this.setState({ mode: id }), bg: on ? s.soft : '#1c1e22', border: on ? s.line : 'transparent', fg: on ? s.a1 : '#c9c6bf' };
     });
     const flip = (k) => () => this.setState({ opt: Object.assign({}, st.opt, { [k]: !st.opt[k] }) });
-    const tdefs = shot ? [['copy', 'Copy to clipboard', ''], ['save', 'Save to Screenshots', 'PNG'], ['pin', 'Pin above windows', 'until closed']]
+    const tdefs = shot ? [['copy', 'Copy to clipboard', ''], ['save', 'Save to Screenshots', 'PNG'], ['pin', 'Float above windows', 'until closed']]
       : [['sys', 'Record system sound', 'Headphones'], ['mic', 'Record microphone', 'Built-in'], ['cursor', 'Show the pointer', '']];
     const toggles = tdefs.map(([k, label, note], i) => ({ label, note, on: st.opt[k], flip: flip(k), track: st.opt[k] ? s.a1 : '#2a2d33', knob: st.opt[k] ? '18px' : '2px', rule: i === tdefs.length - 1 ? 'transparent' : 'rgba(255,255,255,0.05)' }));
     const tones = [['#14233a', '#22344d', '#0a111a'], ['#1b1c1f', '#2a2d33', '#3c3f45'], ['#1c1e22', '#e7e2d6', '#3c3f45'], ['#121316', '#2a2623', '#4a4f56']];
