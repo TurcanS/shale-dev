@@ -202,6 +202,60 @@ def working_directory(pid, children, proc=Path("/proc")):
     return moved or own
 
 
+# What a terminal window runs again: its shell's editor or other interactive program, never an arbitrary command
+# (a script or a build that ran there must not run a second time just because a Scene opened).
+SHELLS = ("bash", "zsh", "fish", "sh", "dash", "nu", "ksh", "tcsh", "xonsh", "elvish")
+PROGRAMS = ("nvim", "vim", "vi", "nano", "hx", "helix", "micro", "kak", "emacs", "htop", "btop", "top", "less", "man",
+            "ranger", "yazi", "lf", "nnn", "lazygit", "tig", "mc", "ncdu", "ssh", "mosh")
+# After the program quits, the terminal keeps a shell, as it had before.
+KEEP_SHELL = ["sh", "-c", '"$@"; exec "${SHELL:-sh}"', "sh"]
+
+
+def comm(pid, proc):
+    try:
+        return (proc / str(pid) / "comm").read_text(errors="replace").strip()
+    except OSError:
+        return ""
+
+
+def terminal_command(command, pid, children, proc, *, from_process):
+    """Restore a simple foreground program only when a terminal has one unambiguous shell."""
+    from settings_schema import TERMINALS
+    name = Path(command[0]).name
+    prefix = next((t for t in TERMINALS if t[0] == name), None)
+    if not prefix:
+        return command
+    # Ignore an ad hoc terminal command line, but keep a configured desktop entry intact.
+    if from_process:
+        command = command[:1]
+    elif len(command) != 1:
+        return command
+    shells = [child for child in children.get(pid, []) if comm(child, proc) in SHELLS]
+    if len(shells) != 1:
+        return command
+    for child in children.get(shells[0], []):
+        program = comm(child, proc)
+        if program not in PROGRAMS:
+            continue
+        try:
+            stat = (proc / str(child) / "stat").read_text()
+            fields = stat[stat.rindex(")") + 2:].split()
+            if fields[2] != fields[5]:  # process group and terminal foreground group
+                continue
+        except (OSError, ValueError, IndexError):
+            continue
+        args = process_command(child, proc)
+        if not args or Path(args[0]).name != program:
+            continue
+        # Options can run scripts, and arguments after a remote host can be a command.
+        if any(arg.startswith(("-", "+")) for arg in args[1:]) or (program in ("ssh", "mosh") and len(args) != 2):
+            continue
+        launch = command + list(prefix[1:]) + KEEP_SHELL + [program] + args[1:]
+        if len(launch) <= 50 and all(_text(arg, 1000) for arg in launch):
+            return launch
+    return command
+
+
 def process_command(pid, proc=Path("/proc")):
     try:
         args = (proc / str(pid) / "cmdline").read_bytes().split(b"\0")
@@ -228,14 +282,17 @@ def capture(clients, monitors, dirs, proc=Path("/proc")):
             continue
         if window_class not in commands:
             index = desktop_index(dirs) if index is None else index
-            commands[window_class] = desktop_command(window_class, index) or process_command(client.get("pid", 0), proc)
-        command = commands[window_class]
+            commands[window_class] = desktop_command(window_class, index)
+        pid = client.get("pid", 0)
+        desktop = commands[window_class]
+        command = desktop or process_command(pid, proc)
         if not command:
             missing.append(window_class)
             continue
+        command = terminal_command(command, pid, children, proc, from_process=not desktop)
         monitor = origin.get(client.get("monitor"), {})
         window = {"class": window_class, "command": command, "workspace": workspace["id"],
-                  "cwd": working_directory(client.get("pid", 0), children, proc), "monitor": monitor.get("name", ""),
+                  "cwd": working_directory(pid, children, proc), "monitor": monitor.get("name", ""),
                   "floating": bool(client.get("floating"))}
         if window["floating"] and monitor:
             window["at"] = [client["at"][0] - monitor.get("x", 0), client["at"][1] - monitor.get("y", 0)]
