@@ -53,14 +53,14 @@ FocusScope {
             C.Segmented {
                 visible: root.view === "usage"
                 fill: false
-                segmentHeight: 32
+                segmentHeight: Theme.tui ? Theme.controlSmall : 32
                 model: [{key: 60, text: "1 min", accessibleName: "Show the last minute"}, {key: 300, text: "5 min", accessibleName: "Show the last 5 minutes"}]
                 current: root.span
                 onActivated: key => ShellState.setSetting("systemWindow", key)
             }
             C.Segmented {
                 fill: false
-                segmentHeight: 32
+                segmentHeight: Theme.tui ? Theme.controlSmall : 32
                 model: [{key: "usage", text: "Usage"}, {key: "processes", text: "Processes", hint: "Every process · Ctrl+Tab"}]
                 current: root.view
                 onActivated: key => root.showView(key)
@@ -575,79 +575,85 @@ FocusScope {
         spacing: 10
 
         // Devices: one key each with its last minute, filling the column while they fit.
-        ListView {
-            id: list
-            readonly property real rowHeight: count ? Math.max(62, (height - spacing * (count - 1)) / count) : 62
-            Layout.preferredWidth: 250
+        C.Block {
+            title: "devices"
+            Layout.preferredWidth: Theme.tui ? Theme.cells(32) : 250
             Layout.fillHeight: true
-            clip: true
-            spacing: 6
-            boundsBehavior: Flickable.StopAtBounds
-            model: root.deviceKeys
-            currentIndex: root.currentIndex
-            Accessible.role: Accessible.List
-            Accessible.name: "Devices"
-            delegate: Rectangle {
-                id: row
-                required property string modelData
-                required property int index
-                readonly property var resource: root.deviceMap[modelData] || root.blank
-                readonly property bool current: !!root.current && root.current.key === modelData
-                width: list.width
-                height: list.rowHeight
-                // Powering up, the device keys seat one after another under the light bar.
-                opacity: rowIn.shown
-                transform: C.Cascade {
-                    id: rowIn
-                    panel: "system"
-                    order: row.index
-                    dy: -10
-                    spacing: 1.4
-                }
-                radius: 14
-                color: current ? Theme.raised : rowArea.containsMouse ? Theme.mix(Theme.module, Theme.text, 0.04) : Theme.module
-                Accessible.role: Accessible.ListItem
-                Accessible.name: resource.title + ", " + resource.subtitle
-                Accessible.selected: current
-                Behavior on color { ColorAnimation { duration: Theme.fast } }
-                C.Raise {
-                    shown: current
-                }
-                MouseArea {
-                    id: rowArea
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    onClicked: root.selected = row.modelData
-                }
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    spacing: 10
-                    Rectangle {
-                        Layout.preferredWidth: 72
-                        Layout.preferredHeight: 36
-                        radius: 6
-                        color: Theme.well
-                        clip: true
-                        C.Sparkline {
-                            anchors.fill: parent
-                            values: root.history[row.resource.series[0]] || []
-                            secondary: row.resource.series.length > 1 ? root.history[row.resource.series[1]] || [] : []
-                            maximum: row.resource.scaled ? root.scaleFor(row.resource.series, 60, root.revision) : 100
-                            span: 60
-                            end: root.now
-                            revision: root.revision
-                            color: row.resource.asleep ? Theme.textFaint : Theme.accent
-                            filled: !row.resource.asleep
-                            lineWidth: 1.5
-                        }
+            ListView {
+                id: list
+                readonly property real rowHeight: count ? Math.max(62, (height - spacing * (count - 1)) / count) : 62
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                clip: true
+                spacing: 6
+                boundsBehavior: Flickable.StopAtBounds
+                model: root.deviceKeys
+                currentIndex: root.currentIndex
+                Accessible.role: Accessible.List
+                Accessible.name: "Devices"
+                delegate: Rectangle {
+                    id: row
+                    required property string modelData
+                    required property int index
+                    readonly property var resource: root.deviceMap[modelData] || root.blank
+                    readonly property bool current: !!root.current && root.current.key === modelData
+                    width: list.width
+                    height: list.rowHeight
+                    // Powering up, the device keys seat one after another under the light bar.
+                    opacity: rowIn.shown
+                    transform: C.Cascade {
+                        id: rowIn
+                        panel: "system"
+                        order: row.index
+                        dy: -10
+                        spacing: 1.4
                     }
-                    ColumnLayout {
-                        spacing: 1
-                        Layout.fillWidth: true
-                        C.Label { text: row.resource.title; font.pixelSize: Theme.body; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                        C.Label { text: row.resource.subtitle; font.pixelSize: Theme.small; color: Theme.textDim; Layout.fillWidth: true }
+                    radius: Theme.tui ? Theme.radiusKey : 14
+                    C.Highlight { chosen: row.current; hovered: rowArea.containsMouse }
+                    color: Theme.tui ? "transparent" : current ? Theme.raised : rowArea.containsMouse ? Theme.mix(Theme.module, Theme.text, 0.04) : Theme.module
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: resource.title + ", " + resource.subtitle
+                    Accessible.selected: current
+                    Behavior on color { ColorAnimation { duration: Theme.fast } }
+                    C.Raise {
+                        shown: current
+                    }
+                    MouseArea {
+                        id: rowArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        onClicked: root.selected = row.modelData
+                    }
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 10
+                        Rectangle {
+                            Layout.preferredWidth: 72
+                            Layout.preferredHeight: 36
+                            radius: Theme.tui ? Theme.radiusKey : 6
+                            color: Theme.tui ? Theme.blockFill : Theme.well
+                            clip: true
+                            C.Sparkline {
+                                anchors.fill: parent
+                                values: root.history[row.resource.series[0]] || []
+                                secondary: row.resource.series.length > 1 ? root.history[row.resource.series[1]] || [] : []
+                                maximum: row.resource.scaled ? root.scaleFor(row.resource.series, 60, root.revision) : 100
+                                span: 60
+                                end: root.now
+                                revision: root.revision
+                                color: row.resource.asleep ? Theme.textFaint : Theme.accent
+                                filled: !row.resource.asleep
+                                lineWidth: 1.5
+                            }
+                        }
+                        ColumnLayout {
+                            spacing: 1
+                            Layout.fillWidth: true
+                            C.Label { text: row.resource.title; color: Theme.tui && row.current ? Theme.accentText : Theme.text; font.pixelSize: Theme.body; font.weight: Font.DemiBold; Layout.fillWidth: true }
+                            C.Label { text: row.resource.subtitle; font.pixelSize: Theme.small; color: Theme.textDim; Layout.fillWidth: true }
+                        }
                     }
                 }
             }
@@ -660,19 +666,25 @@ FocusScope {
 
             // The chosen device: name, model and its reading, the graph, then its figures.
             C.Card {
+                C.Block {
+                    id: graphFrame
+                    anchors.fill: parent
+                    z: -1
+                    title: root.current ? root.current.title.toLowerCase() : ""
+                }
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 16
-                    anchors.rightMargin: 16
-                    anchors.topMargin: 14
-                    anchors.bottomMargin: 14
+                    anchors.leftMargin: Theme.tui ? graphFrame.padding : 16
+                    anchors.rightMargin: Theme.tui ? graphFrame.padding : 16
+                    anchors.topMargin: Theme.tui ? graphFrame.overhang + graphFrame.topPadding : 14
+                    anchors.bottomMargin: Theme.tui ? graphFrame.bottomPadding : 14
                     spacing: 10
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: 10
-                        C.Label { text: root.current ? root.current.title : ""; font.pixelSize: Theme.heading; font.weight: 650; elide: Text.ElideNone; Layout.alignment: Qt.AlignBaseline }
+                        C.Label { visible: !Theme.tui; text: root.current ? root.current.title : ""; font.pixelSize: Theme.heading; font.weight: Theme.titleWeight; elide: Text.ElideNone; Layout.alignment: Qt.AlignBaseline }
                         C.Label {
                             text: root.current ? root.current.model : ""
                             font.pixelSize: Theme.label
@@ -683,7 +695,7 @@ FocusScope {
                         C.Label {
                             text: root.current ? root.current.value : ""
                             font.pixelSize: Theme.headline
-                            font.weight: 650
+                            font.weight: Theme.titleWeight
                             font.features: ({"tnum": 1})
                             color: Theme.accent
                             elide: Text.ElideNone
@@ -695,7 +707,7 @@ FocusScope {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         radius: Theme.radiusCard
-                        color: Theme.well
+                        color: Theme.tui ? Theme.blockFill : Theme.well
                         clip: true
                         Repeater {
                             model: [0.25, 0.5, 0.75]
@@ -704,7 +716,7 @@ FocusScope {
                                 width: parent.width
                                 height: 1
                                 y: Math.round(parent.height * modelData)
-                                color: Theme.separator
+                                color: Theme.tui ? Theme.ruleColor : Theme.separator
                             }
                         }
                         C.Sparkline {
@@ -729,7 +741,7 @@ FocusScope {
                                 RowLayout {
                                     required property var modelData
                                     spacing: 5
-                                    Rectangle { Layout.preferredWidth: 10; Layout.preferredHeight: 3; radius: 2; color: parent.modelData.color }
+                                    Rectangle { Layout.preferredWidth: 10; Layout.preferredHeight: 3; radius: Theme.tui ? Theme.radiusKey : 2; color: parent.modelData.color }
                                     C.Label { text: parent.modelData.text; font.pixelSize: Theme.small; color: Theme.textSecondary }
                                 }
                             }
@@ -780,7 +792,7 @@ FocusScope {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         radius: Theme.radiusCard
-                        color: Theme.well
+                        color: Theme.tui ? Theme.blockFill : Theme.well
                         ColumnLayout {
                             anchors.centerIn: parent
                             width: Math.min(parent.width - 80, 360)
@@ -824,18 +836,26 @@ FocusScope {
                                     dy: 0
                                     limit: 32
                                     spacing: 0.5
-                                    duration: 620
+                                    duration: Theme.tui ? Theme.enter : 620
                                     overshoot: 0
                                 }
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 // Bare bars on the graph's floor: empty wells read as a row of broken boxes at idle.
                                 color: "transparent"
+                                C.CellBar {
+                                    visible: Theme.tui
+                                    anchors.fill: parent
+                                    vertical: true
+                                    thickness: Math.min(Theme.cell, width)
+                                    value: core.load / 100
+                                }
                                 Rectangle {
+                                    visible: !Theme.tui
                                     anchors.bottom: parent.bottom
                                     width: parent.width
                                     height: Math.max(2, parent.height * Math.min(100, core.shown) / 100)
-                                    radius: 2
+                                    radius: Theme.tui ? Theme.radiusKey : 2
                                     color: core.shown >= 1 ? Theme.accent : Theme.key
                                     Behavior on height {
                                         enabled: core.test >= 1
@@ -875,14 +895,23 @@ FocusScope {
             // The five busiest by CPU or memory. Rows are keyed by process and slide to new places; the order holds
             // while the pointer is over them. A row opens it on the Processes page; End asks "Sure?" first.
             C.Card {
+                C.Block {
+                    id: topFrame
+                    anchors.fill: parent
+                    z: -1
+                    title: "processes " + root.metric.title.toLowerCase()
+                    note: "all"
+                    noteHint: "Every process · Ctrl+Tab"
+                    onNoteClicked: root.showView("processes")
+                }
                 Layout.fillWidth: true
                 Layout.preferredHeight: 214
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    anchors.topMargin: 10
-                    anchors.bottomMargin: 10
+                    anchors.leftMargin: Theme.tui ? topFrame.padding : 12
+                    anchors.rightMargin: Theme.tui ? topFrame.padding : 12
+                    anchors.topMargin: Theme.tui ? topFrame.overhang + topFrame.topPadding : 10
+                    anchors.bottomMargin: Theme.tui ? topFrame.bottomPadding : 10
                     spacing: 2
                     RowLayout {
                         Layout.fillWidth: true
@@ -890,8 +919,9 @@ FocusScope {
                         Layout.leftMargin: 6
                         Layout.rightMargin: 6
                         spacing: 12
-                        C.Label { text: "Processes " + root.metric.title; font.pixelSize: Theme.body; font.weight: 650; elide: Text.ElideNone }
+                        C.Label { visible: !Theme.tui; text: "Processes " + root.metric.title; font.pixelSize: Theme.body; font.weight: Theme.titleWeight; elide: Text.ElideNone }
                         C.Button {
+                            visible: !Theme.tui
                             text: "All ›"
                             flat: true
                             labelSize: Theme.small
@@ -940,10 +970,10 @@ FocusScope {
                         }
                         // Rows slide to their new places; the ones that leave or arrive fade.
                         move: Transition {
-                            NumberAnimation { properties: "y"; duration: Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
+                            NumberAnimation { properties: "y"; duration: Theme.tui ? Theme.slide : Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
                         }
                         displaced: Transition {
-                            NumberAnimation { properties: "y"; duration: Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
+                            NumberAnimation { properties: "y"; duration: Theme.tui ? Theme.slide : Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
                         }
                         add: Transition {
                             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.reduced ? 0 : Theme.fast }
@@ -961,8 +991,9 @@ FocusScope {
                             readonly property bool showsEnd: processArea.containsMouse || endKey.visualFocus || sure
                             width: topList.width
                             height: 30
-                            radius: 8
-                            color: processArea.containsMouse ? Theme.mix(Theme.module, Theme.text, 0.05) : "transparent"
+                            radius: Theme.tui ? Theme.radiusKey : 8
+                            C.Highlight { chosen: endKey.visualFocus; hovered: processArea.containsMouse }
+                            color: Theme.tui ? "transparent" : processArea.containsMouse ? Theme.mix(Theme.module, Theme.text, 0.05) : "transparent"
                             opacity: going ? 0.5 : 1
                             Behavior on color { ColorAnimation { duration: Theme.fast } }
                             Accessible.role: Accessible.ListItem
@@ -983,12 +1014,12 @@ FocusScope {
                                 Rectangle {
                                     Layout.preferredWidth: 20
                                     Layout.preferredHeight: 20
-                                    radius: 6
+                                    radius: Theme.tui ? Theme.radiusKey : 6
                                     color: Theme.key
                                     C.Label {
                                         anchors.centerIn: parent
                                         text: processRow.process.name.charAt(0).toUpperCase()
-                                        font.pixelSize: 10
+                                        font.pixelSize: Theme.tui ? Theme.caption : 10
                                         font.weight: Font.Bold
                                         color: Theme.textSecondary
                                     }
@@ -1029,14 +1060,14 @@ FocusScope {
                                     text: processRow.sure ? "Sure?" : "End"
                                     labelSize: Theme.small
                                     implicitHeight: 24
-                                    cornerRadius: 7
+                                    cornerRadius: Theme.tui ? Theme.radiusKey : 7
                                     padding: 0
                                     foreground: processRow.sure ? Theme.dangerText : Theme.text
                                     Accessible.name: (processRow.sure ? "Sure? End " : "End ") + processRow.process.name
                                     Layout.preferredWidth: 74
                                     onClicked: root.end(processRow.process, false)
                                     background: Rectangle {
-                                        radius: 7
+                                        radius: Theme.tui ? Theme.radiusKey : 7
                                         color: processRow.sure ? Theme.tint(Theme.danger, 0.18) : endKey.hovered || endKey.visualFocus ? Theme.keyHover : Theme.key
                                         Behavior on color { ColorAnimation { duration: Theme.fast } }
                                         C.Raise {
