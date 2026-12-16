@@ -22,6 +22,32 @@ Rectangle {
     property bool bare: false
     // The panel window's shared hint popup; icon-only Buttons in the page find it through their parents.
     property var panelTooltip: null
+    // TUI motion. The host's draw-in hands over how far the rows inside blocks are drawn (hostRows, 0…1) and how much
+    // of the title is typed (typed, 0…1); switching pages draws the new page's rows the same way (pageRows). Blocks
+    // read rowsDrawn: how far down, in the case's own coordinates and whole lines, their rows show (−1: all).
+    property real hostRows: 1
+    property real typed: 1
+    property real pageRows: 1
+    property real pageFrom: 0
+    readonly property real rowsDrawn: {
+        const p = Math.min(hostRows, pageRows);
+        if (p >= 1 || !Theme.tui)
+            return -1;
+        const from = pageRows < 1 ? pageFrom : 0;
+        return from + Motion.steps((height - from) * p, Theme.line);
+    }
+    onRowsDrawnChanged: if (rowsDrawn >= 0 && !drawing_) {
+        drawing_ = true;
+        Motion.sweepGen++;
+    } else if (rowsDrawn < 0) {
+        drawing_ = false;
+    }
+    property bool drawing_: false
+    // Drawn in: the ❯ prompt blinks once, like a terminal's cursor settling.
+    function promptBlink() {
+        if (framed && Motion.tuiFull)
+            blinkOnce.restart();
+    }
     readonly property var pageItem: loader.item
     function page(name, fallback) {
         return pageItem && pageItem[name] !== undefined && pageItem[name] !== null ? pageItem[name] : fallback;
@@ -87,19 +113,37 @@ Rectangle {
                 onClicked: root.pageItem.back()
             }
             C.Icon {
+                id: prompt
                 visible: root.framed && !root.canGoBack
                 name: "terminal"
                 color: Theme.accent
                 Layout.rightMargin: -Math.round(Theme.cell * 0.25)
+                SequentialAnimation {
+                    id: blinkOnce
+                    PropertyAction { target: prompt; property: "opacity"; value: 0 }
+                    PauseAnimation { duration: 110 }
+                    PropertyAction { target: prompt; property: "opacity"; value: 1 }
+                }
             }
             C.Label {
-                text: root.page("title", "Shale")
+                id: titleLabel
+                readonly property string full: root.page("title", "Shale")
+                // Playful TUI types the title in while the case draws; it keeps its full width meanwhile, so the
+                // header doesn't shift.
+                readonly property bool typing: root.framed && root.typed < 1
+                text: typing ? full.substring(0, Math.ceil(full.length * root.typed)) : full
                 font.pixelSize: root.framed ? Theme.lead : root.page("titleSize", Theme.title)
                 font.weight: root.framed ? Font.Bold : Theme.titleWeight
                 font.capitalization: root.framed ? Font.AllLowercase : Font.MixedCase
                 elide: Text.ElideNone
                 Layout.leftMargin: root.framed ? 0 : root.canGoBack ? -2 : 2
                 Layout.preferredHeight: root.framed ? 24 : 32
+                Layout.preferredWidth: typing ? Math.ceil(titleMetrics.advanceWidth) : -1
+                TextMetrics {
+                    id: titleMetrics
+                    font: titleLabel.font
+                    text: titleLabel.typing ? titleLabel.full : ""
+                }
             }
             C.Count {
                 count: root.page("headerCount", 0)
@@ -225,6 +269,15 @@ Rectangle {
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.easeOut
             }
+            // TUI: a new page's block rows draw in line by line under its frames as it fades in.
+            NumberAnimation {
+                id: pageSweep
+                target: root
+                property: "pageRows"
+                from: 0
+                to: 1
+                duration: Math.round(Motion.tuiT.open * 0.7)
+            }
             Layout.fillWidth: true
             Layout.fillHeight: true
             active: root.active
@@ -249,6 +302,10 @@ Rectangle {
                     entrance = 1;
                 } else {
                     pageEntrance.restart();
+                    if (Theme.tui && Motion.tuiFull) {
+                        root.pageFrom = loader.mapToItem(root, 0, 0).y;
+                        pageSweep.restart();
+                    }
                 }
                 const loaded = item as Item;
                 if (loaded)

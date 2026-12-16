@@ -40,6 +40,19 @@ Item {
         }
         return false;
     }
+    // TUI motion: while its panel draws in, the block's frame shows first and its rows draw in under it, down to the
+    // case's sweep line (PanelContent.rowsDrawn). rowsCut is how far down the block they show; −1 when all of it.
+    readonly property Item sweepHost: {
+        // Read sweepGen so the look-up runs again at each draw-in (it is never below 0).
+        if (!Theme.tui || Motion.sweepGen < 0)
+            return null;
+        for (let at = root.parent; at; at = at.parent) {
+            if (at["rowsDrawn"] !== undefined)
+                return at;
+        }
+        return null;
+    }
+    readonly property real rowsCut: sweepHost && sweepHost["rowsDrawn"] >= 0 ? sweepHost["rowsDrawn"] - root.mapToItem(sweepHost, 0, 0).y : -1
     implicitWidth: body.implicitWidth + 2 * padding
     implicitHeight: overhang + topPadding + body.implicitHeight + bottomPadding
     // The first thing in the block that takes the keyboard, for the panel's number keys.
@@ -143,12 +156,17 @@ Item {
             onClicked: root.noteClicked()
         }
     }
-    ColumnLayout {
-        id: body
-        x: root.padding
-        y: root.overhang + root.topPadding
-        width: Math.max(0, root.width - 2 * root.padding)
-        height: Math.max(0, root.height - y - root.bottomPadding)
-        spacing: 0
+    Item {
+        width: root.width
+        height: root.rowsCut >= 0 ? Math.max(0, Math.min(root.height, root.rowsCut)) : root.height
+        clip: root.rowsCut >= 0
+        ColumnLayout {
+            id: body
+            x: root.padding
+            y: root.overhang + root.topPadding
+            width: Math.max(0, root.width - 2 * root.padding)
+            height: Math.max(0, root.height - y - root.bottomPadding)
+            spacing: 0
+        }
     }
 }

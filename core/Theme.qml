@@ -257,16 +257,16 @@ QtObject {
     readonly property bool reduced: ShellState.setting("reducedMotion")
     // Power saver always trims effects; the setting keeps them trimmed in every mode.
     readonly property bool lowPower: PowerModes.powerSaver || ShellState.setting("batterySaving")
-    // TUI timings are a terminal's: hover and state changes are short, panels draw in within 120 ms (instantly when
-    // effects are trimmed), nothing rises or scales; only switch knobs and the chosen tab slide, briefly.
-    readonly property int fast: reduced ? 0 : tui ? (lowPower ? 0 : 60) : (lowPower ? 90 : 120)
-    readonly property int enter: reduced ? 0 : tui ? (lowPower ? 0 : 120) : (lowPower ? 160 : 220)
-    readonly property int leave: reduced ? 0 : tui ? (lowPower ? 0 : 80) : (lowPower ? 100 : 160)
+    // TUI timings are a terminal's and follow the motion setting (Motion.tuiT): hover and state changes are short,
+    // nothing rises or scales; 0 when effects are trimmed. The panel case's own draw-in is PanelHost's (tuiT.open).
+    readonly property int fast: reduced ? 0 : tui ? Motion.tuiT.fast : (lowPower ? 90 : 120)
+    readonly property int enter: reduced ? 0 : tui ? Motion.tuiT.enter : (lowPower ? 160 : 220)
+    readonly property int leave: reduced ? 0 : tui ? Motion.tuiT.leave : (lowPower ? 100 : 160)
     // Rack motion: panels rise this far while fading in and leave quicker; switch knobs slide; presses scale down.
     readonly property int panelRise: reduced || tui ? 0 : 8
-    readonly property int panelEnter: reduced ? 0 : tui ? (lowPower ? 0 : 110) : (lowPower ? 120 : 180)
-    readonly property int panelLeave: reduced ? 0 : tui ? (lowPower ? 0 : 80) : (lowPower ? 90 : 130)
-    readonly property int slide: reduced ? 0 : tui ? (lowPower ? 0 : 110) : (lowPower ? 100 : 160)
+    readonly property int panelEnter: reduced ? 0 : tui ? Motion.tuiT.enter : (lowPower ? 120 : 180)
+    readonly property int panelLeave: reduced ? 0 : tui ? Motion.tuiT.leave : (lowPower ? 90 : 130)
+    readonly property int slide: reduced ? 0 : tui ? Motion.tuiT.slide : (lowPower ? 100 : 160)
     readonly property int press: reduced || lowPower || tui ? 0 : 80
     readonly property real pressScale: tui ? 1 : 0.97
     // A whole row (a setting, a list entry) gives only a little under the pointer; a key gives more.

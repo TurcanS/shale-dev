@@ -38,16 +38,22 @@ Card {
         noteHint: root.noteHint
         onNoteClicked: root.noteClicked()
     }
-    ColumnLayout {
-        id: column
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.topMargin: root.topInset
-        // TUI: half a cell in from the frame, so a row's hover wash doesn't touch it.
-        anchors.leftMargin: Theme.tui ? Math.round(Theme.cell / 2) : 0
-        anchors.rightMargin: Theme.tui ? Math.round(Theme.cell / 2) : 0
-        spacing: 0
+    // TUI motion: the rows draw in under the block's frame while the panel draws in (Block.rowsCut).
+    Item {
+        width: root.width
+        height: frame.rowsCut >= 0 ? Math.max(0, Math.min(root.height, frame.rowsCut)) : root.height
+        clip: frame.rowsCut >= 0
+        ColumnLayout {
+            id: column
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.top: parent.top
+            anchors.topMargin: root.topInset
+            // TUI: half a cell in from the frame, so a row's hover wash doesn't touch it.
+            anchors.leftMargin: Theme.tui ? Math.round(Theme.cell / 2) : 0
+            anchors.rightMargin: Theme.tui ? Math.round(Theme.cell / 2) : 0
+            spacing: 0
+        }
     }
     // Rows that take up space; a Repeater is a visible child too, but has no size.
     readonly property var shown: column.visibleChildren.filter(item => item.height > 0)

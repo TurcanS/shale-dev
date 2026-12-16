@@ -13,8 +13,8 @@ import "../components" as C
 // (entranceFor). One clock, t, runs 0 → 1 through an opening or a closing; frameAt() turns it into the shape of the
 // case and of the few things drawn around it. The page lays out at its full size the whole time and is only
 // revealed, never squashed. Calm and Reduce motion keep the plain rise and fade, as do chromeless pages. The TUI style
-// draws every case in the same way instead ("draw"): its frame comes first, row by row, then the page within 120 ms;
-// instantly when effects are trimmed or motion reduced.
+// draws every case in the same way instead ("draw", see Motion's TUI motion): the case opens from its top-left corner
+// with its frame lit, then the page draws in line by line; a plain fade under Calm, instant when effects are trimmed.
 PanelWindow {
     id: host
     required property string outputName
@@ -118,8 +118,10 @@ PanelWindow {
         power: 220, plot: 540, iris: 200, settings: 220, zoom: 90
     })
     function span(name, leaving) {
-        if (name === "rise" || name === "draw")
+        if (name === "rise")
             return leaving ? Theme.panelLeave : Theme.panelEnter;
+        if (name === "draw")
+            return leaving ? Motion.tuiT.close : Motion.tuiT.open;
         return Motion.ms(spans[name][leaving ? 1 : 0]);
     }
     function originOf(item) {
@@ -179,6 +181,9 @@ PanelWindow {
             // The panel went back into its key: the key catches it.
             if (host.closing && ["drawer", "unroll", "eject", "iris"].indexOf(host.entrance) >= 0 && host.origin)
                 Motion.landed(host.origin.item);
+            // TUI: drawn in, the prompt blinks once.
+            if (!host.closing && host.entrance === "draw" && Motion.tuiFull && host.showing)
+                content.promptBlink();
         }
     }
     NumberAnimation {
@@ -191,13 +196,45 @@ PanelWindow {
     }
     property real ringT: 1
 
-    readonly property var f: frameAt(entrance, closing, t, caseX, caseY, caseWidth * zoom, caseHeight * zoom, origin, width, height)
+    // The frame on show, worked out again whenever anything it is made of changes. Assigned, not bound: the page's
+    // size follows the case and the case follows the page, and as a binding that round trip was reported as a loop.
+    property var f: ({bx: 0, by: 0, bw: 0, bh: 0, cx: 0, cy: 0, cw: 0, ch: 0, r: 0, o: 0, co: 1, dx: 0, dy: 0, tx: 0, ty: 0,
+                      sc: 1, rot: 0, shade: 0, flash: 0, vig: 0, line: null, roll: null, brk: null, dim: -1, plot: null,
+                      iris: null, frame: 0, reveal: -1, rows: 1, typed: 1})
+    readonly property var frameInputs: [entrance, closing, t, caseX, caseY, caseWidth, caseHeight, zoom, origin, width, height,
+                                        barBottom, Theme.radiusCase, Theme.line, Theme.panelRise, Motion.style, Motion.tuiLevel]
+    onFrameInputsChanged: reframe()
+    Component.onCompleted: reframe()
+    property bool framing_: false
+    property bool stale_: false
+    function reframe() {
+        // Setting f can move the page and so the case again; that pass runs after this one rather than inside it.
+        if (framing_) {
+            stale_ = true;
+            return;
+        }
+        framing_ = true;
+        let passes = 0;
+        do {
+            stale_ = false;
+            f = frameAt(entrance, closing, t, caseX, caseY, caseWidth * zoom, caseHeight * zoom, origin, width, height);
+        } while (stale_ && ++passes < 4);
+        framing_ = false;
+    }
+    // Switching Style with a panel open: it closes the new style's way.
+    Connections {
+        target: Theme
+        function onTuiChanged() {
+            if (!drive.running)
+                host.entrance = host.entranceFor(host.retainedPanel);
+        }
+    }
     function frameAt(name, leaving, t, X, Y, W, H, o, screenW, screenH) {
         const M = Motion, R = Theme.radiusCase * zoom;
         const clamp = v => M.clamp(v, 0, 1);
         const f = {bx: X, by: Y, bw: W, bh: H, cx: X, cy: Y, cw: W, ch: H, r: R, o: 1, co: 1, dx: 0, dy: 0, tx: 0, ty: 0,
                    sc: 1, rot: 0, shade: 0, flash: 0, vig: 0, line: null, roll: null, brk: null, dim: -1, plot: null, iris: null,
-                   frame: 0};
+                   frame: 0, reveal: -1, rows: 1, typed: 1};
         // With no key to come from (a shortcut), a key-sized place at the top of the case.
         const k = o || {x: X + W / 2 - 30, y: Math.max(0, barBottom - 33), w: 60, h: 28};
         const cy = Y + H / 2;
@@ -206,16 +243,28 @@ PanelWindow {
             f.o = leaving ? 1 - p : p;
             f.ty = (leaving ? p : 1 - p) * Theme.panelRise;
         } else if (name === "draw") {
-            // TUI: the case is drawn down row by row (whole text lines) with its frame lit, then the page comes up
-            // inside it as the frame settles; leaving, all of it goes out at once.
-            if (!leaving) {
-                const row = Theme.line * zoom, p = M.clamp(t / 0.5, 0, 1);
-                f.ch = f.bh = Math.min(H, Math.max(2 * row, Math.ceil(H * p / row) * row));
-                const u = clamp((t - 0.5) / 0.5);
-                f.co = u;
-                f.frame = 1 - u;
+            // TUI. Calm: a plain fade. Lively and Playful: the case opens from its top-left corner with its frame lit,
+            // the top edge running across first and the sides down in whole text lines; the page then draws in line by
+            // line from the top (reveal), the rows inside blocks a beat behind their frames (rows, see PanelContent's
+            // rowsDrawn), Playful types the title in, and the lit frame settles. Leaving, it collapses back up line
+            // by line and goes.
+            const row = Theme.line * zoom;
+            if (!M.tuiFull) {
+                f.o = leaving ? 1 - t : t;
+            } else if (!leaving) {
+                const a = M.out(clamp(t / 0.22)), b = M.out(clamp((t - 0.06) / 0.34));
+                f.cw = f.bw = Math.max(2 * R, W * a);
+                f.ch = f.bh = Math.min(H, Math.max(row, M.steps(H * b, row)));
+                f.reveal = t >= 1 ? -1 : Math.min(f.ch, M.steps(H * clamp((t - 0.3) / 0.5), row));
+                f.rows = clamp((t - 0.42) / 0.58);
+                f.typed = M.tuiPlayful ? clamp((t - 0.3) / 0.45) : 1;
+                f.frame = 1 - clamp((t - 0.55) / 0.45);
             } else {
-                f.o = 1 - t;
+                const p = M.bezier(0.5, 0, 0.75, 0, t);
+                f.ch = f.bh = Math.max(row, M.steps(H * (1 - p), row));
+                f.frame = clamp(t * 3);
+                if (t > 0.7)
+                    f.o = 1 - (t - 0.7) / 0.3;
             }
         } else if (name === "drawer") {
             // Pulled out from under its key: widens from the key's width, then pulls down and seats.
@@ -599,22 +648,31 @@ PanelWindow {
                 border.width: 1
                 border.color: Theme.frameFocused
             }
-            PanelContent {
-                id: content
-                bare: true
-                panel: host.retainedPanel
-                x: host.caseX + host.f.dx - window_.x
-                y: host.caseY + host.f.dy - window_.y
-                width: host.caseWidth
-                height: host.caseHeight
-                scale: host.zoom
-                transformOrigin: Item.TopLeft
-                opacity: host.f.co
-                entering: drive.running && !host.closing
-                enabled: host.showing
-                visible: host.visible
-                active: host.visible
-                panelTooltip: hintPopup
+            // TUI's draw-in reveals the page line by line from the top; at rest (and in Rack) it holds the whole window.
+            Item {
+                id: sweep
+                width: window_.width
+                height: host.f.reveal >= 0 ? host.f.reveal : window_.height
+                clip: host.f.reveal >= 0
+                PanelContent {
+                    id: content
+                    bare: true
+                    panel: host.retainedPanel
+                    x: host.caseX + host.f.dx - window_.x
+                    y: host.caseY + host.f.dy - window_.y
+                    width: host.caseWidth
+                    height: host.caseHeight
+                    scale: host.zoom
+                    transformOrigin: Item.TopLeft
+                    opacity: host.f.co
+                    entering: drive.running && !host.closing
+                    hostRows: host.f.rows
+                    typed: host.f.typed
+                    enabled: host.showing
+                    visible: host.visible
+                    active: host.visible
+                    panelTooltip: hintPopup
+                }
             }
             // System powering up: the part the light bar hasn't reached yet stays dark.
             Rectangle {
