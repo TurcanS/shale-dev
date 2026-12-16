@@ -3,7 +3,8 @@ import QtQuick.Effects
 import "../core"
 
 // The lock screen's wallpaper: blurred and dimmed so it keeps the desktop's mood without showing its
-// contents. `blur` and `dim` (0–1) let a style ease from the plain wallpaper and back to it.
+// contents. `blur` and `dim` (0–1) let a style ease from the plain wallpaper and back to it. TUI: no gradients; a
+// plain backdrop under it and an even dimming over it.
 Item {
     id: root
     property string screenName: ""
@@ -20,7 +21,10 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        gradient: Gradient {
+        color: Theme.backdrop
+        gradient: Theme.tui ? null : topGradient
+        Gradient {
+            id: topGradient
             GradientStop { position: 0; color: Theme.mix(Theme.backdrop, Theme.selection, 0.55) }
             GradientStop { position: 1; color: Theme.backdrop }
         }
@@ -60,7 +64,10 @@ Item {
     Rectangle {
         anchors.fill: parent
         opacity: root.dim
-        gradient: Gradient {
+        color: Theme.shade(0.5)
+        gradient: Theme.tui ? null : dimGradient
+        Gradient {
+            id: dimGradient
             GradientStop { position: 0; color: Qt.rgba(0.02, 0.027, 0.039, 0.35) }
             GradientStop { position: 1; color: Qt.rgba(0.02, 0.027, 0.039, 0.65) }
         }

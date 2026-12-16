@@ -1,16 +1,20 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import "../core"
 import "../components" as C
+import "../components/tui" as T
 
 // The password field with its unlock button. Typing on one screen shows on all of them; each style adds
-// its own motion for a wrong password.
+// its own motion for a wrong password. TUI: a rounded field (the card radius) with the frame-colour edge, the focused
+// block's accent edge while typing, the block caret and a small accent key.
 Item {
     id: root
     required property var context
     readonly property alias masked: field.masked
     // Room on the left for something drawn over the field.
     property int leftInset: 18
+    readonly property real cornerRadius: Theme.tui ? Theme.radiusCard : height / 2
     // Any key reaching the field, for styles that wake on activity.
     signal keyPressed()
     function focusField() {
@@ -47,6 +51,7 @@ Item {
         font.pixelSize: text === "" || !masked ? 15 : 12
         font.letterSpacing: text === "" || !masked ? 0 : 4
         selectionColor: Theme.selectionHover
+        cursorDelegate: Theme.tui ? blockCaret : null
         leftPadding: root.leftInset
         rightPadding: 50
         verticalAlignment: TextInput.AlignVCenter
@@ -79,24 +84,36 @@ Item {
         }
         // A dark pill with a hairline edge; a failed check turns the edge red.
         background: Rectangle {
-            radius: height / 2
+            radius: root.cornerRadius
             color: Theme.tint(Theme.caseColor, 0.7)
             border.width: 1
-            border.color: root.context.status !== "" ? Theme.tint(Theme.danger, 0.6) : Qt.rgba(1, 1, 1, 0.1)
+            border.color: root.context.status !== "" ? Theme.tint(Theme.danger, 0.6)
+                        : Theme.tui ? (field.activeFocus ? Theme.frameFocused : Theme.frameColor) : Qt.rgba(1, 1, 1, 0.1)
             Behavior on border.color { ColorAnimation { duration: Theme.fast } }
+        }
+    }
+    FontMetrics {
+        id: caretMetrics
+        font: field.font
+    }
+    Component {
+        id: blockCaret
+        T.Caret {
+            width: caretMetrics.height > 0 ? Math.max(2, caretMetrics.advanceWidth("0")) : Theme.cell
+            active: field.cursorVisible
         }
     }
     C.WarmUp {
         id: keyLamp
         anchors.fill: parent
-        radius: height / 2
+        radius: root.cornerRadius
         color: Theme.accent
         peak: 0.07
     }
     Rectangle {
         id: failEdge
         anchors.fill: parent
-        radius: height / 2
+        radius: root.cornerRadius
         color: "transparent"
         border.width: 1.5
         border.color: Theme.warning
@@ -127,19 +144,20 @@ Item {
         anchors.right: parent.right
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter
-        implicitWidth: 36
-        implicitHeight: 36
-        cornerRadius: 18
+        implicitWidth: Theme.tui ? 32 : 36
+        implicitHeight: Theme.tui ? 28 : 36
+        cornerRadius: Theme.tui ? Theme.radiusKey : 18
         accent: true
         glyph: "arrow-right"
         hint: "Unlock"
         enabled: root.context.password !== "" && !root.context.busy
         focusPolicy: Qt.NoFocus
-        foreground: Theme.accentInk
+        foreground: Theme.tui && !enabled ? Theme.textFaint : Theme.accentInk
         onClicked: root.context.submit()
         background: Rectangle {
             radius: unlockKey.cornerRadius
-            color: unlockKey.enabled && (unlockKey.hovered || unlockKey.down) ? Theme.accentHover : Theme.accent
+            color: Theme.tui && !unlockKey.enabled ? Theme.trackColor
+                 : unlockKey.enabled && (unlockKey.hovered || unlockKey.down) ? Theme.accentHover : Theme.accent
         }
     }
 }

@@ -11,11 +11,12 @@ import "../core"
 // last frame, the same picture, opens from the clock outward, so the windows come into view the way the particles
 // left. Between the two it sits under the lock screen, unseen, ready for the moment the compositor takes the lock away.
 // Lively and Playful switch it off like an old CRT instead: the desktop squeezes into a bright line across the
-// middle, the line into a dot, and unlocking powers it back on from the dot (Calm keeps the circle).
+// middle, the line into a dot, and unlocking powers it back on from the dot (Calm keeps the circle). TUI, which always
+// shows the classic screen: the circle with a near-hard edge, closing to the backdrop's colour.
 PanelWindow {
     id: root
     required property var context
-    readonly property bool particles: ShellState.setting("lockStyle") !== "classic"
+    readonly property bool particles: ShellState.setting("lockStyle") !== "classic" && !Theme.tui
     property bool armed: false
     // 0: the cover hides the whole output; 1: the desktop shows in full.
     property real open: 1
@@ -109,7 +110,7 @@ PanelWindow {
         Rectangle {
             anchors.fill: parent
             visible: !root.particles
-            color: "#000000"
+            color: Theme.tui ? Theme.backdrop : "#000000"
         }
     }
     // A soft-edged circle around the clock's centre: clear inside, the cover outside. Fully open, its soft edge has
@@ -125,7 +126,7 @@ PanelWindow {
         // placed as LockClassic places it.
         readonly property real cy: root.particles ? height * 0.4 : Math.round(height * 0.145) + dateLine.height + 6 + 84
         readonly property real reach: Math.hypot(Math.max(cx, width - cx), Math.max(cy, height - cy))
-        readonly property real feather: reach * 0.3
+        readonly property real feather: reach * (Theme.tui ? 0.04 : 0.3)
         FontMetrics {
             id: dateLine
             font.family: Theme.font

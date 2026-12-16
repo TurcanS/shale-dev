@@ -6,7 +6,8 @@ import Quickshell.Io
 import "../core"
 import "../components" as C
 
-// Your picture from ~/.face when there is one, otherwise a person on a disc shaded from the accent to its second colour.
+// Your picture from ~/.face when there is one, otherwise a person on a disc shaded from the accent to its second colour
+// (TUI: a plain neutral disc with the person in grey).
 Item {
     id: root
     readonly property string face: Quickshell.env("HOME") + "/.face"
@@ -18,9 +19,17 @@ Item {
     }
     implicitWidth: 64
     implicitHeight: 64
+    Rectangle {
+        anchors.fill: parent
+        visible: Theme.tui && avatar.status !== Image.Ready
+        radius: Theme.round(height)
+        color: Theme.raised
+        border.width: 1
+        border.color: Theme.frameColor
+    }
     Shape {
         anchors.fill: parent
-        visible: avatar.status !== Image.Ready
+        visible: !Theme.tui && avatar.status !== Image.Ready
         preferredRendererType: Shape.CurveRenderer
         ShapePath {
             strokeWidth: -1
@@ -47,7 +56,7 @@ Item {
         visible: avatar.status !== Image.Ready
         name: "user"
         size: Math.round(root.width * 0.47)
-        color: Theme.accentInk
+        color: Theme.tui ? Theme.textSecondary : Theme.accentInk
     }
     Image {
         id: avatar

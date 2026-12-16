@@ -6,7 +6,8 @@ import "../core"
 import "../components" as C
 
 // Sleep, restart and shut down as round keys. Restart and shut down need a press and hold, like the Power page,
-// so a stray click never ends the session; sleep keeps the lock screen up.
+// so a stray click never ends the session; sleep keeps the lock screen up. TUI: small rounded keys outlined in the
+// frame colour (power in danger), the hold filling the key from the left as Control's hold key does.
 RowLayout {
     id: root
     required property var context
@@ -33,8 +34,8 @@ RowLayout {
         readonly property string note: fired ? doneText : pressed && hold ? "Keep holding…" : hovered || explained ? holdText : ""
         signal triggered()
         signal letGo()
-        implicitWidth: 40
-        implicitHeight: 40
+        implicitWidth: Theme.tui ? 36 : 40
+        implicitHeight: Theme.tui ? 32 : 40
         hoverEnabled: true
         // The password field keeps the keyboard.
         focusPolicy: Qt.NoFocus
@@ -83,11 +84,21 @@ RowLayout {
                 }
             }
         }
-        scale: down && !Theme.reduced ? 0.96 : 1
+        scale: down && !Theme.reduced && !Theme.tui ? 0.96 : 1
         Behavior on scale { NumberAnimation { duration: Theme.press; easing.type: Easing.OutCubic } }
         background: Rectangle {
-            radius: width / 2
-            color: key.danger ? Theme.tint(Theme.danger, key.pressed || key.fired ? 0.3 : key.hovered ? 0.24 : 0.18)
+            radius: Theme.tui ? Theme.radiusKey : width / 2
+            border.width: Theme.tui ? 1 : 0
+            border.color: key.danger ? Theme.tint(Theme.danger, 0.4) : Theme.frameColor
+            clip: true
+            // TUI: the hold fills the key from the left.
+            Rectangle {
+                visible: Theme.tui && (key.progress > 0 || key.fired)
+                width: parent.width * (key.fired ? 1 : key.progress)
+                height: parent.height
+                color: key.danger ? Theme.tint(Theme.danger, 0.25) : Theme.tint(Theme.text, 0.14)
+            }
+            color: Theme.tui ? Theme.tint(key.danger ? Theme.danger : Theme.text, key.pressed || key.fired ? 0.1 : key.hovered ? 0.07 : 0.03) : key.danger ? Theme.tint(Theme.danger, key.pressed || key.fired ? 0.3 : key.hovered ? 0.24 : 0.18)
                               : key.pressed ? Theme.tint(Theme.keyHover, 0.85)
                               : key.hovered ? Theme.tint(Theme.key, 0.75)
                               : Theme.tint(Theme.caseColor, 0.55)
@@ -98,12 +109,12 @@ RowLayout {
                 anchors.centerIn: parent
                 name: key.glyph
                 size: 17
-                color: key.danger ? Theme.dangerText : Theme.text
+                color: key.danger ? (Theme.tui ? Theme.danger : Theme.dangerText) : Theme.text
             }
             // Hold progress drawn as a ring around the key.
             Shape {
                 anchors.fill: parent
-                visible: key.progress > 0 || key.fired
+                visible: !Theme.tui && (key.progress > 0 || key.fired)
                 preferredRendererType: Shape.CurveRenderer
                 ShapePath {
                     strokeColor: key.danger ? Theme.danger : Theme.text

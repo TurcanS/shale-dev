@@ -5,6 +5,7 @@ import "../components" as C
 
 // The unlock group both styles show at the bottom centre: your picture, a greeting, the password field and the
 // status line under it. A wrong password shakes the field; reduced motion keeps only its red edge and the message.
+// TUI: the greeting at the prompt, "❯ welcome back", in bold lower case.
 ColumnLayout {
     id: root
     required property var context
@@ -20,12 +21,21 @@ ColumnLayout {
         Layout.preferredWidth: 64
         Layout.preferredHeight: 64
     }
-    C.Label {
-        text: "Welcome back"
-        font.pixelSize: 16
-        font.weight: Font.DemiBold
-        elide: Text.ElideNone
+    RowLayout {
+        spacing: Theme.cell
         Layout.alignment: Qt.AlignHCenter
+        C.Icon {
+            visible: Theme.tui
+            name: "terminal"
+            color: Theme.accent
+        }
+        C.Label {
+            text: "Welcome back"
+            font.pixelSize: 16
+            font.weight: Theme.tui ? Font.Bold : Font.DemiBold
+            font.capitalization: Theme.tui ? Font.AllLowercase : Font.MixedCase
+            elide: Text.ElideNone
+        }
     }
     LockField {
         id: field

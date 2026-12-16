@@ -4,7 +4,8 @@ import "../core"
 import "../services"
 import "../components" as C
 
-// What's playing as a chip, "Title · Artist", with play/pause and next at its end.
+// What's playing as a chip, "Title · Artist", with play/pause and next at its end. TUI: a small rounded tag
+// outlined in the frame colour, its keys rounded.
 Rectangle {
     id: root
     readonly property var player: Services.player
@@ -13,8 +14,10 @@ Rectangle {
     visible: !!player
     implicitWidth: Math.min(maxWidth, mediaRow.implicitWidth + 16)
     implicitHeight: 32
-    radius: height / 2
+    radius: Theme.tui ? Theme.radiusKey + 1 : height / 2
     color: Theme.tint(Theme.caseColor, 0.55)
+    border.width: Theme.tui ? 1 : 0
+    border.color: Theme.frameColor
     RowLayout {
         id: mediaRow
         anchors.fill: parent
@@ -36,7 +39,7 @@ Rectangle {
             flat: true
             implicitWidth: 24
             implicitHeight: 24
-            cornerRadius: 12
+            cornerRadius: Theme.tui ? Theme.radiusKey : 12
             padding: 0
             focusPolicy: Qt.NoFocus
             hint: root.player && root.player.isPlaying ? "Pause" : "Play"
@@ -48,7 +51,7 @@ Rectangle {
             flat: true
             implicitWidth: 24
             implicitHeight: 24
-            cornerRadius: 12
+            cornerRadius: Theme.tui ? Theme.radiusKey : 12
             padding: 0
             focusPolicy: Qt.NoFocus
             hint: "Next track"

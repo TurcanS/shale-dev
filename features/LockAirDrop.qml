@@ -39,17 +39,18 @@ ColumnLayout {
             Layout.preferredWidth: 340
             Layout.alignment: Qt.AlignRight
             implicitHeight: face.implicitHeight + 24
-            radius: 16
+            // TUI: a block-radius card, its frame in the accent while it asks; it slides without overshoot.
+            radius: Theme.tui ? Theme.radiusModule : 16
             color: Theme.tint(Theme.caseColor, 0.7)
             border.width: 1
-            border.color: phase === "asking" ? Theme.accentLine : Theme.cardEdge
+            border.color: phase === "asking" ? (Theme.tui ? Theme.frameFocused : Theme.accentLine) : Theme.cardEdge
             // Arrives sliding in from the edge.
             property real reveal: 0
             Component.onCompleted: reveal = 1
             Behavior on reveal {
                 NumberAnimation {
-                    duration: Theme.enter + 60
-                    easing.type: Easing.OutBack
+                    duration: Theme.tui ? Theme.enter : Theme.enter + 60
+                    easing.type: Theme.tui ? Easing.OutCubic : Easing.OutBack
                     easing.overshoot: 1.1
                 }
             }
@@ -61,21 +62,22 @@ ColumnLayout {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 12
+                anchors.margins: Theme.tui ? Theme.cells(1.25) : 12
                 spacing: 10
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 10
+                    spacing: Theme.tui ? Theme.cell : 10
                     Rectangle {
-                        implicitWidth: 34
+                        implicitWidth: Theme.tui ? Theme.cells(2) : 34
                         implicitHeight: 34
                         radius: 17
-                        color: card.phase === "done" || card.phase === "link" ? Theme.accent : Theme.raisedOnKey
+                        // TUI: no disc; the glyph alone in the accent.
+                        color: Theme.tui ? "transparent" : card.phase === "done" || card.phase === "link" ? Theme.accent : Theme.raisedOnKey
                         C.Icon {
                             anchors.centerIn: parent
                             name: card.phase === "done" || card.phase === "link" ? "check" : Words.deviceGlyph(card.kind)
                             size: 17
-                            color: card.phase === "done" || card.phase === "link" ? Theme.accentInk : Theme.accentText
+                            color: Theme.tui ? Theme.accentText : card.phase === "done" || card.phase === "link" ? Theme.accentInk : Theme.accentText
                         }
                     }
                     ColumnLayout {
@@ -101,8 +103,13 @@ ColumnLayout {
                         }
                     }
                 }
+                C.CellBar {
+                    visible: Theme.tui && card.phase === "receiving"
+                    Layout.fillWidth: true
+                    value: card.total > 0 ? Math.min(1, card.done / card.total) : 0
+                }
                 Rectangle {
-                    visible: card.phase === "receiving"
+                    visible: !Theme.tui && card.phase === "receiving"
                     Layout.fillWidth: true
                     implicitHeight: 4
                     radius: 2
@@ -129,14 +136,14 @@ ColumnLayout {
                     }
                     C.Button {
                         text: "Decline"
-                        implicitHeight: 30
+                        implicitHeight: Theme.tui ? 24 : 30
                         focusPolicy: Qt.NoFocus
                         onClicked: AirDrop.answer(card.key, "decline")
                     }
                     C.Button {
                         text: "Accept"
                         accent: true
-                        implicitHeight: 30
+                        implicitHeight: Theme.tui ? 24 : 30
                         focusPolicy: Qt.NoFocus
                         onClicked: AirDrop.answer(card.key, "accept")
                     }

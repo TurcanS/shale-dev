@@ -6,7 +6,8 @@ import "../components" as C
 import "../core/format.js" as Format
 
 // The glance chips under the clock: today's weather, the battery and how many notifications wait. Only counts are
-// shown for notifications; their contents stay private. Nothing here can be pressed.
+// shown for notifications; their contents stay private. Nothing here can be pressed. TUI: small rounded tags
+// outlined in the frame colour.
 RowLayout {
     id: root
     spacing: 8
@@ -41,18 +42,18 @@ RowLayout {
         delegate: Rectangle {
             id: chip
             required property var modelData
-            implicitWidth: chipRow.implicitWidth + 28
-            implicitHeight: 36
-            radius: height / 2
+            implicitWidth: chipRow.implicitWidth + (Theme.tui ? Theme.cells(2) : 28)
+            implicitHeight: Theme.tui ? 28 : 36
+            radius: Theme.tui ? Theme.radiusKey + 1 : height / 2
             color: Theme.tint(Theme.caseColor, 0.55)
             border.width: 1
-            border.color: Theme.edge
+            border.color: Theme.tui ? Theme.frameColor : Theme.edge
             Accessible.role: Accessible.StaticText
             Accessible.name: chip.modelData.text
             RowLayout {
                 id: chipRow
                 anchors.centerIn: parent
-                spacing: 8
+                spacing: Theme.tui ? Theme.cell : 8
                 C.Icon {
                     name: chip.modelData.glyph
                     size: 15

@@ -3,7 +3,7 @@ import "../core"
 import "../components" as C
 
 // The keyboard layout the password will be typed in, as a chip beside what's playing. It only shows the layout:
-// switching stays on the keyboard's own shortcut.
+// switching stays on the keyboard's own shortcut. TUI: a small rounded tag outlined in the frame colour.
 Rectangle {
     id: root
     readonly property var layouts: ShellState.keyboard.layouts || []
@@ -11,8 +11,10 @@ Rectangle {
     visible: !!current
     implicitWidth: code.implicitWidth + 24
     implicitHeight: 32
-    radius: height / 2
+    radius: Theme.tui ? Theme.radiusKey + 1 : height / 2
     color: Theme.tint(Theme.caseColor, 0.55)
+    border.width: Theme.tui ? 1 : 0
+    border.color: Theme.frameColor
     Accessible.role: Accessible.StaticText
     Accessible.name: "Keyboard layout, " + (ShellState.keyboard.name || code.text)
     C.Label {

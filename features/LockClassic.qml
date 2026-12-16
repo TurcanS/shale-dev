@@ -5,13 +5,14 @@ import "../core"
 import "../components" as C
 
 // The classic lock screen: the date and a large clock near the top with the glance chips under them, the unlock
-// group at the bottom centre, what's playing and the keyboard layout bottom left, the power keys bottom right.
+// group at the bottom centre, what's playing and the keyboard layout bottom left, the power keys bottom right. TUI (it
+// always uses this layout): the date lower case in grey, the clock bold and evenly spaced, nothing rises.
 Item {
     id: root
     required property var context
     property string screenName: ""
     property real reveal: 0
-    readonly property Translate rise: Translate { y: Theme.reduced ? 0 : (1 - root.reveal) * 14 }
+    readonly property Translate rise: Translate { y: Theme.reduced || Theme.tui ? 0 : (1 - root.reveal) * 14 }
     Component.onCompleted: reveal = 1
     opacity: context.unlocking ? 0 : reveal
     Behavior on opacity {
@@ -38,9 +39,10 @@ Item {
         transform: root.rise
         C.Label {
             text: Qt.formatDateTime(clock.date, "dddd, d MMMM")
-            color: Theme.tint(Theme.text, 0.85)
+            color: Theme.tui ? Theme.textSecondary : Theme.tint(Theme.text, 0.85)
             font.pixelSize: 22
             font.weight: Font.Medium
+            font.capitalization: Theme.tui ? Font.AllLowercase : Font.MixedCase
             elide: Text.ElideNone
             Layout.alignment: Qt.AlignHCenter
         }
@@ -62,8 +64,8 @@ Item {
                 y: Math.round(parent.height / 2 + digits.height / 2 - baselineOffset)
                 text: Qt.formatDateTime(clock.date, ShellState.setting("clock24h") ? "HH:mm" : "h:mm")
                 font.pixelSize: 168
-                font.weight: Font.DemiBold
-                font.letterSpacing: -6.7
+                font.weight: Theme.tui ? Font.Bold : Font.DemiBold
+                font.letterSpacing: Theme.tui ? 0 : -6.7
                 font.features: {"tnum": 1}
                 elide: Text.ElideNone
             }
