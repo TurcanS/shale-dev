@@ -4,18 +4,49 @@ import QtQuick.Layouts
 import "../core"
 
 // Settings rows on one grouped card, divided by hairlines. Toggles placed here draw flat and light up on hover only.
+// TUI: the group is a block (Block's frame behind the rows, lit while the keyboard is in it), its rows stacked without
+// rules; `title`, `number` and `note` go on the block's top edge (Rack draws none of them: its pages keep their
+// SectionHeader above the group).
 Card {
     id: root
     default property alias rows: column.data
-    color: Theme.group
-    radius: Theme.radiusTile
+    property string title: ""
+    property int number: 0
+    property string note: ""
+    property string noteHint: ""
+    signal noteClicked()
+    // TUI: room inside the block's frame, above and below the rows (the rows keep their own side padding).
+    readonly property real topInset: Theme.tui ? frame.overhang + Theme.lines(0.25) : 0
+    readonly property real bottomInset: Theme.tui ? Theme.lines(0.25) : 0
+    // Moves the keyboard to the group's first control, as a block's number key does.
+    function enter() {
+        return frame.enter();
+    }
+    color: Theme.tui ? "transparent" : Theme.group
+    radius: Theme.tui ? Theme.radiusModule : Theme.radiusTile
     Layout.fillWidth: true
-    implicitHeight: column.implicitHeight
+    implicitHeight: column.implicitHeight + topInset + bottomInset
+    Block {
+        id: frame
+        visible: Theme.tui
+        anchors.fill: parent
+        z: -1
+        scope: root
+        title: root.title
+        number: root.number
+        note: root.note
+        noteHint: root.noteHint
+        onNoteClicked: root.noteClicked()
+    }
     ColumnLayout {
         id: column
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
+        anchors.topMargin: root.topInset
+        // TUI: half a cell in from the frame, so a row's hover wash doesn't touch it.
+        anchors.leftMargin: Theme.tui ? Math.round(Theme.cell / 2) : 0
+        anchors.rightMargin: Theme.tui ? Math.round(Theme.cell / 2) : 0
         spacing: 0
     }
     // Rows that take up space; a Repeater is a visible child too, but has no size.

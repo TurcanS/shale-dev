@@ -3,116 +3,103 @@ import QtQuick
 import QtQuick.Layouts
 import "../core"
 
-// A box drawn with 1 px lines and its title set into the top edge, the way a terminal program frames a pane:
-//   ┌─ Title ───────────── note ─[×]┐
+// A box with its title on its top edge, the way the TUI style frames a group: a 1 px rounded line (the block radius)
+// over an optional fill, the title on a small patch over the top-left edge, an optional dim note and `tools` (small
+// keys) on patches over the top-right edge:
+//    title ────────────── note  [×]
 //   │ content                       │
 //   └───────────────────────────────┘
-// The lines run through the middle of the outer character cells (half a cell in from the sides, half a line from the
-// top and bottom), so the box sits on the character grid at any text size. Lines, not box characters, so it stays
-// sharp at any scale. Inner frames (modules inside a panel) take the lighter rule line, outer ones (a floating card)
-// the frame line. Children stack in a column inside, two cells in from the sides and one line under the title;
-// `tools` go at the right end of the top edge. Works in either style; Rack only uses it when asked.
+// Like C.Block, for a box that needs a title colour, a fill of its own or tools on its edge (a floating card sets
+// `fill` to Theme.caseColor and `inner: false`). Inner boxes take the frame colour, outer ones the same at a step
+// brighter. Children stack in a column inside. Works in either style; Rack only uses it when asked.
 Item {
     id: root
     property string title: ""
     property string note: ""
-    property color titleColor: Theme.text
+    property color titleColor: Theme.textSecondary
     property color noteColor: Theme.textDim
-    property int titleSize: Theme.body
+    property int titleSize: Theme.small
     property bool inner: true
-    property color lineColor: inner ? Theme.ruleColor : Theme.frameColor
-    // Drawn under everything, edge to edge (the outer half cells too): "transparent" on a case, Theme.caseColor for a
-    // card that floats on its own.
+    property color lineColor: inner ? Theme.frameColor : Theme.tint(Theme.text, 0.16)
+    // Drawn inside the line: "transparent" on a case, Theme.caseColor for a card that floats on its own.
     property color fill: "transparent"
-    property real padding: Theme.cell * 2
-    property real topPadding: 0
-    property real bottomPadding: Theme.line
+    property real padding: Theme.cells(1.25)
+    property real topPadding: Theme.lines(0.6)
+    property real bottomPadding: Theme.lines(0.4)
     property alias spacing: body.spacing
     default property alias content: body.data
     property alias tools: toolsRow.data
     // Where the lines run, for things drawn against them.
-    readonly property real sideInset: Math.round(Theme.cell / 2)
+    readonly property real sideInset: 0
     readonly property real edgeY: Math.round(header.height / 2)
-    readonly property real bottomY: height - Math.round(Theme.line / 2) - 1
-    implicitWidth: Math.max(header.implicitWidth + 2 * sideInset, body.implicitWidth + 2 * padding)
+    readonly property real bottomY: height - 1
+    // The patches over the line take the fill where there is one, else the block title's patch colour.
+    readonly property color patchColor: fill.a > 0.5 ? fill : Theme.legendColor
+    implicitWidth: Math.max(header.implicitWidth + 2 * Theme.cells(1.25), body.implicitWidth + 2 * padding)
     implicitHeight: header.height + topPadding + body.implicitHeight + bottomPadding
-    component Edge: Item {
-        implicitHeight: 1
-        Layout.alignment: Qt.AlignVCenter
-        Rectangle {
-            width: parent.width
-            height: 1
-            color: root.lineColor
-        }
-    }
     Rectangle {
-        anchors.fill: parent
-        visible: root.fill.a > 0
+        y: root.edgeY
+        width: root.width
+        height: Math.max(0, root.height - root.edgeY)
+        radius: Theme.radiusModule
         color: root.fill
+        border.width: 1
+        border.color: root.lineColor
     }
     RowLayout {
         id: header
-        x: root.sideInset
-        width: root.width - 2 * root.sideInset
+        x: Theme.cells(1.25)
+        width: root.width - 2 * Theme.cells(1.25)
         height: Math.max(Theme.line, implicitHeight)
         spacing: Theme.cell
-        Edge {
+        Rectangle {
             visible: root.title !== ""
-            implicitWidth: Theme.cell
+            implicitWidth: Math.ceil(titleLabel.implicitWidth) + Theme.cells(1.5)
+            implicitHeight: Math.ceil(titleLabel.implicitHeight * 0.95)
+            Layout.maximumWidth: Math.max(0, root.width - 4 * Theme.cell)
+            radius: 3
+            color: root.patchColor
+            Label {
+                id: titleLabel
+                anchors.centerIn: parent
+                width: Math.min(implicitWidth, parent.width - Theme.cells(1.5))
+                text: root.title
+                color: root.titleColor
+                font.pixelSize: root.titleSize
+                font.weight: Font.DemiBold
+                Accessible.role: Accessible.Heading
+            }
         }
-        Label {
-            visible: root.title !== ""
-            text: root.title
-            color: root.titleColor
-            font.pixelSize: root.titleSize
-            font.weight: Font.DemiBold
-            elide: Text.ElideRight
-            Layout.minimumWidth: 0
-            Layout.maximumWidth: Math.max(0, root.width - 2 * root.sideInset - 4 * Theme.cell)
-            Accessible.role: Accessible.Heading
-        }
-        Edge {
+        Item {
             Layout.fillWidth: true
         }
-        Label {
+        Rectangle {
             visible: root.note !== ""
-            text: root.note
-            color: root.noteColor
-            font.pixelSize: Theme.label
+            implicitWidth: Math.ceil(noteLabel.implicitWidth) + Theme.cells(1.5)
+            implicitHeight: Math.ceil(noteLabel.implicitHeight * 0.95)
+            radius: 3
+            color: root.patchColor
+            Label {
+                id: noteLabel
+                anchors.centerIn: parent
+                text: root.note
+                color: root.noteColor
+                font.pixelSize: Theme.small
+                elide: Text.ElideNone
+            }
         }
-        Edge {
-            visible: root.note !== ""
-            implicitWidth: Theme.cell
+        Rectangle {
+            visible: toolsRow.visibleChildren.length > 0
+            implicitWidth: toolsRow.implicitWidth + 4
+            implicitHeight: toolsRow.implicitHeight
+            radius: 3
+            color: root.patchColor
+            RowLayout {
+                id: toolsRow
+                anchors.centerIn: parent
+                spacing: 0
+            }
         }
-        RowLayout {
-            id: toolsRow
-            visible: visibleChildren.length > 0
-            spacing: 0
-            // Tight against the line before it and the corner after it: "─[×]┐".
-            Layout.leftMargin: -Theme.cell
-        }
-    }
-    // The sides and the bottom; the top is the header's own line pieces.
-    Rectangle {
-        x: root.sideInset
-        y: root.edgeY
-        width: 1
-        height: Math.max(0, root.bottomY - root.edgeY + 1)
-        color: root.lineColor
-    }
-    Rectangle {
-        x: root.width - root.sideInset - 1
-        y: root.edgeY
-        width: 1
-        height: Math.max(0, root.bottomY - root.edgeY + 1)
-        color: root.lineColor
-    }
-    Rectangle {
-        x: root.sideInset
-        y: root.bottomY
-        width: Math.max(0, root.width - 2 * root.sideInset)
-        height: 1
-        color: root.lineColor
     }
     ColumnLayout {
         id: body

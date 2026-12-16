@@ -2,9 +2,9 @@ import QtQuick
 import QtQuick.Layouts
 import "../core"
 
-// A 60 px quick tile: a module at rest; "on" is a raised neutral key and fills the glyph tile with the accent. TUI: no
-// box, two lines of text on the case, "≋ Wi-Fi / MOLDTELECOM  ›"; "on" turns the glyph and title to accent text, and
-// the pointer lays a faint wash behind the tile and underlines the title.
+// A 60 px quick tile: a module at rest; "on" is a raised neutral key and fills the glyph tile with the accent. TUI: a
+// rounded key outlined in the frame colour with two lines of text, "≋ Wi-Fi / MOLDTELECOM  ›"; "on" is the 14 % accent
+// wash with the glyph in the accent (as an "on" Button), and the pointer lays a faint wash on it.
 Button {
     id: root
     property string subtitle: ""
@@ -18,15 +18,17 @@ Button {
     // Hovering the chevron segment must not also light up the body it doesn't act on.
     readonly property bool bodyActive: root.down || root.visualFocus || (root.hovered && !(split && detailButton.hovered))
     implicitHeight: Math.max(Theme.tui ? 0 : 60, tileContent.implicitHeight + topPadding + bottomPadding)
-    cornerRadius: Theme.radiusTile
+    cornerRadius: Theme.tui ? Theme.radiusKey : Theme.radiusTile
     padding: Theme.tui ? Theme.cell : Theme.gapM
     topPadding: Theme.tui ? Theme.lines(0.25) : Theme.gapS
     bottomPadding: Theme.tui ? Theme.lines(0.25) : Theme.gapS
     rightPadding: split ? detailWidth + (Theme.tui ? 0 : Theme.gapS) : Theme.tui ? Theme.cell : Theme.gapM
     background: Rectangle {
         radius: root.cornerRadius
-        color: Theme.tui ? (root.bodyActive ? Theme.rowWash(root.down) : "transparent")
+        color: Theme.tui ? (root.selected ? Theme.accentSoft : root.bodyActive ? Theme.rowWash(root.down) : "transparent")
              : root.selected ? Theme.raised : root.bodyActive ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
+        border.width: Theme.tui && !root.selected ? 1 : 0
+        border.color: Theme.frameColor
         Behavior on color { ColorAnimation { duration: Theme.fast } }
         Raise {
             resting: !root.selected
@@ -36,7 +38,7 @@ Button {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
-            visible: root.selected && !Theme.tui
+            visible: root.selected
             color: Theme.keyWash(root.down)
             opacity: root.bodyActive ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: Theme.fast } }
@@ -64,10 +66,9 @@ Button {
             spacing: 1
             Label {
                 text: root.text
-                color: Theme.tui && root.selected ? Theme.accentText : Theme.text
+                color: Theme.tui && !root.selected && !root.bodyActive ? Theme.textSecondary : Theme.text
                 font.pixelSize: Theme.body
                 font.weight: Theme.tui && !root.selected ? Font.Normal : Font.DemiBold
-                font.underline: Theme.tui && root.bodyActive && root.enabled
                 Layout.fillWidth: true
             }
             Label {

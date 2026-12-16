@@ -20,6 +20,8 @@ Item {
     signal noteClicked()
     // Lit while the keyboard is inside (from the keyboard, not a click), or when a view sets it.
     property bool focused: holdsFocus
+    // What counts as inside for the lit frame and enter(): the block itself, or the item it is drawn behind (a Group).
+    property Item scope: root
     property real padding: Theme.tui ? Theme.cells(1.25) : 0
     property real topPadding: Theme.tui ? Theme.lines(0.6) : 0
     property real bottomPadding: Theme.tui ? Theme.lines(0.4) : 0
@@ -33,7 +35,7 @@ Item {
         if (!Theme.tui || !item || item["visualFocus"] === false)
             return false;
         for (let at = item; at; at = at.parent) {
-            if (at === root)
+            if (at === root.scope)
                 return true;
         }
         return false;
@@ -49,8 +51,9 @@ Item {
             }
             return false;
         };
-        for (let item = root.nextItemInFocusChain(true); item && item !== root && within(item, root); item = item.nextItemInFocusChain(true)) {
-            if (within(item, body) && item.visible && item.enabled) {
+        const outer = root.scope, inside = outer === root ? body : outer;
+        for (let item = outer.nextItemInFocusChain(true); item && item !== outer && within(item, outer); item = item.nextItemInFocusChain(true)) {
+            if (within(item, inside) && item.visible && item.enabled) {
                 item.forceActiveFocus(Qt.TabFocusReason);
                 return true;
             }

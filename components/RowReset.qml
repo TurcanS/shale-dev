@@ -14,7 +14,7 @@ C.Button {
     glyph: "refresh"
     implicitWidth: 22
     implicitHeight: 22
-    cornerRadius: Theme.tui ? 0 : 6
+    cornerRadius: Theme.tui ? Theme.radiusSegment : 6
     foreground: hovered || visualFocus ? Theme.text : Theme.textSecondary
     hint: "Back to how Shale comes"
     Accessible.name: "Reset " + (name || key)

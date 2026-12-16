@@ -6,7 +6,8 @@ import "." as C
 import "tui" as T
 
 // A text field on a module-coloured key; focus lights its edge with the accent. An optional glyph sits inside at the
-// left (a search row's "search"). TUI: a well with a rule-line edge and a blinking block caret.
+// left (a search row's "search"). TUI: a rounded well (radius 5) a step above the case with a frame-colour edge that
+// turns to the focused block's accent while typing, the glyph dim, and a blinking block caret.
 TextField {
     id: root
     property string glyph: ""
@@ -16,9 +17,9 @@ TextField {
     font.pixelSize: Theme.body
     selectionColor: Theme.accentLine
     selectedTextColor: Theme.text
-    implicitHeight: Theme.controlLarge
-    leftPadding: glyph !== "" ? Theme.gapM + Theme.icon + Theme.gapS : Theme.gapM
-    rightPadding: Theme.gapM
+    implicitHeight: Theme.tui ? Theme.controlHeight : Theme.controlLarge
+    leftPadding: Theme.tui ? (glyph !== "" ? Theme.cell + Theme.icon + Theme.cell : Theme.cell) : glyph !== "" ? Theme.gapM + Theme.icon + Theme.gapS : Theme.gapM
+    rightPadding: Theme.tui ? Theme.cell : Theme.gapM
     selectByMouse: true
     verticalAlignment: TextInput.AlignVCenter
     Accessible.name: placeholderText
@@ -47,7 +48,8 @@ TextField {
         radius: Theme.radiusKey
         color: Theme.tui ? Theme.well : root.hovered && !root.activeFocus ? Theme.mix(Theme.module, Theme.text, 0.04) : Theme.module
         border.width: 1
-        border.color: root.activeFocus ? Theme.accentLine : Theme.tui ? (root.hovered ? Theme.frameColor : Theme.ruleColor) : "transparent"
+        border.color: Theme.tui ? (root.activeFocus ? Theme.frameFocused : root.hovered ? Theme.tint(Theme.text, 0.18) : Theme.frameColor)
+                    : root.activeFocus ? Theme.accentLine : "transparent"
         Behavior on color {
             ColorAnimation {
                 duration: Theme.fast
@@ -77,14 +79,15 @@ TextField {
     C.Icon {
         visible: root.glyph !== ""
         anchors.left: parent.left
-        anchors.leftMargin: Theme.gapM
+        anchors.leftMargin: Theme.tui ? Theme.cell : Theme.gapM
         anchors.verticalCenter: parent.verticalCenter
         name: root.glyph
-        color: Theme.textDim
+        color: Theme.tui && root.activeFocus ? Theme.accentText : Theme.textDim
     }
     // Reached with Tab: the same 2 px ring as every other control (search fields that open focused keep their edge).
+    // TUI: the lit edge already shows it.
     C.FocusRing {
-        visible: root.activeFocus && (root.focusReason === Qt.TabFocusReason || root.focusReason === Qt.BacktabFocusReason)
+        visible: !Theme.tui && root.activeFocus && (root.focusReason === Qt.TabFocusReason || root.focusReason === Qt.BacktabFocusReason)
         radius: Theme.radiusKey
     }
 }

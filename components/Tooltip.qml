@@ -74,7 +74,8 @@ PopupWindow {
     mask: Region {}
     Rectangle {
         anchors.fill: parent
-        radius: Theme.tui ? 0 : Theme.radiusSegment + 1
+        // TUI: a small rounded key a step above the case, in the frame colour.
+        radius: Theme.tui ? Theme.radiusKey : Theme.radiusSegment + 1
         color: Theme.keySelected
         border.width: 1
         border.color: Theme.tui ? Theme.frameColor : Theme.edge

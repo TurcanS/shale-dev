@@ -31,7 +31,7 @@ Item {
     signal dragStarted()
     signal dropped()
     Layout.fillWidth: true
-    implicitHeight: Math.max(46, entry.implicitHeight + 12)
+    implicitHeight: Math.max(Theme.tui ? Theme.lines(2) : 46, entry.implicitHeight + (Theme.tui ? Theme.lines(0.5) : 12))
     z: dragging ? 2 : 0
     Accessible.role: Accessible.Grouping
     Accessible.name: label
@@ -78,19 +78,20 @@ Item {
     Rectangle {
         anchors.fill: parent
         visible: root.dragging
-        radius: Theme.radiusTile
+        // TUI: lifted, it is the list cursor's wash with a frame (an opaque key under it so the rows don't show through).
+        radius: Theme.tui ? Theme.radiusKey : Theme.radiusTile
         color: Theme.keySelected
         border.width: 1
-        border.color: Theme.edge
+        border.color: Theme.tui ? Theme.frameFocused : Theme.edge
     }
     RowLayout {
         id: entry
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter
-        anchors.leftMargin: 10
-        anchors.rightMargin: 10
-        spacing: Theme.gapM
+        anchors.leftMargin: Theme.tui ? Theme.cells(1.25) : 10
+        anchors.rightMargin: Theme.tui ? Theme.cells(1.25) : 10
+        spacing: Theme.tui ? Theme.cell : Theme.gapM
         Item {
             implicitWidth: 18
             implicitHeight: 28
@@ -152,7 +153,8 @@ Item {
             color: root.shown ? Theme.text : Theme.textFaint
             wrapMode: Text.WordWrap
             maximumLineCount: 2
-            Layout.preferredWidth: root.labelWidth
+            // TUI: JetBrains Mono runs about a fifth wider.
+            Layout.preferredWidth: Theme.tui ? Math.round(root.labelWidth * 1.2) : root.labelWidth
         }
         C.Label {
             text: root.description
@@ -166,21 +168,23 @@ Item {
         C.Button {
             glyph: "chevron"
             rotation: -90
-            cornerRadius: Theme.tui ? 0 : 8
+            cornerRadius: Theme.tui ? Theme.radiusKey : 8
             enabled: root.canEarlier
             hint: "Move " + root.label + " " + root.earlierWord
-            implicitWidth: 28
-            implicitHeight: 28
+            flat: Theme.tui
+            implicitWidth: Theme.tui ? 24 : 28
+            implicitHeight: Theme.tui ? 22 : 28
             onClicked: root.moved(-1)
         }
         C.Button {
             glyph: "chevron"
             rotation: 90
-            cornerRadius: Theme.tui ? 0 : 8
+            cornerRadius: Theme.tui ? Theme.radiusKey : 8
             enabled: root.canLater
             hint: "Move " + root.label + " " + root.laterWord
-            implicitWidth: 28
-            implicitHeight: 28
+            flat: Theme.tui
+            implicitWidth: Theme.tui ? 24 : 28
+            implicitHeight: Theme.tui ? 22 : 28
             onClicked: root.moved(1)
         }
         C.Switch {

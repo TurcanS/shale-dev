@@ -81,7 +81,7 @@ Canvas {
             for (let r = from; r <= to; r++)
                 context.fillRect(Math.round(x - dot / 2), Math.round((r + 0.5) * stepY - dot / 2), Math.ceil(dot), Math.ceil(dot));
             if (fill) {
-                context.fillStyle = Theme.tint(color, 0.32);
+                context.fillStyle = Theme.tint(color, Theme.tui ? 0.22 : 0.32);
                 for (let r = row + 1; r < rows; r++)
                     context.fillRect(Math.round(x - dot / 2), Math.round((r + 0.5) * stepY - dot / 2), Math.ceil(dot), Math.ceil(dot));
             }

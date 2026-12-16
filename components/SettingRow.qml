@@ -5,6 +5,7 @@ import "." as C
 
 // One row of a settings group: its name and a line about it on the left, its control on the right. Stacked rows put
 // the control under the name, for controls too wide to share the line. Rows sit on a Group, divided by its hairlines.
+// TUI: tighter, in lines and cells, inside the Group's block.
 Item {
     id: root
     property string label: ""
@@ -16,8 +17,10 @@ Item {
     property string settingKey: ""
     default property alias control: controls.data
     Layout.fillWidth: true
-    implicitWidth: grid.implicitWidth + 2 * Theme.gapL
-    implicitHeight: Math.max(description !== "" || stacked ? 58 : 48, grid.implicitHeight + 20)
+    readonly property real sideMargin: Theme.tui ? Theme.cells(1.25) : Theme.gapL
+    implicitWidth: grid.implicitWidth + 2 * sideMargin
+    implicitHeight: Theme.tui ? Math.max(description !== "" || stacked ? Theme.lines(2.6) : Theme.lines(1.9), grid.implicitHeight + Theme.lines(0.7))
+                  : Math.max(description !== "" || stacked ? 58 : 48, grid.implicitHeight + 20)
     Accessible.role: Accessible.Grouping
     Accessible.name: label
     Accessible.description: description
@@ -25,12 +28,12 @@ Item {
         id: grid
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.leftMargin: Theme.gapL
-        anchors.rightMargin: Theme.gapL
+        anchors.leftMargin: root.sideMargin
+        anchors.rightMargin: root.sideMargin
         anchors.verticalCenter: parent.verticalCenter
         columns: root.stacked ? 1 : 2
-        columnSpacing: Theme.gapL
-        rowSpacing: Theme.gapS + 2
+        columnSpacing: Theme.tui ? Theme.cells(2) : Theme.gapL
+        rowSpacing: Theme.tui ? Theme.lines(0.4) : Theme.gapS + 2
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 2

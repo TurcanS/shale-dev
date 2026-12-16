@@ -34,7 +34,7 @@ Rectangle {
                 Label {
                     text: root.title
                     font.pixelSize: root.level >= 0 ? Theme.heading + 6 : Theme.heading
-                    font.weight: Theme.titleWeight
+                    font.weight: Theme.tui ? Font.Bold : Theme.titleWeight
                     font.features: {"tnum": 1}
                     Layout.fillWidth: true
                 }

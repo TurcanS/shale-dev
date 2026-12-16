@@ -23,7 +23,7 @@ Item {
         open = false;
         timer.stop();
     }
-    implicitHeight: 44
+    implicitHeight: Theme.tui ? Theme.lines(2) : 44
     visible: reveal > 0
     enabled: open
     z: 5
@@ -65,8 +65,8 @@ Item {
         id: bar
         anchors.fill: parent
         radius: Theme.radiusCard
-        // TUI: a framed line on the case's fill.
-        color: Theme.tui ? Theme.caseColor : Theme.keySelected
+        // TUI: a framed line a step above the case, like a tooltip.
+        color: Theme.keySelected
         border.width: Theme.tui ? 1 : 0
         border.color: Theme.frameColor
         Accessible.role: Accessible.StatusBar
@@ -77,8 +77,8 @@ Item {
         }
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 14
-            anchors.rightMargin: 6
+            anchors.leftMargin: Theme.tui ? Theme.cells(1.25) : 14
+            anchors.rightMargin: Theme.tui ? Math.round(Theme.cell / 2) : 6
             spacing: Theme.gapS
             C.Label {
                 text: root.text
@@ -88,14 +88,13 @@ Item {
             C.Button {
                 id: undoKey
                 text: "Undo"
-                flat: true
+                // TUI: an outlined key; the word in the accent, the one thing here to do.
+                flat: !Theme.tui
                 bracketed: true
                 labelSize: Theme.label
-                implicitHeight: 32
-                cornerRadius: Theme.tui ? 0 : 8
-                foreground: Theme.tui ? (undoKey.engaged ? Theme.accentInk : Theme.accentText) : Theme.accentText
-                // TUI: the one action here lights in inverse video under the pointer.
-                selected: Theme.tui && undoKey.engaged
+                implicitHeight: Theme.tui ? 24 : 32
+                cornerRadius: Theme.tui ? Theme.radiusKey : 8
+                foreground: Theme.accentText
                 onClicked: {
                     root.close();
                     root.undone();

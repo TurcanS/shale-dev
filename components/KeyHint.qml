@@ -3,20 +3,22 @@ import "../core"
 
 // A small key chip in footers and on keyed actions ("Esc", "↵ Open", "L"). Mono for single keys. TUI draws a keycap:
 // an 18 px key with a faint fill, a hairline edge and a darker lip along its bottom, the key in text; a word after the
-// key ("↵ Open") stands beside the cap in the label's colour.
+// key ("↵ Open") stands beside the cap in the label's colour; keyOnly puts the whole text on the cap ("Ctrl ↵").
 Rectangle {
     id: root
     property string text: ""
     property bool mono: false
     property int textSize: 11
     property color textColor: Theme.tui ? Theme.textDim : Theme.textSecondary
+    // TUI: the whole text is the key (a chord such as "Ctrl P"), with no word after the cap.
+    property bool keyOnly: false
     // TUI: the key on the cap and the rest of the text after it.
     readonly property string capText: {
-        const space = text.indexOf(" ");
+        const space = keyOnly ? -1 : text.indexOf(" ");
         return space < 0 ? text : text.slice(0, space);
     }
     readonly property string restText: {
-        const space = text.indexOf(" ");
+        const space = keyOnly ? -1 : text.indexOf(" ");
         return space < 0 ? "" : text.slice(space + 1);
     }
     implicitWidth: Theme.tui ? cap.width + (restText !== "" ? Math.round(Theme.cell * 0.75) + rest.implicitWidth : 0) : label.implicitWidth + 14

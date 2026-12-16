@@ -5,7 +5,7 @@ import "../core"
 
 // The header of a table: column names over their columns, [{text, width, align}] with width in pixels (TUI tables
 // count it in cells: Theme.cell * n) or omitted for the one column that fills, align "right" for numbers. The rows
-// under it use the same widths and `spacing`. TUI rules a line under the names.
+// under it use the same widths and `spacing`. TUI: the names lower case in dim text, a rule line under them.
 ColumnLayout {
     id: root
     property var model: []
@@ -23,6 +23,7 @@ ColumnLayout {
                 color: Theme.textDim
                 font.pixelSize: Theme.small
                 font.weight: Font.DemiBold
+                font.capitalization: Theme.tui ? Font.AllLowercase : Font.MixedCase
                 horizontalAlignment: modelData.align === "right" ? Text.AlignRight : Text.AlignLeft
                 Layout.fillWidth: modelData.width === undefined
                 Layout.preferredWidth: modelData.width === undefined ? -1 : modelData.width
