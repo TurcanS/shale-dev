@@ -41,8 +41,8 @@ Card {
     // TUI motion: the rows draw in under the block's frame while the panel draws in (Block.rowsCut).
     Item {
         width: root.width
-        height: frame.rowsCut >= 0 ? Math.max(0, Math.min(root.height, frame.rowsCut)) : root.height
-        clip: frame.rowsCut >= 0
+        height: frame.drawing ? frame.rowsCut : root.height
+        clip: frame.drawing
         ColumnLayout {
             id: column
             anchors.left: parent.left

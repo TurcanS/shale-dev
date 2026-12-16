@@ -194,6 +194,9 @@ Rectangle {
             Row {
                 id: gaugeRow
                 readonly property real gauge: root.page("headerGauge", -1)
+                // A new reading fills or empties cell by cell (TUI Lively and Playful).
+                property real ticked: Math.max(0, gauge)
+                C.Tick on ticked {}
                 visible: root.framed && gauge >= 0
                 spacing: 2
                 Layout.alignment: Qt.AlignVCenter
@@ -204,7 +207,7 @@ Rectangle {
                         width: 5
                         height: 9
                         radius: 1
-                        color: index < Math.round(gaugeRow.gauge * 10) ? Theme.accent : Theme.trackColor
+                        color: index < Math.round(gaugeRow.ticked * 10) ? Theme.accent : Theme.trackColor
                     }
                 }
             }
@@ -302,10 +305,15 @@ Rectangle {
                     entrance = 1;
                 } else {
                     pageEntrance.restart();
-                    if (Theme.tui && Motion.tuiFull) {
-                        root.pageFrom = loader.mapToItem(root, 0, 0).y;
-                        pageSweep.restart();
-                    }
+                    // Only for a page switched in an open case: a case that is opening draws its rows itself, and
+                    // by the next turn it has started to (hostRows below 1, or entering).
+                    if (Theme.tui && Motion.tuiFull)
+                        Qt.callLater(() => {
+                            if (root.entering || root.hostRows < 1)
+                                return;
+                            root.pageFrom = loader.mapToItem(root, 0, 0).y;
+                            pageSweep.restart();
+                        });
                 }
                 const loaded = item as Item;
                 if (loaded)
