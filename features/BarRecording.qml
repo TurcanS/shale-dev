@@ -14,7 +14,7 @@ BarLiveChip {
     tooltip: bar.tooltip
     onClicked: ShellState.action("stop-recording")
     contentItem: RowLayout {
-        spacing: 6
+        spacing: Theme.tui ? Theme.cell : 6
         C.Icon {
             id: dot
             name: "record"
@@ -34,8 +34,9 @@ BarLiveChip {
         // Tabular digits keep the chip from jittering every second.
         C.Label {
             text: recordingChip.elapsed
-            color: Theme.text
-            font.pixelSize: 11
+            color: recordingChip.foreground
+            font.pixelSize: recordingChip.textSize
+            font.underline: Theme.tui && recordingChip.engaged
             font.weight: Font.DemiBold
             font.features: ({"tnum": 1})
             elide: Text.ElideNone

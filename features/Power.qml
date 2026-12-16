@@ -83,7 +83,9 @@ FocusScope {
         onTriggered: root.picked = ""
     }
 
-    // One keyed action: icon tile, name, a short note and its letter. Picked, it takes the accent.
+    // One keyed action: icon tile, name, a short note and its letter. Picked, it takes the accent. TUI: no tile, the
+    // glyph, name and <key> on the case; the pointer lays a faint wash behind it, picked is the highlighted line with
+    // the name in accent text.
     component SessionTile: C.Button {
         id: tile
         // Opening the menu, the tiles rise out of the case one after another (order: left to right).
@@ -124,7 +126,7 @@ FocusScope {
         Accessible.description: note + " Key " + key + "."
         background: Rectangle {
             radius: tile.cornerRadius
-            color: tile.selected ? Theme.raised : tile.hovered || tile.down || tile.visualFocus ? Theme.mix(Theme.module, Theme.text, 0.04) : Theme.module
+            color: Theme.tui ? "transparent" : tile.selected ? Theme.raised : tile.hovered || tile.down || tile.visualFocus ? Theme.mix(Theme.module, Theme.text, 0.04) : Theme.module
             Behavior on color {
                 ColorAnimation {
                     duration: Theme.fast
@@ -134,11 +136,17 @@ FocusScope {
                 resting: !tile.selected
                 sunk: tile.sunk
             }
+            C.Highlight {
+                id: tileLine
+                chosen: tile.selected
+                hovered: tile.hovered || tile.visualFocus
+                down: tile.down
+            }
         }
         contentItem: ColumnLayout {
             spacing: 4
             C.GlyphTile {
-                size: 32
+                size: Theme.tui ? Theme.cells(2) : 32
                 glyph: tile.glyph
                 selected: tile.selected
             }
@@ -147,14 +155,16 @@ FocusScope {
             }
             C.Label {
                 text: tile.text
+                color: Theme.tui ? tileLine.ink : Theme.text
                 font.pixelSize: Theme.label
-                font.weight: 650
+                font.weight: Theme.titleWeight
+                font.underline: Theme.tui && tile.spotlit && !tile.selected
                 Layout.fillWidth: true
             }
             C.KeyHint {
                 text: tile.key
                 mono: true
-                color: Theme.key
+                color: Theme.tui ? "transparent" : Theme.key
             }
         }
         onClicked: root.choose(sessionAction)
@@ -212,10 +222,12 @@ FocusScope {
                 padding: 8
                 armed: root.ready
                 onConfirmed: root.endSession("shutdown")
+                // TUI: no box; the danger words on the case, a faint wash under the pointer.
                 background: Rectangle {
                     radius: Theme.radiusTile
-                    color: powerOff.hovered || powerOff.visualFocus || powerOff.down ? Theme.tint(Theme.danger, 0.11) : Theme.dangerWash
-                    border.width: 1
+                    color: Theme.tui ? (powerOff.hovered || powerOff.visualFocus || powerOff.down ? Theme.rowWash(powerOff.down) : "transparent")
+                         : powerOff.hovered || powerOff.visualFocus || powerOff.down ? Theme.tint(Theme.danger, 0.11) : Theme.dangerWash
+                    border.width: Theme.tui ? 0 : 1
                     border.color: Theme.tint(Theme.danger, 0.4)
                     Behavior on color {
                         ColorAnimation {
@@ -230,9 +242,10 @@ FocusScope {
                     }
                     Item {
                         Layout.alignment: Qt.AlignHCenter
-                        implicitWidth: 44
-                        implicitHeight: 44
+                        implicitWidth: Theme.tui ? Theme.cells(2) : 44
+                        implicitHeight: Theme.tui ? Theme.line : 44
                         C.Ring {
+                            visible: !Theme.tui
                             anchors.fill: parent
                             size: 44
                             thickness: 3.5
@@ -251,9 +264,18 @@ FocusScope {
                         text: powerOff.progress > 0 ? "Keep holding" : "Power off"
                         color: Theme.dangerText
                         font.pixelSize: Theme.label
-                        font.weight: 650
+                        font.weight: Theme.titleWeight
+                        font.underline: Theme.tui && (powerOff.hovered || powerOff.visualFocus)
                         horizontalAlignment: Text.AlignHCenter
                         Layout.fillWidth: true
+                    }
+                    // TUI: the hold as a short danger bar in place of the ring.
+                    C.CellBar {
+                        visible: Theme.tui
+                        Layout.alignment: Qt.AlignHCenter
+                        cells: 6
+                        value: powerOff.progress
+                        color: Theme.danger
                     }
                     C.Label {
                         text: "hold 1 s"
@@ -283,7 +305,9 @@ FocusScope {
                 anchors.leftMargin: 12
                 anchors.rightMargin: 12
                 spacing: Theme.gapS
+                // TUI: the line's colour says it; no dot.
                 Rectangle {
+                    visible: !Theme.tui
                     implicitWidth: 6
                     implicitHeight: 6
                     radius: 3

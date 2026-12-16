@@ -11,8 +11,8 @@ BarKey {
     readonly property var timer: Focus.nextTimer
     readonly property int remaining: timer ? Math.max(0, Math.ceil((timer.endsAt - Focus.now) / 1000)) : 0
     shown: !!timer
-    leftPadding: 10
-    rightPadding: 10
+    leftPadding: Theme.tui ? Math.round(Theme.cell / 2) : 10
+    rightPadding: Theme.tui ? Math.round(Theme.cell / 2) : 10
     hint: Focus.timers.map(t => (t.label || Focus.minutesText(t.seconds) + " timer") + " · " + Focus.clockText(Math.max(0, Math.ceil((t.endsAt - Focus.now) / 1000)))).join("\n") + "\nClick to cancel the first"
     tooltip: bar.tooltip
     Accessible.name: "Timer, " + Focus.clockText(remaining) + " left"
@@ -22,16 +22,17 @@ BarKey {
         ShellState.message("Timer cancelled", "info", {label: "Undo", run: () => Focus.addTimer(left, timer.label)});
     }
     contentItem: RowLayout {
-        spacing: 6
+        spacing: Theme.tui ? Theme.cell : 6
         C.Icon {
             name: "timer"
-            size: 14
+            size: Theme.tui ? Theme.icon : 14
             color: timerButton.foreground
         }
         C.Label {
             text: Focus.clockText(timerButton.remaining)
             color: timerButton.foreground
-            font.pixelSize: 12
+            font.pixelSize: Theme.tui ? Theme.label : 12
+            font.underline: Theme.tui && timerButton.engaged
             font.features: ({"tnum": 1})
             elide: Text.ElideNone
         }

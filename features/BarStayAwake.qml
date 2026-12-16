@@ -17,7 +17,7 @@ BarLiveChip {
         C.Icon {
             anchors.centerIn: parent
             name: "moon"
-            size: 13
+            size: Theme.tui ? Theme.icon : 13
             color: Theme.accentText
         }
     }

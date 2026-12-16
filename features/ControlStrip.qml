@@ -5,7 +5,8 @@ import QtQuick.Layouts
 import "../core"
 import "../components" as C
 
-// One mixer channel: colour tag, name, pan ring, stereo meters beside the fader, level, then M and S.
+// One mixer channel: colour tag, name, pan ring, stereo meters beside the fader, level, then M and S. TUI: no box or
+// tag, square meters and a flat fader mark, the pan a short cell bar from a middle tick.
 Rectangle {
     id: strip
     property string title: ""
@@ -31,6 +32,7 @@ Rectangle {
     color: Theme.moduleAlt
     // The tag follows the strip's rounded top: the top 3 px of a rounded shape the strip's size.
     Item {
+        visible: !Theme.tui
         width: parent.width
         height: 3
         clip: true
@@ -57,8 +59,8 @@ Rectangle {
         // Pan: drag sideways or scroll; a double-click centres it.
         Item {
             Layout.alignment: Qt.AlignHCenter
-            implicitWidth: 30
-            implicitHeight: 30
+            implicitWidth: Theme.tui ? Theme.cells(5) : 30
+            implicitHeight: Theme.tui ? Theme.line : 30
             opacity: strip.pannable ? 1 : 0.5
             Accessible.name: strip.title + " pan"
             C.Ring {
@@ -70,6 +72,7 @@ Rectangle {
                 color: Theme.textSecondary
             }
             Rectangle {
+                visible: !Theme.tui
                 anchors.centerIn: parent
                 width: 4
                 height: 4
@@ -109,14 +112,18 @@ Rectangle {
                     x: modelData
                     width: 4
                     height: parent.height
-                    radius: 2
-                    color: Theme.mix(Theme.backdrop, Qt.rgba(0, 0, 0, 1), 0.2)
+                    radius: Theme.tui ? 0 : 2
+                    color: Theme.tui ? Theme.trackColor : Theme.mix(Theme.backdrop, Qt.rgba(0, 0, 0, 1), 0.2)
                     clip: true
+                    // TUI: a flat column in the meter colour.
                     Rectangle {
                         anchors.bottom: parent.bottom
                         width: parent.width
                         height: parent.height * (strip.silent ? 0 : strip.meter * (channel.index ? 0.94 : 1))
-                        gradient: Gradient {
+                        color: strip.meterColor
+                        gradient: Theme.tui ? null : meterFade
+                        Gradient {
+                            id: meterFade
                             GradientStop { position: 0; color: strip.meterColor }
                             GradientStop { position: 1; color: Theme.accentSoft }
                         }
@@ -151,26 +158,28 @@ Rectangle {
                         y: fader.topPadding
                         width: 2
                         height: fader.availableHeight
-                        radius: 1
-                        color: Theme.key
+                        radius: Theme.tui ? 0 : 1
+                        color: Theme.tui ? Theme.trackColor : Theme.key
                     }
                     Rectangle {
                         x: (fader.width - width) / 2
                         y: fader.topPadding + fader.visualPosition * fader.availableHeight
                         width: 2
                         height: (1 - fader.visualPosition) * fader.availableHeight
-                        radius: 1
+                        radius: Theme.tui ? 0 : 1
                         color: strip.silent ? Theme.textFaint : strip.fillColor
                     }
                 }
+                // TUI: a flat mark two cells wide across the fader, in the fill's colour.
                 handle: Rectangle {
                     x: (fader.width - width) / 2
                     y: fader.topPadding + fader.visualPosition * fader.availableHeight - height / 2
-                    width: 24
-                    height: 14
-                    radius: 4
-                    color: Theme.knob
+                    width: Theme.tui ? Theme.cells(2) : 24
+                    height: Theme.tui ? 3 : 14
+                    radius: Theme.tui ? 0 : 4
+                    color: Theme.tui ? (strip.silent ? Theme.textFaint : strip.fillColor) : Theme.knob
                     Rectangle {
+                        visible: !Theme.tui
                         anchors.centerIn: parent
                         width: 14
                         height: 2
@@ -180,13 +189,13 @@ Rectangle {
                     C.FocusRing {
                         visible: fader.visualFocus
                         inset: 3
-                        radius: 7
+                        radius: Theme.tui ? 0 : 7
                     }
                 }
             }
         }
         C.Label {
-            text: strip.muted ? "Off" : String(Math.round((fader.pressed ? fader.value : strip.value) * 100))
+            text: strip.muted ? (Theme.tui ? "off" : "Off") : String(Math.round((fader.pressed ? fader.value : strip.value) * 100))
             color: strip.silent ? Theme.textFaint : Theme.textSecondary
             font.family: Theme.mono
             font.pixelSize: Theme.caption

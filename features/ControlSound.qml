@@ -5,7 +5,8 @@ import "../core"
 import "../services"
 import "../components" as C
 
-// Control → Sound: the devices in use, the mixer's channel strips, then the equalizer.
+// Control → Sound: the devices in use, the mixer's channel strips, then the equalizer. TUI: both groups sit on the case
+// under dim titles, a blank line apart.
 ColumnLayout {
     id: root
     // The Control page this view belongs to: its state, requests and helpers.
@@ -23,23 +24,24 @@ ColumnLayout {
     ColumnLayout {
         visible: Services.audioAvailable
         Layout.fillWidth: true
-        spacing: Theme.gapS
+        spacing: Theme.tui ? Theme.line : Theme.gapS
         C.Card {
             Layout.fillWidth: true
-            implicitHeight: mixer.implicitHeight + 24
+            implicitHeight: mixer.implicitHeight + (Theme.tui ? 0 : 24)
             ColumnLayout {
                 id: mixer
                 anchors.fill: parent
-                anchors.margins: 12
-                spacing: 10
+                anchors.margins: Theme.tui ? 0 : 12
+                spacing: Theme.tui ? Theme.lines(0.5) : 10
                 // The devices in use; each chip opens the list to pick another.
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Theme.gapS
                     C.Label {
                         text: "Mixer"
-                        font.pixelSize: Theme.lead
-                        font.weight: 650
+                        color: Theme.tui ? Theme.textDim : Theme.text
+                        font.pixelSize: Theme.tui ? Theme.label : Theme.lead
+                        font.weight: Theme.titleWeight
                         elide: Text.ElideNone
                     }
                     C.Chip {
@@ -102,7 +104,7 @@ ColumnLayout {
                     Row {
                         id: strips
                         height: parent.height
-                        spacing: 6
+                        spacing: Theme.tui ? Theme.cell : 6
                         // Few channels share the module's width (up to 120 px each, centred); many scroll at 72.
                         readonly property int lanes: 1 + Services.audioStreams.length + (Services.input ? 1 : 0)
                         readonly property real lane: Math.max(72, Math.min(120, (stripView.width - spacing * (lanes - 1)) / lanes))

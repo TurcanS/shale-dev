@@ -27,9 +27,17 @@ BarLiveChip {
         }
     }
     contentItem: RowLayout {
-        spacing: 6
+        spacing: Theme.tui ? Theme.cell : 6
+        // TUI: the focus glyph in place of the ring.
+        C.Icon {
+            visible: Theme.tui
+            name: "focus"
+            size: Theme.icon
+            color: focusButton.glyphColor
+        }
         // The ring empties as the session runs out.
         Shape {
+            visible: !Theme.tui
             Layout.preferredWidth: 14
             Layout.preferredHeight: 14
             preferredRendererType: Shape.CurveRenderer
@@ -49,8 +57,9 @@ BarLiveChip {
         }
         C.Label {
             text: focusButton.remaining
-            color: Theme.text
-            font.pixelSize: 11
+            color: focusButton.foreground
+            font.pixelSize: focusButton.textSize
+            font.underline: Theme.tui && focusButton.engaged
             font.weight: Font.DemiBold
             font.features: ({"tnum": 1})
             elide: Text.ElideNone

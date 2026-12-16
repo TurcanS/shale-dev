@@ -36,20 +36,21 @@ ColumnLayout {
         }
         visible: ShellState.detail === "wifi" && Network.wifiAvailable
         Layout.fillWidth: true
-        implicitHeight: wifiColumn.implicitHeight + 24
+        implicitHeight: wifiColumn.implicitHeight + (Theme.tui ? 0 : 24)
+        // TUI: no box; the header row, the network in use as the highlighted line, the others under it.
         ColumnLayout {
             id: wifiColumn
             anchors.fill: parent
-            anchors.margins: 12
-            spacing: 6
+            anchors.margins: Theme.tui ? 0 : 12
+            spacing: Theme.tui ? 0 : 6
             ControlModuleHeader {
                 title: "Wi-Fi"
                 large: true
                 note: !Network.wifi.powered ? "off" : root.control.pendingMethod === "wifi.power" ? "updating…"
                       : wifiModule.networks.length ? wifiModule.networks.length + (wifiModule.networks.length === 1 ? " network nearby" : " networks nearby")
                       : root.control.busy ? "looking for networks…" : "no networks found"
-                Layout.leftMargin: 2
-                Layout.bottomMargin: 4
+                Layout.leftMargin: Theme.tui ? 0 : 2
+                Layout.bottomMargin: Theme.tui ? Theme.lines(0.25) : 4
                 ControlSmallKey {
                     visible: Network.wifi.powered
                     text: root.control.pendingMethod === "wifi.scan" || root.control.scanTimer.running ? "Scanning…" : "Scan"
@@ -68,20 +69,22 @@ ColumnLayout {
             Rectangle {
                 visible: !!wifiModule.current
                 Layout.fillWidth: true
-                implicitHeight: currentColumn.implicitHeight + 24
+                implicitHeight: currentColumn.implicitHeight + (Theme.tui ? Theme.lines(0.5) : 24)
                 radius: Theme.radiusCard
-                color: Theme.raised
+                color: Theme.tui ? Theme.lineSelected : Theme.raised
                 C.Raise {}
                 ColumnLayout {
                     id: currentColumn
                     anchors.fill: parent
-                    anchors.margins: 12
-                    spacing: 10
+                    anchors.margins: Theme.tui ? Theme.cell : 12
+                    anchors.topMargin: Theme.tui ? Theme.lines(0.25) : 12
+                    anchors.bottomMargin: Theme.tui ? Theme.lines(0.25) : 12
+                    spacing: Theme.tui ? Theme.lines(0.25) : 10
                     RowLayout {
                         Layout.fillWidth: true
-                        spacing: Theme.gapM
+                        spacing: Theme.tui ? Theme.cell : Theme.gapM
                         C.GlyphTile {
-                            size: 36
+                            size: Theme.tui ? Theme.cells(2) : 36
                             glyph: "wifi"
                             selected: true
                         }
@@ -90,6 +93,7 @@ ColumnLayout {
                             spacing: 1
                             C.Label {
                                 text: wifiModule.current ? wifiModule.current.name : ""
+                                color: Theme.tui ? Theme.accentText : Theme.text
                                 font.weight: Font.DemiBold
                                 Layout.fillWidth: true
                             }
@@ -249,9 +253,9 @@ ColumnLayout {
                         C.Button {
                             id: networkKey
                             Layout.fillWidth: true
-                            implicitHeight: 42
-                            leftPadding: 10
-                            rightPadding: 6
+                            implicitHeight: Theme.tui ? Theme.controlHeight : 42
+                            leftPadding: Theme.tui ? Theme.cell : 10
+                            rightPadding: Theme.tui ? Theme.cell : 6
                             cornerRadius: Theme.radiusKey
                             hint: networkRow.modelData.name
                             enabled: !root.control.acting
@@ -279,12 +283,13 @@ ColumnLayout {
                                 }
                             }
                             contentItem: RowLayout {
-                                spacing: Theme.gapM
+                                spacing: Theme.tui ? Theme.cell : Theme.gapM
                                 ControlSignalIcon {
                                     bars: root.control.signalBars(networkRow.modelData.signal)
                                 }
                                 C.Label {
                                     text: networkRow.modelData.name
+                                    font.underline: Theme.tui && networkKey.engaged
                                     Layout.fillWidth: true
                                 }
                                 C.Label {
@@ -503,7 +508,7 @@ ColumnLayout {
                     event.accepted = true;
                 }
                 background: Rectangle {
-                    radius: 9
+                    radius: Theme.tui ? 0 : 9
                     color: Theme.well
                     border.width: 1
                     border.color: passwordField.activeFocus ? Theme.accentLine : Theme.edge

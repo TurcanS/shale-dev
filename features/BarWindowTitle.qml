@@ -24,10 +24,11 @@ BarKey {
     implicitWidth: Math.min(Math.max(120, Math.min(340, bar.width / 2 - 460)), implicitContentWidth + leftPadding + rightPadding)
     hint: title || "Pages"
     onClicked: ShellState.toggle("overview", bar.outputName)
+    // TUI: the app name and title as one line of text, no initial tile.
     contentItem: RowLayout {
-        spacing: Theme.gapS
+        spacing: Theme.tui ? 0 : Theme.gapS
         Rectangle {
-            visible: titleKey.app !== ""
+            visible: titleKey.app !== "" && !Theme.tui
             Layout.preferredWidth: 18
             Layout.preferredHeight: 18
             radius: 5
@@ -44,8 +45,10 @@ BarKey {
         C.Label {
             visible: titleKey.app !== ""
             text: titleKey.app
-            font.pixelSize: 12
-            font.weight: Font.DemiBold
+            color: Theme.tui ? titleKey.foreground : Theme.text
+            font.pixelSize: Theme.tui ? Theme.label : 12
+            font.weight: Theme.tui ? Font.Normal : Font.DemiBold
+            font.underline: Theme.tui && titleKey.engaged
             Layout.maximumWidth: 140
         }
         // Runs on from the app name like one line of text.
@@ -53,9 +56,9 @@ BarKey {
             visible: text !== ""
             text: titleKey.app === "" ? (titleKey.title || "Shale") : titleKey.title && titleKey.title !== titleKey.app ? " · " + titleKey.title : ""
             color: Theme.textDim
-            font.pixelSize: 12
+            font.pixelSize: Theme.tui ? Theme.label : 12
             Layout.fillWidth: true
-            Layout.leftMargin: titleKey.app === "" ? 0 : -Theme.gapS
+            Layout.leftMargin: titleKey.app === "" || Theme.tui ? 0 : -Theme.gapS
         }
     }
 }

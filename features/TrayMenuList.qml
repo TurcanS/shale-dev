@@ -5,7 +5,8 @@ import "../core"
 import "../components" as C
 
 // The rows of a tray app's menu in Shale's style. TrayMenu feeds it the app's QsMenuEntry objects;
-// the interaction check feeds it plain objects with the same fields.
+// the interaction check feeds it plain objects with the same fields. TUI: plain text rows; the pointer lays a faint
+// wash, the keyboard's row is the highlighted line in accent text.
 FocusScope {
     id: root
     property var entries: []
@@ -115,12 +116,12 @@ FocusScope {
         ColumnLayout {
             id: column
             width: scroller.width
-            spacing: 2
+            spacing: Theme.tui ? 0 : 2
             C.Label {
                 visible: root.submenu !== ""
                 text: root.submenu
                 color: Theme.textDim
-                font.pixelSize: 12
+                font.pixelSize: Theme.tui ? Theme.label : 12
                 elide: Text.ElideRight
                 Layout.fillWidth: true
                 Layout.leftMargin: 10
@@ -165,10 +166,10 @@ FocusScope {
                             flat: true
                             danger: row.kind === "quit"
                             enabled: row.kind !== "entry" || entry.enabled !== false
-                            implicitHeight: Math.max(32, Theme.body + 18)
-                            cornerRadius: 8
-                            leftPadding: 10
-                            rightPadding: 10
+                            implicitHeight: Theme.tui ? Theme.lines(1.5) : Math.max(32, Theme.body + 18)
+                            cornerRadius: Theme.tui ? 0 : 8
+                            leftPadding: Theme.tui ? Theme.cell : 10
+                            rightPadding: Theme.tui ? Theme.cell : 10
                             hint: text
                             text: row.kind === "back" ? "Back" : row.kind === "open" ? "Open " + root.appName
                                 : row.kind === "quit" ? "Quit " + root.appName : root.label(entry.text)
@@ -176,8 +177,17 @@ FocusScope {
                             onActiveFocusChanged: if (activeFocus) root.reveal(rowButton)
                             Keys.onReturnPressed: root.activate(row)
                             Keys.onEnterPressed: root.activate(row)
+                            // Between the key's background and its text.
+                            C.Highlight {
+                                id: rowLine
+                                z: -0.5
+                                chosen: rowButton.visualFocus
+                                hovered: rowButton.hovered
+                                down: rowButton.down
+                                text: rowButton.foreground
+                            }
                             contentItem: RowLayout {
-                                spacing: Theme.gapM
+                                spacing: Theme.tui ? Theme.cell : Theme.gapM
                                 // Checkbox and radio entries keep one column for their mark, so labels line up.
                                 C.Icon {
                                     visible: rowButton.row.kind === "back" || (!!rowButton.entry && rowButton.entry.buttonType > 0)
@@ -196,7 +206,7 @@ FocusScope {
                                 }
                                 C.Label {
                                     text: rowButton.text
-                                    color: rowButton.foreground
+                                    color: Theme.tui && !rowButton.danger ? rowLine.ink : rowButton.foreground
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                 }

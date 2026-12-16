@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import "../core"
 import "../components" as C
 
+// TUI: plain text in the strip, the time in the text colour and the day and weather in grey.
 BarKey {
     id: clockKey
     // The bar this item is on: its screen, layout, weather and helpers.
@@ -22,25 +23,27 @@ BarKey {
         id: timeMetrics
         text: clockKey.time
         font.family: Theme.font
-        font.pixelSize: 13
-        font.weight: 650
+        font.pixelSize: clockKey.timeSize
+        font.weight: Theme.titleWeight
         font.features: ({"tnum": 1})
     }
     TextMetrics {
         id: dayMetrics
         text: clockKey.day
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: clockKey.smallSize
     }
     TextMetrics {
         id: weatherMetrics
         text: clockKey.temperature
         font.family: Theme.font
-        font.pixelSize: 12
+        font.pixelSize: clockKey.smallSize
         font.features: ({"tnum": 1})
     }
-    leftPadding: 12
-    rightPadding: 12
+    readonly property int timeSize: Theme.tui ? Theme.label : 13
+    readonly property int smallSize: Theme.tui ? Theme.label : 12
+    leftPadding: Theme.tui ? Theme.cell : 12
+    rightPadding: Theme.tui ? Theme.cell : 12
     selected: ShellState.panel === "calendar" && ShellState.screenName === bar.outputName
     hint: Qt.formatDateTime(bar.now, "dddd, d MMMM yyyy") + (temperature ? "\n" + bar.weather.current.label + " · " + temperature : "")
     tooltip: bar.tooltip
@@ -48,11 +51,13 @@ BarKey {
     onClicked: ShellState.toggle("calendar", bar.outputName)
     // Labels without eliding, so their implicit widths stay the full text.
     contentItem: RowLayout {
-        spacing: 8
+        spacing: Theme.tui ? Theme.cell : 8
         C.Label {
             text: clockKey.time
-            font.pixelSize: 13
-            font.weight: 650
+            color: Theme.tui && clockKey.selected ? Theme.accentText : Theme.text
+            font.pixelSize: clockKey.timeSize
+            font.weight: Theme.titleWeight
+            font.underline: Theme.tui && clockKey.engaged
             font.features: ({"tnum": 1})
             elide: Text.ElideNone
         }
@@ -60,7 +65,7 @@ BarKey {
             visible: clockKey.showDay
             text: clockKey.day
             color: Theme.textMuted
-            font.pixelSize: 12
+            font.pixelSize: clockKey.smallSize
             elide: Text.ElideNone
         }
         RowLayout {
@@ -68,13 +73,13 @@ BarKey {
             spacing: Theme.gapXs
             C.Icon {
                 name: clockKey.bar.weather && clockKey.bar.weather.current ? clockKey.bar.weather.current.icon : "cloud"
-                size: 13
+                size: Theme.tui ? Theme.label : 13
                 color: Theme.textMuted
             }
             C.Label {
                 text: clockKey.temperature
                 color: Theme.textMuted
-                font.pixelSize: 12
+                font.pixelSize: clockKey.smallSize
                 font.features: ({"tnum": 1})
                 elide: Text.ElideNone
             }

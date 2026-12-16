@@ -5,22 +5,23 @@ import "../services"
 import "../components" as C
 
 // Control's Scene module: None and the three Scenes used last in a strip, the rest behind "…", Update when the
-// current one was changed by hand, and Save to keep what is on screen as a new Scene.
+// current one was changed by hand, and Save to keep what is on screen as a new Scene. TUI: no box, the dim title row
+// and the choice on the case.
 C.Card {
     id: module
     property bool showAll: false
     property bool naming: false
     readonly property var scene: Scenes.currentScene
     readonly property var others: Scenes.list.filter(s => !Scenes.recent.some(r => r.id === s.id))
-    implicitHeight: column.implicitHeight + 20
+    implicitHeight: column.implicitHeight + (Theme.tui ? 0 : 20)
     ColumnLayout {
         id: column
         anchors.fill: parent
-        anchors.leftMargin: 12
-        anchors.rightMargin: 12
-        anchors.topMargin: 10
-        anchors.bottomMargin: 10
-        spacing: 8
+        anchors.leftMargin: Theme.tui ? 0 : 12
+        anchors.rightMargin: Theme.tui ? 0 : 12
+        anchors.topMargin: Theme.tui ? 0 : 10
+        anchors.bottomMargin: Theme.tui ? 0 : 10
+        spacing: Theme.tui ? 0 : 8
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.gapS
@@ -54,7 +55,7 @@ C.Card {
         }
         RowLayout {
             Layout.fillWidth: true
-            spacing: 6
+            spacing: Theme.tui ? Theme.cell : 6
             C.Segmented {
                 Layout.fillWidth: true
                 trackColor: Theme.well

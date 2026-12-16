@@ -7,9 +7,9 @@ BarKey {
     readonly property var layouts: ShellState.keyboard.layouts || []
     readonly property var current: layouts[ShellState.keyboard.index] || null
     shown: layouts.length > 1
-    leftPadding: 10
-    rightPadding: 10
-    labelSize: 12
+    leftPadding: Theme.tui ? Math.round(Theme.cell / 2) : 10
+    rightPadding: Theme.tui ? Math.round(Theme.cell / 2) : 10
+    labelSize: Theme.tui ? Theme.label : 12
     text: current ? current.code.toUpperCase().slice(0, 3) : ""
     hint: (ShellState.keyboard.name || "Keyboard layout") + "\n" + layouts.map((l, i) => (i === ShellState.keyboard.index ? "● " : "○ ") + l.code + (l.variant ? " (" + l.variant + ")" : "")).join("\n") + "\nClick for the next layout"
     tooltip: bar.tooltip

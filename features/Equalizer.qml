@@ -6,7 +6,8 @@ import "../core"
 import "../components" as C
 
 // System-wide 10-band equalizer as a module: a switch, the presets, and a graph whose band points drag up and down.
-// The backend owns the PipeWire filter; settings keep it across restarts.
+// The backend owns the PipeWire filter; settings keep it across restarts. TUI: no box or well, a dim title, the curve
+// as a plain accent line over quiet grid lines, square band points.
 Rectangle {
     id: root
     property bool active: false
@@ -111,9 +112,9 @@ Rectangle {
                 root.apply();
         }, {owner: root})
 
-    implicitHeight: column.implicitHeight + 24
+    implicitHeight: column.implicitHeight + (Theme.tui ? 0 : 24)
     radius: Theme.radiusModule
-    color: Theme.module
+    color: Theme.tui ? "transparent" : Theme.module
 
     NumberAnimation {
         id: glideAnimation
@@ -139,15 +140,16 @@ Rectangle {
     ColumnLayout {
         id: column
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 10
+        anchors.margins: Theme.tui ? 0 : 12
+        spacing: Theme.tui ? Theme.lines(0.5) : 10
         RowLayout {
             Layout.fillWidth: true
-            spacing: Theme.gapS
+            spacing: Theme.tui ? Theme.cell : Theme.gapS
             C.Label {
                 text: "Equalizer"
-                font.pixelSize: Theme.lead
-                font.weight: 650
+                color: Theme.tui ? Theme.textDim : Theme.text
+                font.pixelSize: Theme.tui ? Theme.label : Theme.lead
+                font.weight: Theme.titleWeight
                 elide: Text.ElideNone
             }
             C.Label {
@@ -180,7 +182,7 @@ Rectangle {
             Layout.preferredHeight: root.graphHeight
             Layout.minimumHeight: Math.min(130, root.graphHeight)
             radius: Theme.radiusCard
-            color: Theme.well
+            color: Theme.tui ? "transparent" : Theme.well
             clip: true
             Item {
                 id: bands
@@ -217,7 +219,7 @@ Rectangle {
                     anchors.fill: parent
                     preferredRendererType: Shape.CurveRenderer
                     ShapePath {
-                        strokeColor: Theme.mix(Theme.well, Theme.text, 0.06)
+                        strokeColor: Theme.tui ? Theme.ruleColor : Theme.mix(Theme.well, Theme.text, 0.06)
                         strokeWidth: 1
                         fillColor: "transparent"
                         PathSvg {
@@ -226,7 +228,7 @@ Rectangle {
                         }
                     }
                     ShapePath {
-                        strokeColor: Theme.mix(Theme.well, Theme.text, 0.16)
+                        strokeColor: Theme.tui ? Theme.trackColor : Theme.mix(Theme.well, Theme.text, 0.16)
                         strokeWidth: 1
                         strokeStyle: ShapePath.DashLine
                         dashPattern: [3, 4]
@@ -246,8 +248,9 @@ Rectangle {
                             GradientStop { position: 0; color: Theme.tint(Theme.accent, 0.35) }
                             GradientStop { position: 1; color: Theme.tint(Theme.accent, 0) }
                         }
+                        // TUI fills are flat: no wash under the curve.
                         PathSvg {
-                            path: bands.curvePath + " L " + bands.width + " " + bands.height + " L 0 " + bands.height + " Z"
+                            path: Theme.tui ? "" : bands.curvePath + " L " + bands.width + " " + bands.height + " L 0 " + bands.height + " Z"
                         }
                     }
                     ShapePath {
@@ -292,10 +295,10 @@ Rectangle {
                                 y: bands.yFor(slider.value) - slider.y - height / 2
                                 width: slider.pressed ? 13 : slider.hovered || slider.visualFocus ? 12 : bands.knob
                                 height: width
-                                radius: width / 2
-                                color: Theme.knob
+                                radius: Theme.round(width)
+                                color: Theme.tui ? Theme.text : Theme.knob
                                 border.width: 2
-                                border.color: Theme.well
+                                border.color: Theme.tui ? Theme.caseColor : Theme.well
                                 C.FocusRing {
                                     visible: slider.visualFocus
                                     inset: 3
@@ -319,7 +322,7 @@ Rectangle {
                             z: 2
                             width: gainText.implicitWidth + 10
                             height: gainText.implicitHeight + 4
-                            radius: height / 2
+                            radius: Theme.round(height)
                             color: Theme.keySelected
                             C.Label {
                                 id: gainText

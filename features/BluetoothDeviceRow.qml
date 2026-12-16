@@ -6,7 +6,8 @@ import "../components" as C
 
 // One Bluetooth device: a type tile (accent wash when connected), name and state, a battery badge (danger under
 // 15%), and Connect, Disconnect or Pair. The tile turns while something is under way. A paired device's ⋯ opens
-// auto-connect, trust and forget.
+// auto-connect, trust and forget. TUI: one line of text on the case, the glyph and name in accent text while
+// connected, the battery as its glyph and number; open options lay a faint wash behind the row.
 Rectangle {
     id: root
     required property var device
@@ -64,7 +65,7 @@ Rectangle {
 
     implicitHeight: column.implicitHeight
     radius: Theme.radiusKey
-    color: connected || expanded ? Theme.mix(Theme.module, Theme.text, 0.03) : "transparent"
+    color: Theme.tui ? (expanded ? Theme.rowWash(false) : "transparent") : connected || expanded ? Theme.mix(Theme.module, Theme.text, 0.03) : "transparent"
     Behavior on color { ColorAnimation { duration: Theme.fast } }
     clip: true
     Behavior on implicitHeight {
@@ -78,14 +79,14 @@ Rectangle {
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 48
-            Layout.leftMargin: 10
-            Layout.rightMargin: 6
-            spacing: Theme.gapM
+            Layout.leftMargin: Theme.tui ? Theme.cell : 10
+            Layout.rightMargin: Theme.tui ? 0 : 6
+            spacing: Theme.tui ? Theme.cell : Theme.gapM
             Rectangle {
-                implicitWidth: 32
+                implicitWidth: Theme.tui ? Theme.cells(2) : 32
                 implicitHeight: 32
                 radius: Theme.radiusKey
-                color: root.connected ? Theme.raisedOnKey : Theme.key
+                color: Theme.tui ? "transparent" : root.connected ? Theme.raisedOnKey : Theme.key
                 C.Icon {
                     id: kindIcon
                     anchors.centerIn: parent
@@ -107,7 +108,8 @@ Rectangle {
                 spacing: 1
                 C.Label {
                     text: root.name
-                    font.weight: Font.DemiBold
+                    color: Theme.tui && root.connected ? Theme.accentText : Theme.text
+                    font.weight: Theme.tui && !root.connected ? Font.Normal : Font.DemiBold
                     Layout.fillWidth: true
                 }
                 C.Label {
@@ -120,16 +122,24 @@ Rectangle {
             // Battery: a small cell drawn to its level, and the percentage.
             Rectangle {
                 visible: root.connected && root.device.batteryAvailable
-                implicitWidth: batteryRow.implicitWidth + 16
+                implicitWidth: batteryRow.implicitWidth + (Theme.tui ? 0 : 16)
                 implicitHeight: 22
-                radius: 8
-                color: root.lowBattery ? Theme.dangerSoft : Theme.key
+                radius: Theme.tui ? 0 : 8
+                color: Theme.tui ? "transparent" : root.lowBattery ? Theme.dangerSoft : Theme.key
                 Accessible.name: "Battery " + Math.round(root.device.battery * 100) + "%"
                 Row {
                     id: batteryRow
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: Theme.tui ? Theme.cell : 6
+                    C.Icon {
+                        visible: Theme.tui
+                        anchors.verticalCenter: parent.verticalCenter
+                        name: "battery"
+                        size: Theme.small
+                        color: batteryText.color
+                    }
                     Rectangle {
+                        visible: !Theme.tui
                         anchors.verticalCenter: parent.verticalCenter
                         width: 16
                         height: 8
@@ -162,8 +172,8 @@ Rectangle {
                 text: !root.paired ? "Pair" : root.connected ? "Disconnect" : "Connect"
                 accent: !root.connected
                 implicitHeight: 30
-                leftPadding: 10
-                rightPadding: 10
+                leftPadding: Theme.tui ? Math.round(Theme.cell / 2) : 10
+                rightPadding: Theme.tui ? Math.round(Theme.cell / 2) : 10
                 topPadding: 0
                 bottomPadding: 0
                 labelSize: Theme.small
@@ -177,7 +187,7 @@ Rectangle {
                 glyph: "more"
                 flat: true
                 selected: root.expanded
-                implicitWidth: 30
+                implicitWidth: Theme.tui ? Theme.cells(2) : 30
                 implicitHeight: 30
                 hint: root.expanded ? "Fewer options" : "Options"
                 Accessible.name: "Options for " + root.name
@@ -194,6 +204,7 @@ Rectangle {
             Layout.bottomMargin: Theme.gapS
             spacing: 2
             Rectangle {
+                visible: !Theme.tui
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
                 Layout.bottomMargin: Theme.gapXs

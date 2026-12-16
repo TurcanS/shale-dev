@@ -20,7 +20,7 @@ BarLiveChip {
     Accessible.name: hint
     onClicked: bar.toggleControl("audio")
     contentItem: RowLayout {
-        spacing: 6
+        spacing: Theme.tui ? Theme.cell : 6
         C.Icon { visible: privacyButton.mic; name: "mic"; size: 12; color: Theme.accentText }
         C.Icon { visible: privacyButton.camera; name: "camera"; size: 12; color: Theme.accentText }
         C.Icon { visible: privacyButton.sharing; name: "cast"; size: 12; color: Theme.accentText }
@@ -28,8 +28,9 @@ BarLiveChip {
         C.Label {
             visible: !privacyButton.bar.compact && privacyButton.apps.length > 0
             text: privacyButton.apps.length ? privacyButton.apps[0] + (privacyButton.apps.length > 1 ? " +" + (privacyButton.apps.length - 1) : "") : ""
-            color: Theme.text
-            font.pixelSize: 11
+            color: privacyButton.foreground
+            font.pixelSize: privacyButton.textSize
+            font.underline: Theme.tui && privacyButton.engaged
             font.weight: Font.DemiBold
             elide: Text.ElideNone
         }

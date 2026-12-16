@@ -4,14 +4,16 @@ import "../components" as C
 
 // A key on the bar, 28 px tall. Flat keys show a light wash on hover; the status key rests on
 // `module`. A key whose panel is open on this screen is a raised key (keySelected on its lip); so is a live chip
-// (raisedKey).
+// (raisedKey). TUI: bare text and glyphs on the strip, no key: textSecondary at rest, brighter and underlined under the
+// pointer, accent text while its panel is open.
 C.Button {
     id: key
     // Whether the item has something to show; the zone hides its slot otherwise.
     property bool shown: true
     property color rest: "transparent"
     property bool raisedKey: false
-    labelSize: 13
+    labelSize: Theme.tui ? Theme.label : 13
+    bracketed: false
     implicitHeight: 28
     topPadding: 0
     bottomPadding: 0
@@ -38,12 +40,12 @@ C.Button {
                 catchAnimation.restart();
         }
     }
-    foreground: !enabled ? Theme.textFaint : tone === "danger" ? Theme.dangerText : tone === "warning" ? Theme.warning : Theme.text
+    foreground: Theme.tui ? tuiForeground : !enabled ? Theme.textFaint : tone === "danger" ? Theme.dangerText : tone === "warning" ? Theme.warning : Theme.text
     // Bar glyphs keep the label's colour when the panel is open; live chips set their own.
     glyphColor: foreground
     background: Rectangle {
         radius: key.cornerRadius
-        color: key.selected ? Theme.keySelected : key.rest
+        color: Theme.tui ? "transparent" : key.selected ? Theme.keySelected : key.rest
         Behavior on color {
             ColorAnimation {
                 duration: Theme.fast
@@ -55,6 +57,7 @@ C.Button {
         Rectangle {
             anchors.fill: parent
             radius: parent.radius
+            visible: !Theme.tui
             color: key.wash
             opacity: key.hovered || key.down || key.visualFocus ? 1 : 0
             Behavior on opacity {

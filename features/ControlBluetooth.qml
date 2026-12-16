@@ -16,12 +16,13 @@ C.Card {
     }
     visible: ShellState.detail === "bluetooth"
     Layout.fillWidth: true
-    implicitHeight: bluetoothColumn.implicitHeight + 24
+    implicitHeight: bluetoothColumn.implicitHeight + (Theme.tui ? 0 : 24)
+    // TUI: no box; the header row, a pairing prompt in an accent line, the devices as lines of text.
     ColumnLayout {
         id: bluetoothColumn
         anchors.fill: parent
-        anchors.margins: 12
-        spacing: 6
+        anchors.margins: Theme.tui ? 0 : 12
+        spacing: Theme.tui ? 0 : 6
         ControlModuleHeader {
             title: "Bluetooth"
             large: true
@@ -30,8 +31,8 @@ C.Card {
                 return !Services.bluetoothAvailable ? "no adapter detected" : !Services.bluetoothEnabled ? "off"
                      : count ? count + " connected" : Services.bluetoothScanning ? "searching nearby" : "on";
             }
-            Layout.leftMargin: 2
-            Layout.bottomMargin: 4
+            Layout.leftMargin: Theme.tui ? 0 : 2
+            Layout.bottomMargin: Theme.tui ? Theme.lines(0.25) : 4
             // Scan turns while it looks; pressing it again stops.
             C.Button {
                 id: bluetoothScan
@@ -39,20 +40,21 @@ C.Card {
                 text: Services.bluetoothScanning ? "Scanning" : "Scan"
                 hint: Services.bluetoothScanning ? "Stop looking for devices" : "Look for devices to pair"
                 implicitHeight: 28
-                leftPadding: 10
-                rightPadding: 10
+                leftPadding: Theme.tui ? Math.round(Theme.cell / 2) : 10
+                rightPadding: Theme.tui ? Math.round(Theme.cell / 2) : 10
                 topPadding: 0
                 bottomPadding: 0
                 labelSize: Theme.small
-                cornerRadius: 8
-                foreground: Services.bluetoothScanning ? Theme.accentText : Theme.text
+                cornerRadius: Theme.tui ? 0 : 8
+                // TUI: plain text that lights up under the pointer, accent while it looks.
+                foreground: Services.bluetoothScanning ? Theme.accentText : Theme.tui && !engaged ? Theme.textMuted : Theme.text
                 Accessible.role: Accessible.CheckBox
                 Accessible.checkable: true
                 Accessible.checked: Services.bluetoothScanning
                 onClicked: Services.bluetoothScan(!Services.bluetoothScanning)
                 background: Rectangle {
                     radius: bluetoothScan.cornerRadius
-                    color: bluetoothScan.hovered || bluetoothScan.down || bluetoothScan.visualFocus ? Theme.keyHover : Theme.key
+                    color: Theme.tui ? "transparent" : bluetoothScan.hovered || bluetoothScan.down || bluetoothScan.visualFocus ? Theme.keyHover : Theme.key
                     Behavior on color {
                         ColorAnimation {
                             duration: Theme.fast
@@ -85,6 +87,7 @@ C.Card {
                         color: bluetoothScan.foreground
                         font.pixelSize: Theme.small
                         font.weight: Font.DemiBold
+                        font.underline: Theme.tui && bluetoothScan.engaged
                     }
                 }
             }
@@ -100,13 +103,13 @@ C.Card {
             Layout.fillWidth: true
             implicitHeight: pairingContent.implicitHeight + 24
             radius: Theme.radiusCard
-            color: Theme.accentSoft
+            color: Theme.tui ? "transparent" : Theme.accentSoft
             border.width: 1
             border.color: Theme.accentLine
             ColumnLayout {
                 id: pairingContent
                 anchors.fill: parent
-                anchors.margins: 12
+                anchors.margins: Theme.tui ? Theme.cell : 12
                 spacing: Theme.gapS
                 C.Label {
                     text: root.control.pairing ? root.control.pairing.message : ""

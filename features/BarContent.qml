@@ -33,8 +33,8 @@ Item {
     readonly property var monitor: Services.workspaces.find(w => w.monitor && w.monitor.name === root.outputName && w.active)
     // Apps reading a camera through PipeWire: a video source with a device behind it (screen casts have none).
     readonly property var cameraUsers: Services.captureApps(Services.captureLinks.filter(g => (g.source.type & PwNodeType.Video) && g.source.ready && !!g.source.properties["device.api"]))
-    // Empty pages: a step above the key colour, so they read as slots rather than as pages.
-    readonly property color emptyPage: Theme.mix(Theme.key, Theme.textFaint, 0.25)
+    // Empty pages: a step above the key colour, so they read as slots rather than as pages (TUI: the faintest grey).
+    readonly property color emptyPage: Theme.tui ? Theme.textFaint : Theme.mix(Theme.key, Theme.textFaint, 0.25)
     function controlActive(detail) {
         return ShellState.panel === "control" && ShellState.detail === detail && ShellState.screenName === outputName;
     }
@@ -100,19 +100,20 @@ Item {
     // Today's weather beside the clock, from the forecast Clock and sky shows (the backend keeps it for 30 minutes).
     // Nothing is requested until a city is chosen there.
     readonly property var weather: Weather.forecast
-    // The case: floating, it is a rounded strip with a hairline edge; edge to edge, a hairline under it.
+    // The case: floating, it is a rounded strip with a hairline edge; edge to edge, a hairline under it. TUI: one
+    // plain strip, square, its edge the panels' quiet frame colour (edge to edge, a rule under it).
     Rectangle {
         anchors.fill: parent
-        radius: root.edge ? 0 : 12
+        radius: root.edge || Theme.tui ? 0 : 12
         color: Theme.caseColor
         border.width: root.edge ? 0 : 1
-        border.color: Theme.hairline
+        border.color: Theme.tui ? Theme.frameColor : Theme.hairline
         Rectangle {
             visible: root.edge
             anchors.bottom: parent.bottom
             width: parent.width
             height: 1
-            color: Theme.hairline
+            color: Theme.tui ? Theme.ruleColor : Theme.hairline
         }
     }
     // One zone; each slot loads its item and hides while the item has nothing to show. Status items next to each
@@ -125,7 +126,8 @@ Item {
         required property string name
         anchors.verticalCenter: parent.verticalCenter
         height: parent.height
-        spacing: 5
+        // TUI: a cell between items, as words on a status line.
+        spacing: Theme.tui ? Theme.cell : 5
         Repeater {
             model: BarItems.runs(root.layout[zoneRow.name])
             Loader {
@@ -172,12 +174,12 @@ Item {
     Zone {
         id: leftZone
         name: "left"
-        x: 5
+        x: Theme.tui ? Theme.cell : 5
     }
     Zone {
         id: rightZone
         name: "right"
-        x: root.width - width - 5
+        x: root.width - width - (Theme.tui ? Theme.cell : 5)
     }
     // Room between the side zones. The middle zone stays centred while it fits there, and moves aside rather than
     // run into a busy side; the clock drops the weather, then the date, when even that is too tight.
@@ -188,17 +190,18 @@ Item {
     }
     Component {
         id: statusKey
+        // TUI: no key behind them; the parts stand on the strip like the other items.
         Rectangle {
             id: status
             readonly property var slot: parent
             readonly property bool shown: parts.implicitWidth > 0
-            implicitWidth: parts.implicitWidth + 12
+            implicitWidth: parts.implicitWidth + (Theme.tui ? 0 : 12)
             implicitHeight: 28
             radius: Theme.radiusKey
-            color: Theme.module
+            color: Theme.tui ? "transparent" : Theme.module
             Row {
                 id: parts
-                x: 6
+                x: Theme.tui ? 0 : 6
                 height: parent.height
                 Repeater {
                     model: status.slot ? status.slot.modelData.ids : []

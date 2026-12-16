@@ -3,13 +3,16 @@ import "../core"
 import "../services"
 import "../components" as C
 
+// TUI: the bell and the waiting count as text beside it, the bell in accent while anything waits; no badge.
 BarKey {
     id: bell
     // The bar this item is on: its screen, layout, weather and helpers.
     required property var bar
     readonly property int count: Services.notifications.length
     readonly property bool dnd: ShellState.setting("dnd") || ShellState.quietNow
-    implicitWidth: 32
+    implicitWidth: Theme.tui ? implicitContentWidth + leftPadding + rightPadding : 32
+    text: Theme.tui && count > 0 ? (count > 99 ? "99+" : String(count)) : ""
+    glyphColor: Theme.tui && count > 0 ? Theme.accentText : foreground
     // Do not disturb swaps the bell so suppressed popups are never a surprise.
     glyph: dnd ? "bell-off" : "bell"
     selected: ShellState.panel === "notifications" && ShellState.screenName === bar.outputName
@@ -40,7 +43,7 @@ BarKey {
         NumberAnimation { target: bell; property: "badgePop"; from: 1.45; to: 1; duration: Motion.ms(320); easing.type: Easing.BezierSpline; easing.bezierCurve: Motion.seatCurve(Motion.ov(1.5)) }
     }
     Rectangle {
-        visible: bell.count > 0
+        visible: bell.count > 0 && !Theme.tui
         z: 2
         x: parent.width - width - 4
         y: 1

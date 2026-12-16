@@ -105,11 +105,12 @@ FocusScope {
             id: settingsKey
             glyph: "sliders"
             hint: "Settings"
-            implicitWidth: 32
+            implicitWidth: Theme.tui ? Theme.cells(2) : 32
             implicitHeight: 32
+            // TUI: the glyph alone on the header line, underlined under the pointer.
             background: Rectangle {
                 radius: Theme.radiusKey
-                color: settingsKey.hovered || settingsKey.down || settingsKey.visualFocus ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
+                color: Theme.tui ? Theme.caseColor : settingsKey.hovered || settingsKey.down || settingsKey.visualFocus ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
                 Behavior on color {
                     ColorAnimation {
                         duration: Theme.fast
@@ -129,7 +130,7 @@ FocusScope {
             glyph: "refresh"
             flat: true
             hint: "Refresh"
-            implicitWidth: 32
+            implicitWidth: Theme.tui ? Theme.cells(2) : 32
             implicitHeight: 32
             enabled: !root.busy && !Updates.checking
             onClicked: root.refresh(true)
@@ -482,7 +483,8 @@ FocusScope {
         rightPadding: 10
         cornerRadius: Theme.radiusCard
         hint: modelData.description || name
-        foreground: selected ? Theme.text : Theme.textSecondary
+        // TUI: the chosen output is a highlighted line with its name in accent text.
+        foreground: Theme.tui ? outputLine.ink : selected ? Theme.text : Theme.textSecondary
         glyphColor: selected ? Theme.accentText : foreground
         Layout.fillWidth: true
         Layout.preferredWidth: 1
@@ -493,7 +495,7 @@ FocusScope {
         onClicked: Services.setOutput(modelData)
         background: Rectangle {
             radius: outputKey.cornerRadius
-            color: outputKey.selected ? Theme.raised : outputKey.hovered || outputKey.down || outputKey.visualFocus ? Theme.mix(Theme.well, Theme.text, 0.05) : Theme.well
+            color: Theme.tui ? "transparent" : outputKey.selected ? Theme.raised : outputKey.hovered || outputKey.down || outputKey.visualFocus ? Theme.mix(Theme.well, Theme.text, 0.05) : Theme.well
             Behavior on color {
                 ColorAnimation {
                     duration: Theme.fast
@@ -502,19 +504,26 @@ FocusScope {
             C.Raise {
                 shown: outputKey.selected
             }
+            C.Highlight {
+                id: outputLine
+                chosen: outputKey.selected
+                hovered: outputKey.hovered || outputKey.visualFocus
+                down: outputKey.down
+                text: Theme.textSecondary
+            }
         }
         contentItem: RowLayout {
             spacing: Theme.gapS
             C.Icon {
                 name: root.outputGlyph(outputKey.modelData.description || outputKey.name)
-                size: 17
+                size: Theme.tui ? Theme.icon : 17
                 color: outputKey.glyphColor
             }
             C.Label {
                 text: outputKey.name
                 color: outputKey.foreground
                 font.pixelSize: Theme.label
-                font.weight: Font.DemiBold
+                font.weight: Theme.tui && !outputKey.selected ? Font.Normal : Font.DemiBold
                 Layout.fillWidth: true
                 Layout.minimumWidth: 0
             }
@@ -529,13 +538,14 @@ FocusScope {
         id: appLevel
         required property var modelData
         Layout.fillWidth: true
-        Layout.preferredHeight: 26
-        spacing: 10
+        Layout.preferredHeight: Theme.tui ? Theme.controlSmall : 26
+        spacing: Theme.tui ? Theme.cell : 10
         C.Label {
             text: root.streamName(appLevel.modelData)
             color: Theme.textSecondary
             font.pixelSize: Theme.label
-            Layout.preferredWidth: 74
+            // TUI: as wide as the level rows' glyph and name, so the bars line up with theirs.
+            Layout.preferredWidth: Theme.tui ? Theme.cells(10) : 74
         }
         Slider {
             id: appSlider
@@ -550,13 +560,21 @@ FocusScope {
             enabled: !!appLevel.modelData.audio
             Accessible.name: root.streamName(appLevel.modelData) + " volume"
             onMoved: root.setLevel(appLevel.modelData, value, v => Services.setStreamVolume(appLevel.modelData, v))
+            // TUI: the same thin cell bar as the level rows, in a quieter colour, without a knob.
             background: Rectangle {
                 y: (appSlider.height - height) / 2
                 width: appSlider.width
-                height: 4
+                height: Theme.tui ? appSlider.height : 4
                 radius: 2
-                color: Theme.key
+                color: Theme.tui ? "transparent" : Theme.key
+                C.CellBar {
+                    visible: Theme.tui
+                    anchors.fill: parent
+                    value: appSlider.visualPosition
+                    color: Theme.textSecondary
+                }
                 Rectangle {
+                    visible: !Theme.tui
                     width: appSlider.visualPosition * parent.width
                     height: parent.height
                     radius: 2
@@ -569,7 +587,7 @@ FocusScope {
                 width: appSlider.pressed ? 14 : 12
                 height: width
                 radius: width / 2
-                color: Theme.textSecondary
+                color: Theme.tui ? "transparent" : Theme.textSecondary
                 C.FocusRing {
                     visible: appSlider.visualFocus
                     inset: 4
@@ -577,13 +595,13 @@ FocusScope {
             }
         }
         C.Label {
-            text: appLevel.modelData.audio && appLevel.modelData.audio.muted ? "Off" : String(Math.round(appSlider.value * 100))
+            text: appLevel.modelData.audio && appLevel.modelData.audio.muted ? (Theme.tui ? "off" : "Off") : String(Math.round(appSlider.value * 100)) + (Theme.tui ? "%" : "")
             color: Theme.textDim
             font.family: Theme.mono
             font.pixelSize: Theme.small
             font.features: {"tnum": 1}
             horizontalAlignment: Text.AlignRight
-            Layout.preferredWidth: 34
+            Layout.preferredWidth: Theme.tui ? Theme.cells(4) : 34
         }
     }
     ColumnLayout {
@@ -614,7 +632,7 @@ FocusScope {
                 }
                 opacity: root.pageProgress
                 transform: Translate {
-                    x: Theme.reduced ? 0 : (1 - root.pageProgress) * 6
+                    x: Theme.reduced || Theme.tui ? 0 : (1 - root.pageProgress) * 6
                 }
                 anchors.fill: parent
                 contentWidth: availableWidth
@@ -622,17 +640,18 @@ FocusScope {
                 ColumnLayout {
                     id: controlContent
                     width: controlScroll.availableWidth
-                    spacing: Theme.gapS
+                    spacing: Theme.tui ? Theme.lines(0.5) : Theme.gapS
                     C.FocusScroller {
                         flickable: controlScroll.contentItem
                         content: controlContent
                         Layout.preferredHeight: 0
                         Layout.preferredWidth: 0
                     }
+                    // TUI: the groups sit on the case with a blank half line between them, no boxes.
                     ColumnLayout {
                         visible: ShellState.detail === ""
                         Layout.fillWidth: true
-                        spacing: Theme.gapS
+                        spacing: Theme.tui ? Theme.lines(0.5) : Theme.gapS
                         // A newer Shale, or what the last update brought: the page behind the arrow lists the changes.
                         C.ListRow {
                             visible: Updates.available || !!Updates.recent
@@ -662,8 +681,8 @@ FocusScope {
                         GridLayout {
                             Layout.fillWidth: true
                             columns: 2
-                            rowSpacing: Theme.gapS
-                            columnSpacing: Theme.gapS
+                            rowSpacing: Theme.tui ? 0 : Theme.gapS
+                            columnSpacing: Theme.tui ? Theme.cell : Theme.gapS
                             Repeater {
                                 model: root.shownTiles
                                 C.QuickTile {
@@ -689,7 +708,7 @@ FocusScope {
                                     Layout.preferredWidth: 1
                                     // An odd tile at the end takes the whole row rather than leave half of it empty.
                                     Layout.columnSpan: quickTile.index === root.shownTiles.length - 1 && quickTile.index % 2 === 0 ? 2 : 1
-                                    Layout.preferredHeight: Math.max(60, Theme.body * 4.2)
+                                    Layout.preferredHeight: Theme.tui ? Theme.lines(2.5) : Math.max(60, Theme.body * 4.2)
                                     text: info.text
                                     glyph: info.glyph
                                     selected: info.selected
@@ -709,15 +728,15 @@ FocusScope {
                         C.Card {
                             visible: root.arrangement.sections.levels
                             Layout.fillWidth: true
-                            implicitHeight: levelRows.implicitHeight + 20
+                            implicitHeight: levelRows.implicitHeight + (Theme.tui ? 0 : 20)
                             ColumnLayout {
                                 id: levelRows
                                 anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                anchors.topMargin: 10
-                                anchors.bottomMargin: 10
-                                spacing: 6
+                                anchors.leftMargin: Theme.tui ? 0 : 12
+                                anchors.rightMargin: Theme.tui ? 0 : 12
+                                anchors.topMargin: Theme.tui ? 0 : 10
+                                anchors.bottomMargin: Theme.tui ? 0 : 10
+                                spacing: Theme.tui ? 0 : 6
                                 C.SliderRow {
                                     Layout.fillWidth: true
                                     title: "Volume"
@@ -767,15 +786,15 @@ FocusScope {
                         C.Card {
                             visible: root.arrangement.sections.levels && Services.audioAvailable && Services.audioOutputs.length > 0
                             Layout.fillWidth: true
-                            implicitHeight: outputModule.implicitHeight + 20
+                            implicitHeight: outputModule.implicitHeight + (Theme.tui ? 0 : 20)
                             ColumnLayout {
                                 id: outputModule
                                 anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                anchors.topMargin: 10
-                                anchors.bottomMargin: 10
-                                spacing: 10
+                                anchors.leftMargin: Theme.tui ? 0 : 12
+                                anchors.rightMargin: Theme.tui ? 0 : 12
+                                anchors.topMargin: Theme.tui ? 0 : 10
+                                anchors.bottomMargin: Theme.tui ? 0 : 10
+                                spacing: Theme.tui ? 0 : 10
                                 ControlModuleHeader {
                                     title: "Output"
                                     // With one device there is nothing to choose: its name sits in the note instead.
@@ -786,8 +805,8 @@ FocusScope {
                                     visible: Services.audioOutputs.length > 1
                                     Layout.fillWidth: true
                                     columns: Math.max(1, Math.min(3, Services.audioOutputs.length))
-                                    rowSpacing: 6
-                                    columnSpacing: 6
+                                    rowSpacing: Theme.tui ? 0 : 6
+                                    columnSpacing: Theme.tui ? Theme.cell : 6
                                     Accessible.role: Accessible.Grouping
                                     Accessible.name: "Sound output"
                                     Repeater {
@@ -809,15 +828,15 @@ FocusScope {
                         C.Card {
                             visible: root.arrangement.sections.focus
                             Layout.fillWidth: true
-                            implicitHeight: focusModule.implicitHeight + 20
+                            implicitHeight: focusModule.implicitHeight + (Theme.tui ? 0 : 20)
                             // Title and state on the left, the lengths on the right, in one line.
                             RowLayout {
                                 id: focusModule
                                 anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                anchors.topMargin: 10
-                                anchors.bottomMargin: 10
+                                anchors.leftMargin: Theme.tui ? 0 : 12
+                                anchors.rightMargin: Theme.tui ? 0 : 12
+                                anchors.topMargin: Theme.tui ? 0 : 10
+                                anchors.bottomMargin: Theme.tui ? 0 : 10
                                 spacing: Theme.gapS
                                 // The name and state open the Focus page: its ring, Pause, and what came in.
                                 C.Button {
@@ -826,10 +845,10 @@ FocusScope {
                                     hint: "Focus page"
                                     Accessible.name: "Focus, " + focusState.text
                                     Layout.fillWidth: true
-                                    Layout.leftMargin: -6
+                                    Layout.leftMargin: Theme.tui ? 0 : -6
                                     implicitHeight: 40
-                                    leftPadding: 6
-                                    rightPadding: 6
+                                    leftPadding: Theme.tui ? 0 : 6
+                                    rightPadding: Theme.tui ? 0 : 6
                                     onClicked: ShellState.detail = "focus"
                                     contentItem: RowLayout {
                                         spacing: 6
@@ -838,7 +857,11 @@ FocusScope {
                                             spacing: 0
                                             C.Label {
                                                 text: "Focus"
+                                                // TUI: a dim title like the other groups', underlined under the pointer.
+                                                color: Theme.tui ? (focusOpen.engaged ? Theme.text : Theme.textDim) : Theme.text
+                                                font.pixelSize: Theme.tui ? Theme.label : Theme.body
                                                 font.weight: Font.DemiBold
+                                                font.underline: Theme.tui && focusOpen.engaged
                                                 Layout.fillWidth: true
                                             }
                                             C.Label {
@@ -882,7 +905,7 @@ FocusScope {
                             hint: "Player"
                             onClicked: ShellState.detail = "media"
                             trailing: C.Button {
-                                implicitWidth: 36
+                                implicitWidth: Theme.tui ? Theme.cells(3) : 36
                                 implicitHeight: 36
                                 glyph: Services.player && Services.player.isPlaying ? "pause" : "play"
                                 hint: Services.player && Services.player.isPlaying ? "Pause" : "Play"
@@ -983,7 +1006,7 @@ FocusScope {
             id: actionFooter
             visible: ShellState.detail === ""
             Layout.fillWidth: true
-            spacing: Theme.gapS
+            spacing: Theme.tui ? Theme.cell : Theme.gapS
             Repeater {
                 model: root.arrangement.footer.filter(item => item.shown).reduce((keys, item) => keys.concat(({
                         capture: ["capture"],
@@ -994,7 +1017,7 @@ FocusScope {
                     required property string modelData
                     Layout.fillWidth: modelData === "poweroff"
                     Layout.minimumWidth: 0
-                    Layout.preferredHeight: 44
+                    Layout.preferredHeight: Theme.tui ? Theme.controlHeight : 44
                     sourceComponent: ({
                             capture: captureKey,
                             lock: lockKey,
@@ -1011,7 +1034,7 @@ FocusScope {
         ControlPowerKey {
             glyph: "camera"
             hint: "Capture"
-            implicitWidth: 44
+            implicitWidth: Theme.tui ? Theme.cells(3) : 44
             onClicked: ShellState.open("capture")
         }
     }
@@ -1020,7 +1043,7 @@ FocusScope {
         ControlPowerKey {
             glyph: "lock"
             hint: "Lock"
-            implicitWidth: 44
+            implicitWidth: Theme.tui ? Theme.cells(3) : 44
             enabled: !root.leaving
             onClicked: ShellState.action("lock")
         }
@@ -1030,7 +1053,7 @@ FocusScope {
         ControlPowerKey {
             glyph: "moon"
             hint: "Sleep · locks first"
-            implicitWidth: 44
+            implicitWidth: Theme.tui ? Theme.cells(3) : 44
             enabled: !root.leaving
             onClicked: ShellState.action("suspend")
         }
@@ -1041,7 +1064,7 @@ FocusScope {
         ControlPowerKey {
             text: root.restartArmed ? "Restart?" : ""
             glyph: "refresh"
-            implicitWidth: root.restartArmed ? implicitContentWidth + leftPadding + rightPadding : 44
+            implicitWidth: root.restartArmed ? implicitContentWidth + leftPadding + rightPadding : Theme.tui ? Theme.cells(3) : 44
             hint: root.restartArmed ? "Press again to restart" : "Restart"
             selected: root.restartArmed
             enabled: !root.leaving
@@ -1061,10 +1084,11 @@ FocusScope {
             id: powerOff
             text: "Hold to power off"
             destructive: true
-            implicitHeight: 44
+            implicitHeight: Theme.tui ? Theme.controlHeight : 44
             implicitWidth: holdRow.implicitWidth + leftPadding + rightPadding
-            leftPadding: 12
-            rightPadding: 12
+            // TUI: room for the brackets HoldButton draws at its ends, "[ ⏻ Hold to power off ]".
+            leftPadding: Theme.tui ? Theme.cells(2.5) : 12
+            rightPadding: Theme.tui ? Theme.cells(2.5) : 12
             topPadding: 0
             bottomPadding: 0
             armed: !root.leaving && ShellState.panel === "control" && !ShellState.locked && root.Window.active
@@ -1075,11 +1099,11 @@ FocusScope {
                 Row {
                     id: holdRow
                     anchors.centerIn: parent
-                    spacing: Theme.gapS
+                    spacing: Theme.tui ? Theme.cell : Theme.gapS
                     C.Icon {
                         anchors.verticalCenter: parent.verticalCenter
                         name: "power"
-                        size: 17
+                        size: Theme.tui ? Theme.icon : 17
                         color: Theme.dangerText
                     }
                     C.Label {
@@ -1088,6 +1112,7 @@ FocusScope {
                         color: Theme.dangerText
                         font.pixelSize: Theme.label
                         font.weight: Font.DemiBold
+                        font.underline: Theme.tui && powerOff.engaged
                     }
                 }
             }

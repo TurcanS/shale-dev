@@ -6,6 +6,8 @@ BarStatusPart {
     // The bar this item is on: its screen, layout, weather and helpers.
     required property var bar
     glyph: "sliders"
+    // TUI: no dot; the glyph turns accent while an update waits.
+    glyphColor: Theme.tui && Updates.available ? Theme.accentText : foreground
     selected: bar.controlActive("")
     hint: Updates.available ? "Control · Update available" : "Control"
     tooltip: bar.tooltip
@@ -13,7 +15,7 @@ BarStatusPart {
     onClicked: bar.toggleControl("")
     // A newer Shale is waiting; Control's first row says what it changes.
     Rectangle {
-        visible: Updates.available
+        visible: Updates.available && !Theme.tui
         z: 2
         x: parent.width - width - 3
         y: 4

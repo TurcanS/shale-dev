@@ -6,7 +6,8 @@ import "../components" as C
 
 // Control's Focus page: a ring counting down the session, its length, how many notifications it is holding, Start /
 // Pause and End now, then what came in once it ends. The session itself is the Focus service's: it holds popups,
-// shows a ring in the bar and survives a restart; this only drives it.
+// shows a ring in the bar and survives a restart; this only drives it. TUI: the time as large text over a thin cell bar
+// in place of the ring, no cards or tiles; the count of held notifications in accent text.
 ColumnLayout {
     id: root
     // The length the next session runs for; a running one shows its own.
@@ -73,15 +74,16 @@ ColumnLayout {
         // The ring empties as the session runs out; a soft halo of the accent stands in for its glow. The ring's
         // centre line has an 86 px radius, as the design's, so the halo stays inside the 196 px box.
         Item {
+            id: dial
             readonly property real fraction: Focus.active ? Focus.progress : 1
-            implicitWidth: 196
-            implicitHeight: 196
+            implicitWidth: Theme.tui ? Theme.cells(14) : 196
+            implicitHeight: Theme.tui ? Theme.lines(5) : 196
             Layout.alignment: Qt.AlignVCenter
             Accessible.role: Accessible.StaticText
             Accessible.name: time.text + " " + under.text
             C.Ring {
                 anchors.centerIn: parent
-                visible: !Theme.lowPower
+                visible: !Theme.lowPower && !Theme.tui
                 size: 182 + 8
                 thickness: 18
                 value: parent.fraction
@@ -90,7 +92,7 @@ ColumnLayout {
             }
             C.Ring {
                 anchors.centerIn: parent
-                visible: !Theme.lowPower
+                visible: !Theme.lowPower && !Theme.tui
                 size: 182 + 4
                 thickness: 14
                 value: parent.fraction
@@ -99,6 +101,7 @@ ColumnLayout {
             }
             C.Ring {
                 anchors.centerIn: parent
+                visible: !Theme.tui
                 size: 182
                 thickness: 10
                 value: parent.fraction
@@ -111,9 +114,9 @@ ColumnLayout {
                     id: time
                     text: Focus.clockText(Focus.active ? Focus.remainingSeconds : root.length * 60)
                     // An hour or more ("1:30:00") steps down to fit inside the ring.
-                    font.pixelSize: text.length > 5 ? 36 : 44
+                    font.pixelSize: Theme.tui ? Theme.headline : text.length > 5 ? 36 : 44
                     font.weight: Font.DemiBold
-                    font.letterSpacing: -0.9
+                    font.letterSpacing: Theme.tui ? 0 : -0.9
                     font.features: ({"tnum": 1})
                     elide: Text.ElideNone
                     Layout.alignment: Qt.AlignHCenter
@@ -123,6 +126,12 @@ ColumnLayout {
                     text: root.phase === "running" ? "until " + Qt.formatDateTime(new Date(Focus.endsAt), ShellState.timeFormat) : root.phase === "paused" ? "paused" : "left"
                     color: Theme.textDim
                     font.pixelSize: Theme.label
+                    Layout.alignment: Qt.AlignHCenter
+                }
+                C.CellBar {
+                    visible: Theme.tui
+                    cells: 12
+                    value: dial.fraction
                     Layout.alignment: Qt.AlignHCenter
                 }
             }
@@ -151,27 +160,27 @@ ColumnLayout {
             }
             Rectangle {
                 Layout.fillWidth: true
-                implicitHeight: heldRow.implicitHeight + 20
+                implicitHeight: heldRow.implicitHeight + (Theme.tui ? 0 : 20)
                 radius: Theme.radiusCard
-                color: Theme.module
+                color: Theme.tui ? "transparent" : Theme.module
                 RowLayout {
                     id: heldRow
                     anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    spacing: 10
+                    anchors.leftMargin: Theme.tui ? 0 : 12
+                    anchors.rightMargin: Theme.tui ? 0 : 12
+                    spacing: Theme.tui ? Theme.cell : 10
                     Rectangle {
-                        implicitWidth: Math.max(26, heldCount.implicitWidth + 12)
+                        implicitWidth: Theme.tui ? heldCount.implicitWidth : Math.max(26, heldCount.implicitWidth + 12)
                         implicitHeight: 26
-                        radius: 8
-                        color: root.held > 0 ? Theme.raisedOnKey : Theme.key
+                        radius: Theme.tui ? 0 : 8
+                        color: Theme.tui ? "transparent" : root.held > 0 ? Theme.raisedOnKey : Theme.key
                         C.Label {
                             id: heldCount
                             anchors.centerIn: parent
                             text: root.held
                             color: root.held > 0 ? Theme.accentText : Theme.text
                             font.pixelSize: Theme.label
-                            font.weight: 650
+                            font.weight: Theme.titleWeight
                             font.features: ({"tnum": 1})
                         }
                     }
@@ -207,8 +216,8 @@ ColumnLayout {
             spacing: 10
             C.Label {
                 text: root.summary ? root.summary.minutes + " min done" : ""
-                font.pixelSize: 28
-                font.weight: 650
+                font.pixelSize: Theme.tui ? Theme.headline : 28
+                font.weight: Theme.titleWeight
                 font.features: ({"tnum": 1})
                 elide: Text.ElideNone
             }
@@ -227,28 +236,28 @@ ColumnLayout {
                 required property var modelData
                 required property int index
                 Layout.fillWidth: true
-                implicitHeight: groupRow.implicitHeight + 20
+                implicitHeight: groupRow.implicitHeight + (Theme.tui ? Theme.lines(0.5) : 20)
                 radius: Theme.radiusCard
-                color: Theme.module
-                // The busiest app leads, edged in the accent.
-                border.width: index === 0 ? 1 : 0
+                color: Theme.tui ? "transparent" : Theme.module
+                // The busiest app leads, edged in the accent (TUI: its initial and name in accent text).
+                border.width: index === 0 && !Theme.tui ? 1 : 0
                 border.color: Theme.accentLine
                 RowLayout {
                     id: groupRow
                     anchors.fill: parent
-                    anchors.leftMargin: 12
-                    anchors.rightMargin: 12
-                    spacing: 12
+                    anchors.leftMargin: Theme.tui ? 0 : 12
+                    anchors.rightMargin: Theme.tui ? 0 : 12
+                    spacing: Theme.tui ? Theme.cell : 12
                     // The app's initial; filled with the accent for the busiest.
                     Rectangle {
-                        implicitWidth: 28
+                        implicitWidth: Theme.tui ? Theme.cells(2) : 28
                         implicitHeight: 28
-                        radius: 8
-                        color: group.index === 0 ? Theme.accent : Theme.key
+                        radius: Theme.tui ? 0 : 8
+                        color: Theme.tui ? "transparent" : group.index === 0 ? Theme.accent : Theme.key
                         C.Label {
                             anchors.centerIn: parent
                             text: (group.modelData.appName || "?").charAt(0).toUpperCase()
-                            color: group.index === 0 ? Theme.accentInk : Theme.textSecondary
+                            color: Theme.tui ? (group.index === 0 ? Theme.accentText : Theme.textSecondary) : group.index === 0 ? Theme.accentInk : Theme.textSecondary
                             font.pixelSize: Theme.small
                             font.weight: Font.Bold
                         }

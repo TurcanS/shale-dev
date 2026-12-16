@@ -102,13 +102,13 @@ PopupWindow {
         interval: 60
         onTriggered: list.focusFirst()
     }
-    // A small case: the panel colour with its hairline edge.
+    // A small case: the panel colour with its hairline edge (TUI: square, in the panels' quiet frame colour).
     Rectangle {
         anchors.fill: parent
-        radius: 14
+        radius: Theme.tui ? 0 : 14
         color: Theme.caseColor
         border.width: 1
-        border.color: Theme.hairline
+        border.color: Theme.tui ? Theme.frameColor : Theme.hairline
         // Folding, the case grows down behind the rows as they unfold.
         anchors.bottomMargin: root.folding ? (1 - Motion.out(Motion.clamp(root.foldAt / Math.max(1, root.foldTotal - root.foldSpan * 0.5), 0, 1))) * Math.max(0, root.height - 44) : 0
         opacity: root.folding ? Math.min(1, root.reveal * 3) : root.reveal

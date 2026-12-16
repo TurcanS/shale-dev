@@ -32,7 +32,7 @@ BarLiveChip {
     shown: AirDrop.available && (AirDrop.active || !!AirDrop.error)
     rest: live ? Theme.raised : "transparent"
     raisedKey: live
-    foreground: trouble ? Theme.dangerText : Theme.text
+    foreground: trouble ? Theme.dangerText : Theme.tui ? (live ? Theme.accentText : tuiForeground) : Theme.text
     glyphColor: live ? Theme.accentText : foreground
     leftPadding: label ? 9 : 0
     rightPadding: label ? 10 : 0
@@ -47,16 +47,16 @@ BarLiveChip {
     tooltip: bar.tooltip
     onClicked: ShellState.toggle("airdrop", bar.outputName)
     contentItem: RowLayout {
-        spacing: 6
+        spacing: Theme.tui ? Theme.cell : 6
         Item {
             implicitWidth: 14
             implicitHeight: 14
             Layout.alignment: Qt.AlignVCenter
             Layout.leftMargin: chip.label ? 0 : 7
-            // Files moving: a ring for the share done, in place of the glyph.
+            // Files moving: a ring for the share done, in place of the glyph (TUI keeps the glyph; the label counts).
             C.Ring {
                 anchors.fill: parent
-                visible: AirDrop.progress >= 0
+                visible: AirDrop.progress >= 0 && !Theme.tui
                 size: 14
                 thickness: 2
                 trackColor: Theme.accentLine
@@ -65,7 +65,7 @@ BarLiveChip {
             C.Icon {
                 id: glyph
                 anchors.centerIn: parent
-                visible: AirDrop.progress < 0
+                visible: AirDrop.progress < 0 || Theme.tui
                 name: chip.trouble ? "alert" : "airdrop"
                 size: 14
                 color: chip.glyphColor
@@ -83,7 +83,8 @@ BarLiveChip {
             visible: chip.label !== ""
             text: chip.label
             color: chip.foreground
-            font.pixelSize: 11
+            font.pixelSize: chip.textSize
+            font.underline: Theme.tui && chip.engaged
             font.weight: Font.DemiBold
             font.features: ({"tnum": 1})
             elide: Text.ElideNone

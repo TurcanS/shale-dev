@@ -5,6 +5,7 @@ import "../core"
 import "../services"
 import "../components" as C
 
+// TUI: a note glyph (accent while playing) and the title in place of the cover and its meter.
 BarKey {
     id: mediaButton
     // The bar this item is on: its screen, layout, weather and helpers.
@@ -14,8 +15,8 @@ BarKey {
     readonly property var player: NowPlaying.player
     readonly property string artist: player ? player.trackArtist || "" : ""
     shown: !!player && bar.width > 1100 && ShellState.setting("barMedia")
-    leftPadding: 8
-    rightPadding: wide ? 12 : 8
+    leftPadding: Theme.tui ? Math.round(Theme.cell / 2) : 8
+    rightPadding: Theme.tui ? Math.round(Theme.cell / 2) : wide ? 12 : 8
     implicitWidth: Math.min(implicitContentWidth + leftPadding + rightPadding, wide ? 300 : 36)
     hint: "Player"
     Accessible.name: player ? "Player, " + (player.trackTitle || player.identity) + (artist ? " by " + artist : "") : "Media controls"
@@ -30,11 +31,18 @@ BarKey {
         onHoveredChanged: mediaButton.bar.mediaHovered = hovered
     }
     contentItem: RowLayout {
-        spacing: 8
+        spacing: Theme.tui ? Theme.cell : 8
+        C.Icon {
+            visible: Theme.tui
+            name: "music"
+            size: Theme.icon
+            color: NowPlaying.playing ? Theme.accentText : mediaButton.foreground
+        }
         C.CoverArt {
             id: cover
+            visible: !Theme.tui
             // Moves while playing: the live spectrum when the visualizer runs, otherwise three bars on a loop.
-            readonly property bool live: mediaButton.bar.onScreen && mediaButton.visible && NowPlaying.playing && ShellState.setting("visualizer") && !Theme.reduced && !Theme.lowPower
+            readonly property bool live: !Theme.tui && mediaButton.bar.onScreen && mediaButton.visible && NowPlaying.playing && ShellState.setting("visualizer") && !Theme.reduced && !Theme.lowPower
             Layout.preferredWidth: 20
             Layout.preferredHeight: 20
             radius: 5
@@ -96,18 +104,20 @@ BarKey {
         C.Label {
             visible: mediaButton.wide
             text: mediaButton.player ? mediaButton.player.trackTitle || mediaButton.player.identity : ""
-            font.pixelSize: 12
-            font.weight: Font.DemiBold
+            color: Theme.tui ? mediaButton.foreground : Theme.text
+            font.pixelSize: Theme.tui ? Theme.label : 12
+            font.weight: Theme.tui ? Font.Normal : Font.DemiBold
+            font.underline: Theme.tui && mediaButton.engaged
             Layout.maximumWidth: 170
         }
         C.Label {
             visible: mediaButton.wide && mediaButton.artist !== ""
             text: " · " + mediaButton.artist
             color: Theme.textDim
-            font.pixelSize: 12
+            font.pixelSize: Theme.tui ? Theme.label : 12
             Layout.fillWidth: true
             Layout.maximumWidth: 130
-            Layout.leftMargin: -8
+            Layout.leftMargin: Theme.tui ? -Theme.cell : -8
         }
     }
 }

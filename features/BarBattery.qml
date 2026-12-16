@@ -35,16 +35,18 @@ BarStatusPart {
         peak: 0.35
     }
     onClicked: bar.toggleControl("power")
+    // TUI: a battery glyph (a bolt while charging) and the percentage, no drawn battery.
     contentItem: RowLayout {
-        spacing: 5
+        spacing: Theme.tui ? Theme.cell : 5
         C.Icon {
-            visible: Services.batteryCharging
-            name: "bolt"
-            size: 12
+            visible: Services.batteryCharging || Theme.tui
+            name: Services.batteryCharging ? "bolt" : "battery"
+            size: Theme.tui ? Theme.icon : 12
             color: batteryButton.foreground
         }
         // A small battery that empties with the charge.
         Rectangle {
+            visible: !Theme.tui
             Layout.preferredWidth: 20
             Layout.preferredHeight: 10
             radius: 3
@@ -64,7 +66,8 @@ BarStatusPart {
             visible: batteryButton.text !== ""
             text: batteryButton.text
             color: batteryButton.foreground
-            font.pixelSize: 12
+            font.pixelSize: Theme.tui ? Theme.label : 12
+            font.underline: Theme.tui && batteryButton.engaged
             font.features: ({"tnum": 1})
             elide: Text.ElideNone
         }

@@ -5,6 +5,8 @@ import "../core"
 import "../services"
 import "../components" as C
 
+// TUI: the page numbers as plain text a cell apart, no pill and no well: the current page in accent text, pages with
+// windows in grey, empty ones faint, urgent ones in the warning colour. Dots style draws "•" for each.
 Rectangle {
     id: pages
     // The bar this item is on: its screen, layout, weather and helpers.
@@ -14,13 +16,13 @@ Rectangle {
     // Each page's slot includes the 5 px gap after it; the current page stretches. syncWorkspaces() always lists the
     // active page, so the stretch follows activeId: the list's currentIndex moves while it applies inserts, and
     // reading it here made a binding loop.
-    readonly property int slotWidth: dots ? 13 : 23
-    readonly property int stretch: dots ? 18 : 8
+    readonly property int slotWidth: Theme.tui ? Theme.cells(2) : dots ? 13 : 23
+    readonly property int stretch: Theme.tui ? 0 : dots ? 18 : 8
     readonly property real naturalWidth: workspaceModel.count * slotWidth + (strip.activeId > 0 ? stretch : 0)
-    implicitWidth: Math.min(naturalWidth, Math.max(60, Math.min(bar.width / 2 - 260, 300))) + 15
+    implicitWidth: Math.min(naturalWidth, Math.max(60, Math.min(bar.width / 2 - 260, 300))) + (Theme.tui ? 0 : 15)
     implicitHeight: 28
     radius: Theme.radiusKey
-    color: Theme.module
+    color: Theme.tui ? "transparent" : Theme.module
     // The start-up self-test: the pill runs across every page, then clicks back to the current one.
     property int testAt: -1
     Connections {
@@ -78,8 +80,8 @@ Rectangle {
             positionViewAtIndex(currentIndex, ListView.Contain)
         Component.onCompleted: syncWorkspaces()
         anchors.fill: parent
-        anchors.leftMargin: 8
-        anchors.rightMargin: 7
+        anchors.leftMargin: Theme.tui ? 0 : 8
+        anchors.rightMargin: Theme.tui ? 0 : 7
         clip: true
         orientation: ListView.Horizontal
         boundsBehavior: Flickable.StopAtBounds
@@ -95,10 +97,11 @@ Rectangle {
             readonly property bool current: strip.activeId === workspaceId
             // The page the pill sits on: the current one, or the one the self-test has reached.
             readonly property bool lit: pages.testAt >= 0 ? index === pages.testAt : current
-            readonly property color tint: lit ? Theme.accent : urgent ? Theme.warning : page.hovered ? Theme.textSecondary : empty ? pages.bar.emptyPage : Theme.textDim
+            readonly property color tint: Theme.tui ? (lit ? Theme.accentText : urgent ? Theme.warning : page.hovered ? Theme.text : empty ? pages.bar.emptyPage : Theme.textSecondary)
+                                        : lit ? Theme.accent : urgent ? Theme.warning : page.hovered ? Theme.textSecondary : empty ? pages.bar.emptyPage : Theme.textDim
             // The current page stretches into a lit pill.
-            property real markWidth: pages.dots ? (lit ? 22 : 7) : (lit ? 22 : 16)
-            width: markWidth + 5
+            property real markWidth: Theme.tui ? pages.slotWidth : pages.dots ? (lit ? 22 : 7) : (lit ? 22 : 16)
+            width: markWidth + (Theme.tui ? 0 : 5)
             height: strip.height
             padding: 0
             hint: "Page " + workspaceName
@@ -116,32 +119,33 @@ Rectangle {
                 // The glow costs a blur pass; power saver goes without it.
                 RectangularShadow {
                     anchors.fill: mark
-                    visible: page.lit && !Theme.lowPower
+                    visible: page.lit && !Theme.lowPower && !Theme.tui
                     radius: mark.radius
                     blur: 10
                     color: Theme.tint(Theme.accent, 0.55)
                 }
                 Rectangle {
                     id: mark
-                    x: 2
+                    x: Theme.tui ? 0 : 2
                     anchors.verticalCenter: parent.verticalCenter
                     width: page.markWidth
                     height: pages.dots ? 7 : 16
                     radius: pages.dots ? 4 : 6
-                    color: pages.dots || page.lit ? page.tint : "transparent"
+                    color: !Theme.tui && (pages.dots || page.lit) ? page.tint : "transparent"
                     Behavior on color {
                         ColorAnimation {
                             duration: Theme.fast
                         }
                     }
                     C.Label {
-                        visible: !pages.dots
+                        visible: !pages.dots || Theme.tui
                         anchors.centerIn: parent
-                        text: page.workspaceName
-                        color: page.lit ? Theme.accentInk : page.tint
+                        text: pages.dots ? "•" : page.workspaceName
+                        color: page.lit && !Theme.tui ? Theme.accentInk : page.tint
                         font.family: Theme.mono
-                        font.pixelSize: 10
+                        font.pixelSize: Theme.tui ? Theme.label : 10
                         font.weight: page.lit ? Font.DemiBold : Font.Normal
+                        font.underline: Theme.tui && page.visualFocus
                         elide: Text.ElideNone
                     }
                 }
