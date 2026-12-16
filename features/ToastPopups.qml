@@ -17,8 +17,8 @@ PanelWindow {
         bottom: true
         right: true
     }
-    implicitWidth: Math.min(360, screen.width - 48) + room + 24
-    implicitHeight: Math.max(1, Math.min(screen.height - ShellState.barBottom - 96, popupList.contentHeight)) + room + 24
+    implicitWidth: !screen ? 1 : Math.min(360, screen.width - 48) + room + 24
+    implicitHeight: !screen ? 1 : Math.max(1, Math.min(screen.height - ShellState.barBottom - 96, popupList.contentHeight)) + room + 24
     property int retiring: 0
     readonly property bool wanted: popups.target && !ShellState.locked && (Services.popupModel.count > 0 || retiring > 0) && ShellState.panel !== "notifications"
     // Applied after the change settles: mapping the window as the session unlocks updates the focused

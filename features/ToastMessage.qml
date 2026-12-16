@@ -44,7 +44,7 @@ PanelWindow {
         font.pixelSize: Theme.body
         text: messageWindow.retainedText
     }
-    implicitWidth: Math.min(560, screen.width - 40, Math.max(240, messageMetrics.advanceWidth + 100 + (retainedAction ? actionMetrics.advanceWidth + 36 : 0)))
+    implicitWidth: !screen ? 1 : Math.min(560, screen.width - 40, Math.max(240, messageMetrics.advanceWidth + 100 + (retainedAction ? actionMetrics.advanceWidth + 36 : 0)))
     TextMetrics {
         id: actionMetrics
         font.family: Theme.font

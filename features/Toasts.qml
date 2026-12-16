@@ -6,7 +6,7 @@ import "../services"
 Scope {
     id: root
     required property var screen
-    readonly property bool target: ShellState.targetScreen() === screen.name
+    readonly property bool target: !!screen && ShellState.targetScreen() === screen.name
     // Microphone mute and keyboard layout changes show as OSD cards. Every screen has a copy of this scope; only the
     // target screen's reports, and a microphone that just appeared settles first so start-up stays quiet.
     property bool micSettled: false

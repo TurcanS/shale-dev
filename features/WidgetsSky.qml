@@ -64,7 +64,7 @@ WidgetsCard {
                     Layout.fillWidth: true
                 }
                 C.Label {
-                    text: root.current ? "Feels " + root.degrees(root.current.feelsLike) : root.location.name || ""
+                    text: root.current ? "Feels " + root.degrees(root.current.feelsLike) : root.location?.name || ""
                     color: Theme.textDim
                     font.pixelSize: Theme.tui ? Theme.small : 12
                     Layout.fillWidth: true

@@ -23,7 +23,7 @@ PanelWindow {
         top: true
     }
     margins.top: ShellState.barBottomOn(digestWindow.screen ? digestWindow.screen.name : "") + 9
-    implicitWidth: Math.min(380, screen.width - 24)
+    implicitWidth: !screen ? 1 : Math.min(380, screen.width - 24)
     readonly property real inset: Theme.tui ? Theme.cells(1.25) : Theme.gapM
     implicitHeight: digestColumn.implicitHeight + 2 * inset
     visible: reveal > 0
@@ -152,7 +152,7 @@ PanelWindow {
                     implicitHeight: Theme.tui ? 24 : Theme.controlHeight
                     onClicked: {
                         Focus.digest = null;
-                        ShellState.open("notifications", digestWindow.screen.name);
+                        ShellState.open("notifications", digestWindow.screen?.name);
                     }
                 }
             }

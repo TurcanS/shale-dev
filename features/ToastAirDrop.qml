@@ -24,7 +24,7 @@ PanelWindow {
     }
     margins.top: ShellState.barBottomOn(window.screen ? window.screen.name : "") + 9
     margins.right: 12
-    implicitWidth: Math.min(392, screen.width - 24)
+    implicitWidth: !screen ? 1 : Math.min(392, screen.width - 24)
     implicitHeight: Math.max(1, stack.implicitHeight)
     visible: shown || stack.leaving > 0
     color: "transparent"
