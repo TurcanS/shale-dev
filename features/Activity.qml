@@ -599,7 +599,7 @@ FocusScope {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 spacing: Theme.gapM
-                                C.Icon { name: parent.modelData.glyph; size: 16; color: Theme.textMuted; Layout.alignment: Qt.AlignTop }
+                                C.Icon { name: parent.modelData.glyph; size: Theme.tui ? Theme.icon : 16; color: Theme.textMuted; Layout.alignment: Qt.AlignTop }
                                 C.Label { text: parent.modelData.text; font.pixelSize: Theme.label; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                             }
                         }

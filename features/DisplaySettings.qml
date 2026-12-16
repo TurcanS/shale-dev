@@ -167,40 +167,57 @@ ColumnLayout {
                     spacing: 2
                     Repeater {
                         model: screen.picking ? screen.display.modes : []
-                        C.Button {
-                            id: modeRow
-                            required property var modelData
-                            readonly property string rates: modelData.rates.map(r => root.rateText(r, modelData.rates)).join(" · ")
-                            text: modelData.width + " × " + modelData.height
-                            flat: true
-                            selected: modelData.width === screen.chosenWidth && modelData.height === screen.chosenHeight
-                            Layout.fillWidth: true
-                            Layout.leftMargin: 6
-                            Layout.rightMargin: 6
-                            implicitHeight: Math.max(38, Theme.body + 22)
-                            leftPadding: 10
-                            rightPadding: 10
-                            Accessible.description: rates
-                            onClicked: screen.pickSize(modelData.width, modelData.height)
-                            contentItem: RowLayout {
-                                spacing: Theme.gapM
-                                C.Label {
-                                    text: modeRow.text
-                                    color: Theme.text
-                                    font.weight: modeRow.selected ? Font.DemiBold : Font.Normal
-                                    font.features: ({"tnum": 1})
-                                    Layout.preferredWidth: Math.max(110, Theme.body * 8)
-                                }
-                                C.Label {
-                                    text: modeRow.rates
-                                    color: Theme.textDim
-                                    font.pixelSize: Theme.small
-                                    Layout.fillWidth: true
-                                }
-                                C.Icon {
-                                    visible: modeRow.selected
-                                    name: "check"
-                                    color: Theme.accentText
+                        delegate: Theme.tui ? compactMode : rackMode
+                        readonly property Component compactMode: Component {
+                            C.ListRow {
+                                required property var modelData
+                                Layout.fillWidth: true
+                                compact: true
+                                glyph: "monitor"
+                                text: modelData.width + " × " + modelData.height
+                                subtitle: modelData.rates.map(r => root.rateText(r, modelData.rates)).join(" · ")
+                                inline: true
+                                selected: modelData.width === screen.chosenWidth && modelData.height === screen.chosenHeight
+                                Accessible.description: subtitle
+                                onClicked: screen.pickSize(modelData.width, modelData.height)
+                            }
+                        }
+                        readonly property Component rackMode: Component {
+                            C.Button {
+                                id: modeRow
+                                required property var modelData
+                                readonly property string rates: modelData.rates.map(r => root.rateText(r, modelData.rates)).join(" · ")
+                                text: modelData.width + " × " + modelData.height
+                                flat: true
+                                selected: modelData.width === screen.chosenWidth && modelData.height === screen.chosenHeight
+                                Layout.fillWidth: true
+                                Layout.leftMargin: 6
+                                Layout.rightMargin: 6
+                                implicitHeight: Math.max(38, Theme.body + 22)
+                                leftPadding: 10
+                                rightPadding: 10
+                                Accessible.description: rates
+                                onClicked: screen.pickSize(modelData.width, modelData.height)
+                                contentItem: RowLayout {
+                                    spacing: Theme.gapM
+                                    C.Label {
+                                        text: modeRow.text
+                                        color: Theme.text
+                                        font.weight: modeRow.selected ? Font.DemiBold : Font.Normal
+                                        font.features: ({"tnum": 1})
+                                        Layout.preferredWidth: Math.max(110, Theme.body * 8)
+                                    }
+                                    C.Label {
+                                        text: modeRow.rates
+                                        color: Theme.textDim
+                                        font.pixelSize: Theme.small
+                                        Layout.fillWidth: true
+                                    }
+                                    C.Icon {
+                                        visible: modeRow.selected
+                                        name: "check"
+                                        color: Theme.accentText
+                                    }
                                 }
                             }
                         }

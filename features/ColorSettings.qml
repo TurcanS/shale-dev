@@ -141,11 +141,16 @@ ColumnLayout {
                         Ring {
                             anchors.fill: parent
                             anchors.margins: -4
-                            visible: swatch.selected || swatch.hovered
+                            visible: !Theme.tui && (swatch.selected || swatch.hovered)
                             tint: swatch.selected ? swatch.modelData.color : Theme.edge
                         }
                     }
-                    contentItem: Item {}
+                    contentItem: C.Icon {
+                        visible: Theme.tui && swatch.selected
+                        name: "check"
+                        color: Theme.accentInk
+                        size: Theme.icon
+                    }
                 }
             }
         }

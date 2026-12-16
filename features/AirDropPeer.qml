@@ -180,7 +180,7 @@ AbstractButton {
                 width: 58
                 height: 58
                 radius: Theme.tui ? Theme.radiusModule : 29
-                color: Theme.tui ? Theme.raised : root.phase === "done" ? Theme.raised : Theme.module
+                color: Theme.tui || root.phase === "done" ? Theme.raised : Theme.module
                 border.width: Theme.tui ? 0 : 1
                 border.color: root.phase === "done" ? "transparent" : Theme.edge
                 Behavior on color {
@@ -194,7 +194,7 @@ AbstractButton {
                 C.Icon {
                     anchors.centerIn: parent
                     name: root.moving && root.hovered ? "close" : root.glyph
-                    size: 26
+                    size: Theme.tui ? Theme.headline : 26
                     color: root.phase === "done" ? Theme.accentText : !root.available || root.lost ? Theme.textFaint : Theme.text
                 }
             }
@@ -230,7 +230,7 @@ AbstractButton {
                 C.Icon {
                     anchors.centerIn: parent
                     name: root.phase === "done" ? "check" : "close"
-                    size: 12
+                    size: Theme.tui ? Theme.small : 12
                     color: root.phase === "done" ? Theme.accentInk : Theme.caseColor
                 }
             }
@@ -239,7 +239,7 @@ AbstractButton {
             text: root.name
             font.pixelSize: Theme.label
             font.weight: Font.DemiBold
-            color: !root.available || root.lost ? Theme.textDim : Theme.text
+            color: !root.available || root.lost ? Theme.textDim : Theme.tui && (root.visualFocus || root.moving) ? Theme.accentText : Theme.text
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
         }

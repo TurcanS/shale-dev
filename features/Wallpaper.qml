@@ -358,7 +358,7 @@ FocusScope {
                     x: 10
                     anchors.verticalCenter: parent.verticalCenter
                     name: "search"
-                    size: 14
+                    size: Theme.tui ? Theme.icon : 14
                     color: Theme.textDim
                 }
                 onTextChanged: {
@@ -613,7 +613,8 @@ FocusScope {
     Rectangle {
         id: transport
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
+        anchors.bottom: footer.top
+        anchors.bottomMargin: Theme.tui ? Theme.lines(0.6) : 0
         width: Theme.tui ? parent.width : Math.min(parent.width, 820)
         C.Block { anchors.fill: parent }
         height: 64
@@ -734,7 +735,7 @@ FocusScope {
                     spacing: 6
                     C.Icon {
                         name: "check"
-                        size: 14
+                        size: Theme.tui ? Theme.icon : 14
                         color: Theme.tui ? Theme.accent : root.previewAccent
                     }
                     C.Label {
@@ -781,6 +782,24 @@ FocusScope {
             color: root.previewAccent
             opacity: root.current ? 0.9 : 0
             Behavior on color { ColorAnimation { duration: Theme.fast } }
+        }
+    }
+    ColumnLayout {
+        id: footer
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        visible: Theme.tui
+        height: visible ? implicitHeight : 0
+        spacing: Theme.lines(0.4)
+        C.DashRule { Layout.fillWidth: true }
+        RowLayout {
+            spacing: Theme.cells(2)
+            C.KeyHint { text: "←→ pick" }
+            C.KeyHint { text: "↑↓ jump five" }
+            C.KeyHint { text: "Home first" }
+            C.KeyHint { text: "End last" }
+            C.KeyHint { text: search.activeFocus && root.online ? "Enter search" : "Enter apply" }
         }
     }
     Timer {

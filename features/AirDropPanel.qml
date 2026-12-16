@@ -201,7 +201,7 @@ FocusScope {
                 spacing: 12
                 C.Icon {
                     name: "alert"
-                    size: 20
+                    size: Theme.tui ? Theme.heading : 20
                     color: Theme.dangerText
                     Layout.alignment: Qt.AlignTop
                     Layout.topMargin: 1
@@ -446,7 +446,7 @@ FocusScope {
                             C.Icon {
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 name: "send"
-                                size: 26
+                                size: Theme.tui ? Theme.headline : 26
                                 color: drop.containsDrag ? Theme.accentText : Theme.textDim
                                 transform: Translate {
                                     y: drop.containsDrag && !Theme.reduced && !Theme.tui ? -4 : 0
@@ -745,7 +745,7 @@ FocusScope {
                                         anchors.centerIn: parent
                                         visible: thumb.status !== Image.Ready
                                         name: entry.modelData.url ? "link" : entry.modelData.dir === "out" ? "send" : "download"
-                                        size: 16
+                                        size: Theme.tui ? Theme.icon : 16
                                         color: entry.good ? Theme.text : Theme.dangerText
                                     }
                                     Image {

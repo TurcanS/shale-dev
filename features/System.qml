@@ -577,6 +577,7 @@ FocusScope {
         // Devices: one key each with its last minute, filling the column while they fit.
         C.Block {
             title: "devices"
+            focused: root.activeFocus && !topFrame.focused
             Layout.preferredWidth: Theme.tui ? Theme.cells(32) : 250
             Layout.fillHeight: true
             ListView {
@@ -656,6 +657,14 @@ FocusScope {
                         }
                     }
                 }
+            }
+            C.DashRule { visible: Theme.tui; Layout.fillWidth: true; Layout.topMargin: Theme.lines(0.4) }
+            RowLayout {
+                visible: Theme.tui
+                Layout.topMargin: Theme.lines(0.4)
+                spacing: Theme.cell
+                C.KeyHint { text: "↑↓ pick" }
+                C.KeyHint { text: "Ctrl+Tab processes" }
             }
         }
 
@@ -797,7 +806,7 @@ FocusScope {
                             anchors.centerIn: parent
                             width: Math.min(parent.width - 80, 360)
                             spacing: 8
-                            C.Icon { name: "moon"; size: 28; color: Theme.textMuted; Layout.alignment: Qt.AlignHCenter }
+                            C.Icon { name: "moon"; size: Theme.tui ? Theme.headline : 28; color: Theme.textMuted; Layout.alignment: Qt.AlignHCenter }
                             C.Label { text: "Asleep to save power"; font.pixelSize: Theme.lead; font.weight: Font.DemiBold; Layout.alignment: Qt.AlignHCenter }
                             C.Label {
                                 text: "Shale doesn't read a sleeping GPU, so opening this never wakes it."
@@ -879,7 +888,7 @@ FocusScope {
                                 readonly property var entry: root.stats[index] || ({})
                                 radius: Theme.radiusKey
                                 inset: 9
-                                valueSize: 16
+                                valueSize: Theme.tui ? Theme.lead : 16
                                 Layout.preferredHeight: 62
                                 opacity: modelData === "" ? 0 : 1
                                 label: modelData
@@ -1015,7 +1024,7 @@ FocusScope {
                                     Layout.preferredWidth: 20
                                     Layout.preferredHeight: 20
                                     radius: Theme.tui ? Theme.radiusKey : 6
-                                    color: Theme.key
+                                    color: Theme.tui ? Theme.raised : Theme.key
                                     C.Label {
                                         anchors.centerIn: parent
                                         text: processRow.process.name.charAt(0).toUpperCase()

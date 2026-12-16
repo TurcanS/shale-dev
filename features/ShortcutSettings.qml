@@ -180,7 +180,7 @@ ColumnLayout {
                             textSize: Theme.small
                             width: Math.max(24, implicitWidth)
                             height: 24
-                            color: shortcut.active ? Theme.raisedOnKey : Theme.key
+                            color: Theme.tui ? "transparent" : shortcut.active ? Theme.raisedOnKey : Theme.key
                             textColor: shortcut.active ? Theme.accentText : Theme.textSecondary
 
                         }
@@ -191,7 +191,7 @@ ColumnLayout {
                     text: shortcut.active ? "Press keys…" : "Change"
                     selected: shortcut.active
                     enabled: !root.busy
-                    implicitWidth: 104
+                    implicitWidth: Theme.tui ? Theme.cells(14) : 104
                     implicitHeight: 30
                     cornerRadius: Theme.tui ? Theme.radiusKey : 8
                     labelSize: Theme.small
