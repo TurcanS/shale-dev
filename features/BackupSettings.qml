@@ -6,7 +6,7 @@ import "../components" as C
 // Settings → Backup: copy your settings to a file, and bring them back here or on another computer.
 ColumnLayout {
     id: root
-    spacing: 8
+    spacing: Theme.tui ? Theme.lines(0.6) : 8
     property bool busy: false
     property string result: ""
     property bool failed: false
@@ -93,7 +93,8 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
     }
-    C.Group {
+    SettingsBlock {
+        title: "backup"
         C.SettingRow {
             label: "File"
             description: root.exported ? "Exported " + root.exported : "Where the copy is saved, and read from"
@@ -149,10 +150,12 @@ ColumnLayout {
         }
     }
     C.SectionHeader {
+        visible: !Theme.tui
         text: "Profiles"
         Layout.topMargin: Theme.gapXs
     }
-    C.Group {
+    SettingsBlock {
+        title: "profiles"
         C.SettingRow {
             label: "Save as a profile"
             description: "This setup under a name, to come back to: Work, Evening, a projector"

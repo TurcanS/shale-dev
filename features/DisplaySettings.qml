@@ -8,7 +8,7 @@ import "../components" as C
 // after a few seconds unless it is kept, so a mode the screen can't show never sticks.
 ColumnLayout {
     id: root
-    spacing: 8
+    spacing: Theme.tui ? Theme.lines(0.6) : 8
     // display.list: {displays: [{name, title, width, height, rate, scale, modes, scales, saved, pending (seconds left)}],
     // revertSeconds, startup}
     property var listing: ({displays: [], revertSeconds: 15, startup: true})
@@ -77,7 +77,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
     }
-    C.Group {
+    SettingsBlock {
         visible: root.loaded && root.listing.displays.length === 0 && root.error === ""
         C.Label {
             text: "No displays found."
@@ -145,7 +145,7 @@ ColumnLayout {
                     Layout.maximumWidth: 420
                 }
             }
-            C.Group {
+            SettingsBlock {
                 // Resolution: the chosen one, opening the full list below it.
                 C.SettingRow {
                     label: "Resolution"

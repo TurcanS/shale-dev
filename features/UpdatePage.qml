@@ -141,10 +141,11 @@ ColumnLayout {
             }
         }
         C.SectionHeader {
-            visible: Updates.commits.length > 0
+            visible: !Theme.tui && Updates.commits.length > 0
             text: "What it changes"
         }
-        C.Group {
+        SettingsBlock {
+            title: "what it changes"
             visible: Updates.commits.length > 0
             color: Theme.module
             Repeater {
@@ -190,7 +191,8 @@ ColumnLayout {
                 note: recentSection.brought.length ? Updates.changes(recentSection.brought.length) + " in this update" : "The list of changes wasn't saved before this update; GitHub has it."
             }
         }
-        C.Group {
+        SettingsBlock {
+            title: "recent changes"
             visible: recentSection.brought.length > 0
             color: Theme.module
             Repeater {

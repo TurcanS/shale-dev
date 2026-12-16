@@ -8,7 +8,7 @@ import "../components" as C
 // Power has the battery's charge and time left.
 ColumnLayout {
     id: root
-    spacing: 8
+    spacing: Theme.tui ? Theme.lines(0.6) : 8
     // The laptop battery's charge controls (battery.charge); {battery: false} on a desktop.
     property var charge: ({})
     property bool changing: false
@@ -36,7 +36,8 @@ ColumnLayout {
             }
         });
     }
-    C.Group {
+    SettingsBlock {
+        title: "power"
         C.ChoiceRow {
             readonly property var modes: PowerModes.profiles.profiles || []
             label: "Power mode"
@@ -79,10 +80,11 @@ ColumnLayout {
         }
     }
     C.SectionHeader {
-        visible: root.chargeShown
+        visible: !Theme.tui && root.chargeShown
         text: "Charging"
     }
-    C.Group {
+    SettingsBlock {
+        title: "charging"
         visible: root.chargeShown
         C.ChoiceRow {
             readonly property var modes: root.charge.modes || []

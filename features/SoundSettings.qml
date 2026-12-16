@@ -5,8 +5,9 @@ import "../components" as C
 
 // Settings → Sound: volume limits, the player's time and the equalizer.
 ColumnLayout {
-    spacing: 8
-    C.Group {
+    spacing: Theme.tui ? Theme.lines(0.6) : 8
+    SettingsBlock {
+        title: "sound"
         C.SettingToggle {
             text: "Allow volume amplification up to 150%"
             description: "Volume sliders go past 100%"

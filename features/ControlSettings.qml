@@ -8,7 +8,7 @@ import "../components" as C
 // Settings → Control: the order of its tiles and buttons, and which parts it shows.
 ColumnLayout {
     id: root
-    spacing: 8
+    spacing: Theme.tui ? Theme.lines(0.6) : 8
     readonly property var setting: ShellState.setting("controlLayout")
     readonly property var arrangement: ControlItems.layout(setting)
     function save(value) {
@@ -49,13 +49,14 @@ ColumnLayout {
         }
         onDraggingChanged: if (!entry.dragging) dropLine.row = null
     }
-    C.SectionHeader { text: "Tiles" }
+    C.SectionHeader { visible: !Theme.tui; text: "Tiles" }
     C.Caption {
         text: "Two to a row, in this order; drag a tile by its handle or move it with the arrows. Tiles for hardware this computer lacks stay out of sight."
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
     }
-    C.Group {
+    SettingsBlock {
+        title: "tiles"
         id: tilesGroup
         Repeater {
             model: root.arrangement.tiles
@@ -67,10 +68,12 @@ ColumnLayout {
         }
     }
     C.SectionHeader {
+        visible: !Theme.tui
         text: "Below the tiles"
         Layout.topMargin: 2
     }
-    C.Group {
+    SettingsBlock {
+        title: "below the tiles"
         Repeater {
             model: ControlItems.sections
             C.Toggle {
@@ -85,10 +88,12 @@ ColumnLayout {
         }
     }
     C.SectionHeader {
+        visible: !Theme.tui
         text: "Buttons"
         Layout.topMargin: 2
     }
-    C.Group {
+    SettingsBlock {
+        title: "buttons"
         id: footerGroup
         Repeater {
             model: root.arrangement.footer
@@ -99,7 +104,7 @@ ColumnLayout {
             }
         }
     }
-    C.Group {
+    SettingsBlock {
         Layout.topMargin: 4
         C.SettingRow {
             label: "Control"

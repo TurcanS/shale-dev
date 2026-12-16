@@ -15,7 +15,8 @@ FocusScope {
     readonly property int panelWidth: 1060
     readonly property int panelHeight: 680
     // The sidebar carries the title; Escape or a click outside closes.
-    readonly property bool showHeader: false
+    readonly property bool showHeader: Theme.tui
+    readonly property string headerNote: Theme.tui ? category.toLowerCase() : ""
     property string category: "Appearance"
     property string query: ""
     property real pageProgress: 1
@@ -203,18 +204,19 @@ FocusScope {
 
     RowLayout {
         anchors.fill: parent
-        spacing: Theme.casePadding
+        spacing: Theme.tui ? Theme.cells(1.2) : Theme.casePadding
 
         // Sidebar: title, Find a setting, then the sections (or what Find a setting found).
         ColumnLayout {
-            Layout.preferredWidth: root.width < 860 ? 196 : 230
+            Layout.preferredWidth: Theme.tui ? Theme.cells(26) : root.width < 860 ? 196 : 230
             Layout.fillWidth: false
             Layout.fillHeight: true
             spacing: 2
             C.Label {
+                visible: !Theme.tui
                 text: "Settings"
                 font.pixelSize: Theme.title
-                font.weight: 650
+                font.weight: Theme.titleWeight
                 elide: Text.ElideNone
                 Layout.leftMargin: 10
                 Layout.topMargin: 6
@@ -300,7 +302,7 @@ FocusScope {
                             Layout.fillWidth: true
                             // Room above for the group's name, which hangs over the key's top margin.
                             Layout.topMargin: groupStart ? groupName.implicitHeight + (index === 0 ? 4 : 14) : 0
-                            implicitHeight: Math.max(38, Theme.body + 24)
+                            implicitHeight: Theme.tui ? Math.max(24, Theme.lines(1.4)) : Math.max(38, Theme.body + 24)
                             leftPadding: 10
                             rightPadding: 10
                             cornerRadius: Theme.radiusKey
@@ -315,7 +317,7 @@ FocusScope {
                                 visible: section.groupStart
                                 x: section.leftPadding
                                 y: -implicitHeight - 4
-                                text: section.modelData.group
+                                text: Theme.tui ? section.modelData.group.toLowerCase() : section.modelData.group
                                 color: Theme.textDim
                                 font.pixelSize: Theme.caption
                                 font.weight: Font.DemiBold
@@ -349,7 +351,8 @@ FocusScope {
                             // The chosen section is a raised key with an accent icon; the others light up under the pointer.
                             background: Rectangle {
                                 radius: Theme.radiusKey
-                                color: section.selected ? Theme.raised : section.hovered || section.visualFocus || section.down ? section.wash : "transparent"
+                                C.Highlight { chosen: section.selected; hovered: section.engaged; down: section.down }
+                                color: Theme.tui ? "transparent" : section.selected ? Theme.raised : section.hovered || section.visualFocus || section.down ? section.wash : "transparent"
                                 Behavior on color { ColorAnimation { duration: Theme.fast } }
                                 C.Raise {
                                     shown: section.selected
@@ -360,11 +363,13 @@ FocusScope {
                                 C.Icon {
                                     name: section.modelData.icon
                                     size: 17
-                                    color: section.selected ? Theme.accentText : Theme.textSecondary
+                                    C.Highlight { chosen: section.selected; hovered: section.engaged; down: section.down }
+                                color: Theme.tui ? "transparent" : section.selected ? Theme.accentText : Theme.textSecondary
                                 }
                                 C.Label {
                                     text: section.text
-                                    color: section.selected ? Theme.text : Theme.textSecondary
+                                    C.Highlight { chosen: section.selected; hovered: section.engaged; down: section.down }
+                                color: Theme.tui ? "transparent" : section.selected ? (Theme.tui ? Theme.accentText : Theme.text) : Theme.textSecondary
                                     font.weight: section.selected ? Font.DemiBold : Font.Medium
                                     Layout.fillWidth: true
                                 }
@@ -456,21 +461,22 @@ FocusScope {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Theme.radiusModule
-            color: Theme.moduleAlt
+            color: Theme.tui ? "transparent" : Theme.moduleAlt
             clip: true
             ColumnLayout {
                 id: pageHeader
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.leftMargin: 24
+                anchors.leftMargin: Theme.tui ? 0 : 24
                 anchors.rightMargin: 24
-                anchors.topMargin: 22
+                anchors.topMargin: Theme.tui ? 0 : 22
                 spacing: 4
                 C.Label {
+                    visible: !Theme.tui
                     text: root.category
                     font.pixelSize: Math.max(22, Theme.body + 8)
-                    font.weight: 650
+                    font.weight: Theme.titleWeight
                     Layout.fillWidth: true
                     Accessible.role: Accessible.Heading
                 }
@@ -488,7 +494,7 @@ FocusScope {
                 anchors.right: parent.right
                 anchors.top: pageHeader.bottom
                 anchors.bottom: parent.bottom
-                anchors.leftMargin: 24
+                anchors.leftMargin: Theme.tui ? 0 : 24
                 anchors.topMargin: 12
                 contentWidth: availableWidth
                 clip: true
@@ -501,7 +507,7 @@ FocusScope {
                 }
                 Item {
                     id: scrollContent
-                    width: settingsScroll.availableWidth - 24
+                    width: settingsScroll.availableWidth - (Theme.tui ? Theme.cells(2) : 24)
                     implicitHeight: pages.implicitHeight + 22
                     transform: Translate { y: (1 - root.pageProgress) * Theme.panelRise * 0.75 }
                     C.FocusScroller {

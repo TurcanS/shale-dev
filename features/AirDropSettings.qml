@@ -9,10 +9,11 @@ import "../components" as C
 // AirDrop needs here. The name and the senders are the airdrop command's own settings, changed through it.
 ColumnLayout {
     id: root
-    spacing: 8
+    spacing: Theme.tui ? Theme.lines(0.6) : 8
     Component.onCompleted: if (AirDrop.available && !AirDrop.doctor)
         AirDrop.checkComputer()
-    C.Group {
+    SettingsBlock {
+        title: "availability"
         visible: !AirDrop.available
         C.ValueRow {
             label: "AirDrop for Linux"
@@ -21,7 +22,8 @@ ColumnLayout {
             valueColor: Theme.warning
         }
     }
-    C.Group {
+    SettingsBlock {
+        title: "receiving"
         visible: AirDrop.available
         C.ChoiceRow {
             settingKey: "airdropMode"
@@ -59,10 +61,11 @@ ColumnLayout {
         }
     }
     C.SectionHeader {
-        visible: AirDrop.available
+        visible: !Theme.tui && AirDrop.available
         text: "This computer"
     }
-    C.Group {
+    SettingsBlock {
+        title: "this computer"
         visible: AirDrop.available
         C.SettingRow {
             label: "Name"
@@ -105,10 +108,11 @@ ColumnLayout {
         }
     }
     C.SectionHeader {
-        visible: AirDrop.available
+        visible: !Theme.tui && AirDrop.available
         text: "Check this computer"
     }
-    C.Group {
+    SettingsBlock {
+        title: "check this computer"
         visible: AirDrop.available
         C.SettingRow {
             label: AirDrop.checking ? "Checking…" : !AirDrop.doctor ? "Not checked yet" : AirDrop.doctor.ok ? "Ready for AirDrop" : "Something needs fixing"
