@@ -16,8 +16,9 @@ import "../components" as C
 FocusScope {
     id: root
     readonly property string title: "Wallpapers"
-    readonly property bool showHeader: false
-    readonly property bool chromeless: true
+    readonly property bool showHeader: Theme.tui
+    readonly property string headerNote: Theme.tui && current ? (selected + 1) + " / " + filtered.length : ""
+    readonly property bool chromeless: !Theme.tui
     readonly property int panelWidth: 1440
     readonly property int panelHeight: 600
     property var entries: []
@@ -245,8 +246,8 @@ FocusScope {
             searchOnline(true);
     }
     // The crate's shape: the chosen card (16:10) and the slivers beside it, each a little narrower than the last.
-    readonly property real lean: 0.12
-    readonly property int sliceGap: 10
+    readonly property real lean: Theme.tui ? 0 : 0.12
+    readonly property int sliceGap: Theme.tui ? Theme.cells(1.2) : 10
     readonly property real cardHeight: Math.max(120, Math.min(400, gallery.height - 48))
     readonly property real cardWidth: Math.round(cardHeight * 1.6)
     function sliver(n) {
@@ -293,25 +294,28 @@ FocusScope {
             origin.y: root.width / 2
             yScale: root.height / Math.max(1, root.width)
         }
-        Shape {
+        Loader {
             anchors.fill: parent
-            preferredRendererType: Shape.CurveRenderer
-            ShapePath {
-                strokeWidth: 0
-                strokeColor: "transparent"
-                fillGradient: RadialGradient {
-                    centerX: root.width / 2
-                    centerY: root.width / 2
-                    centerRadius: root.width / 2
-                    focalX: centerX
-                    focalY: centerY
-                    GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.62) }
-                    GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.42) }
-                    GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0) }
-                }
-                PathRectangle {
-                    width: root.width
-                    height: root.width
+            active: !Theme.tui
+            sourceComponent: Shape {
+                preferredRendererType: Shape.CurveRenderer
+                ShapePath {
+                    strokeWidth: 0
+                    strokeColor: "transparent"
+                    fillGradient: RadialGradient {
+                        centerX: root.width / 2
+                        centerY: root.width / 2
+                        centerRadius: root.width / 2
+                        focalX: centerX
+                        focalY: centerY
+                        GradientStop { position: 0; color: Qt.rgba(0, 0, 0, 0.62) }
+                        GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.42) }
+                        GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0) }
+                    }
+                    PathRectangle {
+                        width: root.width
+                        height: root.width
+                    }
                 }
             }
         }
@@ -321,11 +325,12 @@ FocusScope {
         id: topBar
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        width: topRow.implicitWidth + 16
+        width: Theme.tui ? parent.width : topRow.implicitWidth + 16
+        C.Block { anchors.fill: parent; focused: search.activeFocus }
         height: 48
-        radius: 18
-        color: Theme.caseColor
-        border.width: 1
+        radius: Theme.tui ? Theme.radiusModule : 18
+        color: Theme.tui ? "transparent" : Theme.caseColor
+        border.width: Theme.tui ? 0 : 1
         border.color: Theme.hairline
         RowLayout {
             id: topRow
@@ -334,7 +339,7 @@ FocusScope {
             C.Segmented {
                 fill: false
                 segmentHeight: 32
-                trackColor: Theme.module
+                trackColor: Theme.tui ? Theme.insetColor : Theme.module
                 enabled: !root.applying
                 model: [{key: "local", text: "Local", hint: "Your wallpaper folder"}, {key: "wallhaven", text: "Wallhaven"}, {key: "wallpaperscom", text: "Wallpapers.com"}]
                 current: root.sourceMode
@@ -353,7 +358,7 @@ FocusScope {
                     x: 10
                     anchors.verticalCenter: parent.verticalCenter
                     name: "search"
-                    size: 14
+                    size: Theme.tui ? Theme.icon : 14
                     color: Theme.textDim
                 }
                 onTextChanged: {
@@ -382,6 +387,7 @@ FocusScope {
                 onClicked: root.online ? root.searchOnline(false) : root.refresh()
             }
             C.Button {
+                visible: !Theme.tui
                 glyph: "close"
                 flat: true
                 implicitWidth: 32
@@ -394,6 +400,7 @@ FocusScope {
     // The crate: one slice per wallpaper, leaning like records in a box. Only the nearest few are drawn.
     Item {
         id: gallery
+        clip: Theme.tui
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: topBar.bottom
@@ -453,7 +460,7 @@ FocusScope {
                     interval: tile.reach * (Theme.lowPower ? 6 : 12)
                     onTriggered: deal.start()
                 }
-                Component.onCompleted: if (root.dealing && tile.near && !Theme.reduced) {
+                Component.onCompleted: if (root.dealing && tile.near && !Theme.reduced && !Theme.tui) {
                     tile.dealt = 0.88;
                     dealDelay.start();
                 }
@@ -462,22 +469,30 @@ FocusScope {
                     matrix: Qt.matrix4x4(1, -root.lean, 0, tile.height * root.lean / 2, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
                 }
                 // The chosen card glows in the accent this wallpaper would give the shell.
-                RectangularShadow {
+                Loader {
                     anchors.fill: face
-                    visible: tile.lead > 0 && !Theme.lowPower
+                    active: !Theme.tui && tile.lead > 0 && !Theme.lowPower
                     opacity: tile.lead
-                    radius: face.radius
-                    blur: 56
-                    offset.y: 16
-                    color: Theme.tint(root.previewAccent, 0.4)
-                    Behavior on color { ColorAnimation { duration: Theme.fast } }
+                    sourceComponent: RectangularShadow {
+                        radius: face.radius
+                        blur: 56
+                        offset.y: 16
+                        color: Theme.tint(root.previewAccent, 0.4)
+                        Behavior on color { ColorAnimation { duration: Theme.fast } }
+                    }
+                }
+                C.Block {
+                    anchors.fill: face
+                    anchors.margins: -Theme.cell / 2
+                    visible: Theme.tui && tile.chosen
+                    focused: true
                 }
                 Rectangle {
                     anchors.fill: face
                     anchors.margins: -4
-                    visible: tile.lead > 0
+                    visible: !Theme.tui && tile.lead > 0
                     opacity: tile.lead
-                    radius: face.radius + 4
+                    radius: Theme.tui ? Theme.radiusModule : face.radius + 4
                     color: "transparent"
                     border.width: 2
                     border.color: root.previewAccent
@@ -486,7 +501,7 @@ FocusScope {
                 ClippingRectangle {
                     id: face
                     anchors.fill: parent
-                    radius: 10 + 6 * tile.lead
+                    radius: Theme.tui ? Theme.radiusCard : 10 + 6 * tile.lead
                     color: Theme.module
                     Image {
                         id: thumbnail
@@ -530,14 +545,14 @@ FocusScope {
                     // Slivers sink back the further they are from the chosen card.
                     Rectangle {
                         anchors.fill: parent
-                        color: "black"
+                        color: Theme.tui ? Theme.backdrop : "black"
                         opacity: tile.reach < 1 ? 0.24 * tile.reach : Math.min(0.6, 0.18 + 0.06 * tile.reach)
                     }
                     // Applying: the card dims under a note until the new wallpaper is up.
                     Rectangle {
                         anchors.fill: parent
                         visible: tile.chosen && root.applying
-                        color: Qt.rgba(0, 0, 0, 0.45)
+                        color: Theme.tui ? Theme.shade(0.45) : Qt.rgba(0, 0, 0, 0.45)
                         C.Label {
                             anchors.centerIn: parent
                             text: Wallpapers.downloading ? "Saving…" : "Applying…"
@@ -551,7 +566,7 @@ FocusScope {
                         y: 14
                         implicitWidth: inUseLabel.implicitWidth + 16
                         implicitHeight: 22
-                        radius: 11
+                        radius: Theme.tui ? Theme.radiusKey : 11
                         color: Theme.tint(Theme.caseColor, 0.85)
                         C.Label {
                             id: inUseLabel
@@ -570,7 +585,7 @@ FocusScope {
                     anchors.bottomMargin: 10
                     width: 8
                     height: 8
-                    radius: 4
+                    radius: Theme.round(height)
                     color: Theme.accent
                 }
                 MouseArea {
@@ -598,12 +613,14 @@ FocusScope {
     Rectangle {
         id: transport
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        width: Math.min(parent.width, 820)
+        anchors.bottom: footer.top
+        anchors.bottomMargin: Theme.tui ? Theme.lines(0.6) : 0
+        width: Theme.tui ? parent.width : Math.min(parent.width, 820)
+        C.Block { anchors.fill: parent }
         height: 64
-        radius: 22
-        color: Theme.caseColor
-        border.width: 1
+        radius: Theme.tui ? Theme.radiusModule : 22
+        color: Theme.tui ? "transparent" : Theme.caseColor
+        border.width: Theme.tui ? 0 : 1
         border.color: Theme.hairline
         clip: true
         RowLayout {
@@ -626,7 +643,7 @@ FocusScope {
                 C.Label {
                     text: root.current ? root.current.name : root.online ? root.sourceName : "Wallpapers"
                     font.pixelSize: Theme.lead
-                    font.weight: 650
+                    font.weight: Theme.titleWeight
                     Layout.fillWidth: true
                 }
                 C.Label {
@@ -658,10 +675,10 @@ FocusScope {
                     readonly property string note: modelData.role + " · " + Palette.hex(modelData.color)
                     implicitWidth: 14
                     implicitHeight: 14
-                    radius: 7
+                    radius: Theme.tui ? Theme.radiusKey : 7
                     color: modelData.color
                     border.width: 1
-                    border.color: swatchHover.hovered ? Theme.textSecondary : Qt.rgba(1, 1, 1, 0.12)
+                    border.color: swatchHover.hovered ? Theme.textSecondary : Theme.tui ? Theme.frameColor : Qt.rgba(1, 1, 1, 0.12)
                     Accessible.role: Accessible.StaticText
                     Accessible.name: modelData.role + " " + Palette.hex(modelData.color)
                     HoverHandler {
@@ -707,8 +724,8 @@ FocusScope {
                 visible: root.isCurrent && !root.applying
                 implicitWidth: inUseRow.implicitWidth + 24
                 implicitHeight: 32
-                radius: height / 2
-                color: Theme.raised
+                radius: Theme.tui ? Theme.radiusKey : Theme.round(height)
+                color: Theme.tui ? Theme.accentSoft : Theme.raised
                 Accessible.role: Accessible.StaticText
                 Accessible.name: "In use"
                 C.Raise {}
@@ -718,8 +735,8 @@ FocusScope {
                     spacing: 6
                     C.Icon {
                         name: "check"
-                        size: 14
-                        color: root.previewAccent
+                        size: Theme.tui ? Theme.icon : 14
+                        color: Theme.tui ? Theme.accent : root.previewAccent
                     }
                     C.Label {
                         text: "In use"
@@ -748,7 +765,16 @@ FocusScope {
                 onClicked: root.move(1)
             }
         }
+        C.CellBar {
+            visible: Theme.tui && !!root.current
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            width: parent.width - Theme.cells(3)
+            height: thickness
+            value: root.filtered.length > 1 ? root.position / (root.filtered.length - 1) : 1
+        }
         Rectangle {
+            visible: !Theme.tui
             anchors.left: parent.left
             anchors.bottom: parent.bottom
             height: 2
@@ -756,6 +782,24 @@ FocusScope {
             color: root.previewAccent
             opacity: root.current ? 0.9 : 0
             Behavior on color { ColorAnimation { duration: Theme.fast } }
+        }
+    }
+    ColumnLayout {
+        id: footer
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        visible: Theme.tui
+        height: visible ? implicitHeight : 0
+        spacing: Theme.lines(0.4)
+        C.DashRule { Layout.fillWidth: true }
+        RowLayout {
+            spacing: Theme.cells(2)
+            C.KeyHint { text: "←→ pick" }
+            C.KeyHint { text: "↑↓ jump five" }
+            C.KeyHint { text: "Home first" }
+            C.KeyHint { text: "End last" }
+            C.KeyHint { text: search.activeFocus && root.online ? "Enter search" : "Enter apply" }
         }
     }
     Timer {

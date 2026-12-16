@@ -15,7 +15,8 @@ FocusScope {
     readonly property int panelWidth: 1060
     readonly property int panelHeight: 680
     // The sidebar carries the title; Escape or a click outside closes.
-    readonly property bool showHeader: false
+    readonly property bool showHeader: Theme.tui
+    readonly property string headerNote: Theme.tui ? category.toLowerCase() : ""
     property string category: "Appearance"
     property string query: ""
     property real pageProgress: 1
@@ -203,246 +204,257 @@ FocusScope {
 
     RowLayout {
         anchors.fill: parent
-        spacing: Theme.casePadding
+        spacing: Theme.tui ? Theme.cells(1.2) : Theme.casePadding
 
         // Sidebar: title, Find a setting, then the sections (or what Find a setting found).
-        ColumnLayout {
-            Layout.preferredWidth: root.width < 860 ? 196 : 230
+        C.Block {
+            title: root.query.trim() === "" ? "sections" : "results"
+            Layout.preferredWidth: Theme.tui ? Theme.cells(26) : root.width < 860 ? 196 : 230
             Layout.fillWidth: false
             Layout.fillHeight: true
-            spacing: 2
-            C.Label {
-                text: "Settings"
-                font.pixelSize: Theme.title
-                font.weight: 650
-                elide: Text.ElideNone
-                Layout.leftMargin: 10
-                Layout.topMargin: 6
-                Layout.bottomMargin: 10
-                Accessible.role: Accessible.Heading
-            }
-            C.Field {
-                id: searchField
-                focus: true
-                Layout.fillWidth: true
-                Layout.bottomMargin: 8
-                implicitHeight: 34
-                leftPadding: 32
-                rightPadding: clearSearch.visible ? 34 : 10
-                font.pixelSize: Theme.label
-                placeholderText: "Find a setting"
-                Accessible.name: "Find a setting"
-                text: root.query
-                onTextEdited: root.query = text
-                onAccepted: root.openResult(root.results[0])
-                Keys.onEscapePressed: event => {
-                    if (text !== "") {
-                        root.query = "";
-                        event.accepted = true;
-                    } else {
-                        event.accepted = false;
-                    }
-                }
-                Keys.onDownPressed: {
-                    const first = root.query.trim() !== "" ? resultItems.itemAt(0) : navigationItems.itemAt(Math.max(0, root.categories.indexOf(root.currentCategory)));
-                    if (first)
-                        first.forceActiveFocus(Qt.TabFocusReason);
-                }
-                C.Icon {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 11
-                    anchors.verticalCenter: parent.verticalCenter
-                    name: "search"
-                    size: 14
-                    color: Theme.textDim
-                }
-                C.Button {
-                    id: clearSearch
-                    visible: searchField.text !== ""
-                    anchors.right: parent.right
-                    anchors.rightMargin: 4
-                    anchors.verticalCenter: parent.verticalCenter
-                    glyph: "close"
-                    flat: true
-                    hint: "Clear"
-                    focusPolicy: Qt.NoFocus
-                    implicitWidth: 26
-                    implicitHeight: 26
-                    onClicked: {
-                        root.query = "";
-                        searchField.forceActiveFocus();
-                    }
-                }
-            }
-            Flickable {
-                id: navigation
+            ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                contentHeight: root.query.trim() === "" ? sections.implicitHeight : resultList.implicitHeight
-                boundsBehavior: Flickable.StopAtBounds
-                clip: true
-                ScrollBar.vertical: C.ScrollBar {}
-                ColumnLayout {
-                    id: sections
-                    visible: root.query.trim() === ""
-                    width: navigation.width
-                    spacing: 2
-                    Repeater {
-                        id: navigationItems
-                        model: root.categories
-                        C.Button {
-                            id: section
-                            required property var modelData
-                            required property int index
-                            readonly property bool groupStart: index === 0 || modelData.group !== root.categories[index - 1].group
-                            text: modelData.name
-                            selected: root.category === modelData.name
-                            Layout.fillWidth: true
-                            // Room above for the group's name, which hangs over the key's top margin.
-                            Layout.topMargin: groupStart ? groupName.implicitHeight + (index === 0 ? 4 : 14) : 0
-                            implicitHeight: Math.max(38, Theme.body + 24)
-                            leftPadding: 10
-                            rightPadding: 10
-                            cornerRadius: Theme.radiusKey
-                            Accessible.role: Accessible.PageTab
-                            Accessible.selected: selected
-                            // One Tab stop for the list: Tab goes from the chosen page's name into the page, and the
-                            // arrows, Home and End move between pages.
-                            activeFocusOnTab: selected
-                            onClicked: root.category = modelData.name
-                            C.Label {
-                                id: groupName
-                                visible: section.groupStart
-                                x: section.leftPadding
-                                y: -implicitHeight - 4
-                                text: section.modelData.group
-                                color: Theme.textDim
-                                font.pixelSize: Theme.caption
-                                font.weight: Font.DemiBold
-                                Accessible.ignored: true
-                            }
-                            Keys.onRightPressed: root.enterPage()
-                            Keys.onReturnPressed: root.enterPage()
-                            Keys.onEnterPressed: root.enterPage()
-                            Keys.onPressed: event => {
-                                if (event.key !== Qt.Key_Home && event.key !== Qt.Key_End)
-                                    return;
-                                const target = navigationItems.itemAt(event.key === Qt.Key_Home ? 0 : root.categories.length - 1);
-                                target.forceActiveFocus(Qt.TabFocusReason);
-                                root.category = target.modelData.name;
-                                event.accepted = true;
-                            }
-                            Keys.onDownPressed: {
-                                const next = navigationItems.itemAt(Math.min(index + 1, root.categories.length - 1));
-                                next.forceActiveFocus(Qt.TabFocusReason);
-                                root.category = next.modelData.name;
-                            }
-                            Keys.onUpPressed: {
-                                if (index === 0) {
-                                    searchField.forceActiveFocus();
-                                    return;
-                                }
-                                const previous = navigationItems.itemAt(index - 1);
-                                previous.forceActiveFocus(Qt.TabFocusReason);
-                                root.category = previous.modelData.name;
-                            }
-                            // The chosen section is a raised key with an accent icon; the others light up under the pointer.
-                            background: Rectangle {
-                                radius: Theme.radiusKey
-                                color: section.selected ? Theme.raised : section.hovered || section.visualFocus || section.down ? section.wash : "transparent"
-                                Behavior on color { ColorAnimation { duration: Theme.fast } }
-                                C.Raise {
-                                    shown: section.selected
-                                }
-                            }
-                            contentItem: RowLayout {
-                                spacing: 10
-                                C.Icon {
-                                    name: section.modelData.icon
-                                    size: 17
-                                    color: section.selected ? Theme.accentText : Theme.textSecondary
-                                }
+                spacing: 2
+                C.Label {
+                    visible: !Theme.tui
+                    text: "Settings"
+                    font.pixelSize: Theme.title
+                    font.weight: Theme.titleWeight
+                    elide: Text.ElideNone
+                    Layout.leftMargin: 10
+                    Layout.topMargin: 6
+                    Layout.bottomMargin: 10
+                    Accessible.role: Accessible.Heading
+                }
+                C.Field {
+                    id: searchField
+                    focus: true
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: 8
+                    implicitHeight: 34
+                    glyph: Theme.tui ? "search" : ""
+                    leftPadding: Theme.tui ? Theme.cells(2) + Theme.icon : 32
+                    rightPadding: clearSearch.visible ? 34 : 10
+                    font.pixelSize: Theme.label
+                    placeholderText: "Find a setting"
+                    Accessible.name: "Find a setting"
+                    text: root.query
+                    onTextEdited: root.query = text
+                    onAccepted: root.openResult(root.results[0])
+                    Keys.onEscapePressed: event => {
+                        if (text !== "") {
+                            root.query = "";
+                            event.accepted = true;
+                        } else {
+                            event.accepted = false;
+                        }
+                    }
+                    Keys.onDownPressed: {
+                        const first = root.query.trim() !== "" ? resultItems.itemAt(0) : navigationItems.itemAt(Math.max(0, root.categories.indexOf(root.currentCategory)));
+                        if (first)
+                            first.forceActiveFocus(Qt.TabFocusReason);
+                    }
+                    C.Icon {
+                        anchors.left: parent.left
+                        anchors.leftMargin: 11
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: !Theme.tui
+                        name: "search"
+                        size: 14
+                        color: Theme.textDim
+                    }
+                    C.Button {
+                        id: clearSearch
+                        visible: searchField.text !== ""
+                        anchors.right: parent.right
+                        anchors.rightMargin: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        glyph: "close"
+                        flat: true
+                        hint: "Clear"
+                        focusPolicy: Qt.NoFocus
+                        implicitWidth: 26
+                        implicitHeight: 26
+                        onClicked: {
+                            root.query = "";
+                            searchField.forceActiveFocus();
+                        }
+                    }
+                }
+                Flickable {
+                    id: navigation
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentHeight: root.query.trim() === "" ? sections.implicitHeight : resultList.implicitHeight
+                    boundsBehavior: Flickable.StopAtBounds
+                    clip: true
+                    ScrollBar.vertical: C.ScrollBar {}
+                    ColumnLayout {
+                        id: sections
+                        visible: root.query.trim() === ""
+                        width: navigation.width
+                        spacing: 2
+                        Repeater {
+                            id: navigationItems
+                            model: root.categories
+                            C.Button {
+                                id: section
+                                required property var modelData
+                                required property int index
+                                readonly property bool groupStart: index === 0 || modelData.group !== root.categories[index - 1].group
+                                text: modelData.name
+                                selected: root.category === modelData.name
+                                Layout.fillWidth: true
+                                // Room above for the group's name, which hangs over the key's top margin.
+                                Layout.topMargin: groupStart ? groupName.implicitHeight + (index === 0 ? 4 : 14) : 0
+                                implicitHeight: Theme.tui ? Math.max(24, Theme.lines(1.4)) : Math.max(38, Theme.body + 24)
+                                leftPadding: 10
+                                rightPadding: 10
+                                cornerRadius: Theme.radiusKey
+                                Accessible.role: Accessible.PageTab
+                                Accessible.selected: selected
+                                // One Tab stop for the list: Tab goes from the chosen page's name into the page, and the
+                                // arrows, Home and End move between pages.
+                                activeFocusOnTab: selected
+                                onClicked: root.category = modelData.name
                                 C.Label {
-                                    text: section.text
-                                    color: section.selected ? Theme.text : Theme.textSecondary
-                                    font.weight: section.selected ? Font.DemiBold : Font.Medium
-                                    Layout.fillWidth: true
+                                    id: groupName
+                                    visible: section.groupStart
+                                    x: section.leftPadding
+                                    y: -implicitHeight - 4
+                                    text: Theme.tui ? section.modelData.group.toLowerCase() : section.modelData.group
+                                    color: Theme.textDim
+                                    font.pixelSize: Theme.caption
+                                    font.weight: Font.DemiBold
+                                    Accessible.ignored: true
+                                }
+                                Keys.onRightPressed: root.enterPage()
+                                Keys.onReturnPressed: root.enterPage()
+                                Keys.onEnterPressed: root.enterPage()
+                                Keys.onPressed: event => {
+                                    if (event.key !== Qt.Key_Home && event.key !== Qt.Key_End)
+                                        return;
+                                    const target = navigationItems.itemAt(event.key === Qt.Key_Home ? 0 : root.categories.length - 1);
+                                    target.forceActiveFocus(Qt.TabFocusReason);
+                                    root.category = target.modelData.name;
+                                    event.accepted = true;
+                                }
+                                Keys.onDownPressed: {
+                                    const next = navigationItems.itemAt(Math.min(index + 1, root.categories.length - 1));
+                                    next.forceActiveFocus(Qt.TabFocusReason);
+                                    root.category = next.modelData.name;
+                                }
+                                Keys.onUpPressed: {
+                                    if (index === 0) {
+                                        searchField.forceActiveFocus();
+                                        return;
+                                    }
+                                    const previous = navigationItems.itemAt(index - 1);
+                                    previous.forceActiveFocus(Qt.TabFocusReason);
+                                    root.category = previous.modelData.name;
+                                }
+                                // The chosen section is a raised key with an accent icon; the others light up under the pointer.
+                                background: Rectangle {
+                                    radius: Theme.radiusKey
+                                    C.Highlight { chosen: section.selected; hovered: section.engaged; down: section.down }
+                                    color: Theme.tui ? "transparent" : section.selected ? Theme.raised : section.hovered || section.visualFocus || section.down ? section.wash : "transparent"
+                                    Behavior on color { ColorAnimation { duration: Theme.fast } }
+                                    C.Raise {
+                                        shown: section.selected
+                                    }
+                                }
+                                contentItem: RowLayout {
+                                    spacing: 10
+                                    C.Icon {
+                                        name: section.modelData.icon
+                                        size: Theme.tui ? Theme.icon : 17
+                                        color: section.selected ? Theme.accentText : Theme.textSecondary
+                                    }
+                                    C.Label {
+                                        text: section.text
+                                        color: section.selected ? (Theme.tui ? Theme.accentText : Theme.text) : Theme.textSecondary
+                                        font.weight: section.selected ? Font.DemiBold : Font.Medium
+                                        Layout.fillWidth: true
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                ColumnLayout {
-                    id: resultList
-                    visible: root.query.trim() !== ""
-                    width: navigation.width
-                    spacing: 2
-                    C.Label {
-                        visible: root.results.length === 0
-                        text: "No setting matches “" + root.query.trim() + "”"
-                        color: Theme.textDim
-                        font.pixelSize: Theme.label
-                        wrapMode: Text.WordWrap
-                        Layout.fillWidth: true
-                        Layout.leftMargin: 10
-                        Layout.rightMargin: 10
-                        Layout.topMargin: 6
-                    }
-                    Repeater {
-                        id: resultItems
-                        model: root.results
-                        C.Button {
-                            id: result
-                            required property var modelData
-                            required property int index
-                            readonly property string where: modelData.label === modelData.page ? modelData.description : modelData.page
-                            text: modelData.label
+                    ColumnLayout {
+                        id: resultList
+                        visible: root.query.trim() !== ""
+                        width: navigation.width
+                        spacing: 2
+                        C.Label {
+                            visible: root.results.length === 0
+                            text: "No setting matches “" + root.query.trim() + "”"
+                            color: Theme.textDim
+                            font.pixelSize: Theme.label
+                            wrapMode: Text.WordWrap
                             Layout.fillWidth: true
-                            implicitHeight: resultText.implicitHeight + 16
-                            leftPadding: 10
-                            rightPadding: 10
-                            cornerRadius: Theme.radiusKey
-                            Accessible.description: where
-                            onClicked: root.openResult(modelData)
-                            Keys.onReturnPressed: root.openResult(modelData)
-                            Keys.onEnterPressed: root.openResult(modelData)
-                            Keys.onDownPressed: {
-                                const next = resultItems.itemAt(index + 1);
-                                if (next)
-                                    next.forceActiveFocus(Qt.TabFocusReason);
-                            }
-                            Keys.onUpPressed: {
-                                const previous = resultItems.itemAt(index - 1);
-                                if (previous)
-                                    previous.forceActiveFocus(Qt.TabFocusReason);
-                                else
-                                    searchField.forceActiveFocus();
-                            }
-                            onActiveFocusChanged: if (activeFocus) {
-                                if (y < navigation.contentY)
-                                    navigation.contentY = y;
-                                else if (y + height > navigation.contentY + navigation.height)
-                                    navigation.contentY = y + height - navigation.height;
-                            }
-                            background: Rectangle {
-                                radius: Theme.radiusKey
-                                color: result.hovered || result.visualFocus || result.down ? result.wash : "transparent"
-                                Behavior on color { ColorAnimation { duration: Theme.fast } }
-                            }
-                            contentItem: ColumnLayout {
-                                id: resultText
-                                spacing: 1
-                                C.Label {
-                                    text: result.text
-                                    font.weight: Font.Medium
-                                    Layout.fillWidth: true
+                            Layout.leftMargin: 10
+                            Layout.rightMargin: 10
+                            Layout.topMargin: 6
+                        }
+                        Repeater {
+                            id: resultItems
+                            model: root.results
+                            C.Button {
+                                id: result
+                                required property var modelData
+                                required property int index
+                                readonly property string where: modelData.label === modelData.page ? modelData.description : modelData.page
+                                text: modelData.label
+                                Layout.fillWidth: true
+                                implicitHeight: resultText.implicitHeight + 16
+                                leftPadding: 10
+                                rightPadding: 10
+                                cornerRadius: Theme.radiusKey
+                                Accessible.description: where
+                                onClicked: root.openResult(modelData)
+                                Keys.onReturnPressed: root.openResult(modelData)
+                                Keys.onEnterPressed: root.openResult(modelData)
+                                Keys.onDownPressed: {
+                                    const next = resultItems.itemAt(index + 1);
+                                    if (next)
+                                        next.forceActiveFocus(Qt.TabFocusReason);
                                 }
-                                C.Label {
-                                    visible: text !== ""
-                                    text: result.where
-                                    color: Theme.textDim
-                                    font.pixelSize: Theme.small
-                                    Layout.fillWidth: true
+                                Keys.onUpPressed: {
+                                    const previous = resultItems.itemAt(index - 1);
+                                    if (previous)
+                                        previous.forceActiveFocus(Qt.TabFocusReason);
+                                    else
+                                        searchField.forceActiveFocus();
+                                }
+                                onActiveFocusChanged: if (activeFocus) {
+                                    if (y < navigation.contentY)
+                                        navigation.contentY = y;
+                                    else if (y + height > navigation.contentY + navigation.height)
+                                        navigation.contentY = y + height - navigation.height;
+                                }
+                                background: Rectangle {
+                                    radius: Theme.radiusKey
+                                    C.Highlight { chosen: result.visualFocus; hovered: result.engaged; down: result.down }
+                                    color: Theme.tui ? "transparent" : result.hovered || result.visualFocus || result.down ? result.wash : "transparent"
+                                    Behavior on color { ColorAnimation { duration: Theme.fast } }
+                                }
+                                contentItem: ColumnLayout {
+                                    id: resultText
+                                    spacing: 1
+                                    C.Label {
+                                        text: result.text
+                                        color: Theme.tui && result.visualFocus ? Theme.accentText : Theme.text
+                                        font.weight: Font.Medium
+                                        Layout.fillWidth: true
+                                    }
+                                    C.Label {
+                                        visible: text !== ""
+                                        text: result.where
+                                        color: Theme.textDim
+                                        font.pixelSize: Theme.small
+                                        Layout.fillWidth: true
+                                    }
                                 }
                             }
                         }
@@ -456,21 +468,22 @@ FocusScope {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Theme.radiusModule
-            color: Theme.moduleAlt
+            color: Theme.tui ? "transparent" : Theme.moduleAlt
             clip: true
             ColumnLayout {
                 id: pageHeader
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.leftMargin: 24
+                anchors.leftMargin: Theme.tui ? 0 : 24
                 anchors.rightMargin: 24
-                anchors.topMargin: 22
+                anchors.topMargin: Theme.tui ? 0 : 22
                 spacing: 4
                 C.Label {
+                    visible: !Theme.tui
                     text: root.category
                     font.pixelSize: Math.max(22, Theme.body + 8)
-                    font.weight: 650
+                    font.weight: Theme.titleWeight
                     Layout.fillWidth: true
                     Accessible.role: Accessible.Heading
                 }
@@ -488,7 +501,7 @@ FocusScope {
                 anchors.right: parent.right
                 anchors.top: pageHeader.bottom
                 anchors.bottom: parent.bottom
-                anchors.leftMargin: 24
+                anchors.leftMargin: Theme.tui ? 0 : 24
                 anchors.topMargin: 12
                 contentWidth: availableWidth
                 clip: true
@@ -501,7 +514,7 @@ FocusScope {
                 }
                 Item {
                     id: scrollContent
-                    width: settingsScroll.availableWidth - 24
+                    width: settingsScroll.availableWidth - (Theme.tui ? Theme.cells(2) : 24)
                     implicitHeight: pages.implicitHeight + 22
                     transform: Translate { y: (1 - root.pageProgress) * Theme.panelRise * 0.75 }
                     C.FocusScroller {
@@ -638,7 +651,7 @@ FocusScope {
                             id: flashAnimation
                             NumberAnimation { target: flash; property: "opacity"; to: 1; duration: Theme.fast }
                             PauseAnimation { duration: 900 }
-                            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: Theme.reduced ? 0 : Theme.lowPower ? 200 : 500 }
+                            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: Theme.tui ? Theme.leave : Theme.reduced ? 0 : Theme.lowPower ? 200 : 500 }
                         }
                     }
                 }

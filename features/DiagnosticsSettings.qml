@@ -8,8 +8,9 @@ ColumnLayout {
     id: page
     // Shale's version, which Settings reads once.
     property string version: ""
-    spacing: 8
-    C.Group {
+    spacing: Theme.tui ? Theme.lines(0.6) : 8
+    SettingsBlock {
+        title: "services"
         C.SettingRow {
             label: "Desktop helper"
             description: Backend.ready ? "Desktop services are available" : "Desktop controls may be unavailable"
@@ -17,7 +18,7 @@ ColumnLayout {
             Rectangle {
                 implicitWidth: statusRow.implicitWidth + 20
                 implicitHeight: 28
-                radius: 14
+                radius: Theme.tui ? Theme.radiusKey : 14
                 color: Backend.ready ? "transparent" : Theme.dangerWash
                 border.width: 1
                 border.color: Backend.ready ? Theme.edge : Theme.dangerLine
@@ -28,8 +29,8 @@ ColumnLayout {
                     Rectangle {
                         implicitWidth: 7
                         implicitHeight: 7
-                        radius: 3.5
-                        color: Backend.ready ? Theme.success : Theme.danger
+                        radius: Theme.tui ? Theme.radiusSegment : 3.5
+                        color: Backend.ready ? (Theme.tui ? Theme.accent : Theme.success) : Theme.danger
                     }
                     C.Label {
                         text: Backend.ready ? "Connected" : "Helper offline"
@@ -61,8 +62,9 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
     }
-    C.SectionHeader { text: "Commands" }
-    C.Group {
+    C.SectionHeader { visible: !Theme.tui; text: "Commands" }
+    SettingsBlock {
+        title: "commands"
         Repeater {
             model: Object.keys(Backend.capabilities.commands || {})
             RowLayout {
@@ -89,8 +91,9 @@ ColumnLayout {
             }
         }
     }
-    C.SectionHeader { text: "System monitor" }
-    C.Group {
+    C.SectionHeader { visible: !Theme.tui; text: "System monitor" }
+    SettingsBlock {
+        title: "system monitor"
         C.ChoiceRow {
             settingKey: "systemWindow"
             label: "System monitor graphs"

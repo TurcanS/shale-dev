@@ -9,7 +9,7 @@ import "../components" as C
 // Settings → Shortcuts: each Shale shortcut, recorded by pressing the new keys.
 ColumnLayout {
     id: root
-    spacing: 8
+    spacing: Theme.tui ? Theme.lines(0.6) : 8
     // shortcuts.list: {ready, shortcuts: [{action, title, default, keys, changed}]}
     property var listing: ({ready: false, shortcuts: []})
     property bool loaded: false
@@ -149,7 +149,8 @@ ColumnLayout {
         Layout.fillWidth: true
     }
     // Each shortcut: its name (and what's happening to it) beside its key caps, Change, then reset and copy.
-    C.Group {
+    SettingsBlock {
+        title: "shortcuts"
         Repeater {
             model: root.listing.shortcuts
             C.SettingRow {
@@ -179,7 +180,7 @@ ColumnLayout {
                             textSize: Theme.small
                             width: Math.max(24, implicitWidth)
                             height: 24
-                            color: shortcut.active ? Theme.raisedOnKey : Theme.key
+                            color: Theme.tui ? "transparent" : shortcut.active ? Theme.raisedOnKey : Theme.key
                             textColor: shortcut.active ? Theme.accentText : Theme.textSecondary
 
                         }
@@ -190,9 +191,9 @@ ColumnLayout {
                     text: shortcut.active ? "Press keys…" : "Change"
                     selected: shortcut.active
                     enabled: !root.busy
-                    implicitWidth: 104
+                    implicitWidth: Theme.tui ? Theme.cells(14) : 104
                     implicitHeight: 30
-                    cornerRadius: 8
+                    cornerRadius: Theme.tui ? Theme.radiusKey : 8
                     labelSize: Theme.small
                     hint: (shortcut.active ? "Stop recording " : "Change the ") + shortcut.modelData.title + " shortcut"
                     onClicked: shortcut.active ? root.stop() : root.start(shortcut.modelData.action)
@@ -205,7 +206,7 @@ ColumnLayout {
                     enabled: !root.busy
                     implicitWidth: 30
                     implicitHeight: 30
-                    cornerRadius: 8
+                    cornerRadius: Theme.tui ? Theme.radiusKey : 8
                     onClicked: root.apply(shortcut.modelData.action, null)
                 }
                 C.Button {
@@ -214,7 +215,7 @@ ColumnLayout {
                     flat: true
                     implicitWidth: 30
                     implicitHeight: 30
-                    cornerRadius: 8
+                    cornerRadius: Theme.tui ? Theme.radiusKey : 8
                     onClicked: {
                         const command = "shale " + shortcut.modelData.action;
                         ShellState.run("clipboard.write", {text: command}, () => ShellState.message("Copied · " + command, "success"));

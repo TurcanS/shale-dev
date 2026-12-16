@@ -59,12 +59,12 @@ AbstractButton {
     ToolTip.text: !available ? "On " + name + ", set AirDrop to Everyone for 10 Minutes" : message
     // Found: rises and fades in, each a little after the one before.
     opacity: 0
-    scale: 0.92
+    scale: Theme.tui ? 1 : 0.92
     Component.onCompleted: entrance.start()
     SequentialAnimation {
         id: entrance
         PauseAnimation {
-            duration: Theme.reduced ? 0 : Math.min(root.order, 6) * 40
+            duration: Theme.tui || Theme.reduced ? 0 : Math.min(root.order, 6) * 40
         }
         ParallelAnimation {
             NumberAnimation {
@@ -79,7 +79,7 @@ AbstractButton {
                 target: root
                 property: "scale"
                 to: 1
-                duration: Theme.reduced ? 0 : Theme.enter + 60
+                duration: Theme.tui || Theme.reduced ? 0 : Theme.enter + 60
                 easing.type: Easing.OutBack
                 easing.overshoot: 1.4
             }
@@ -94,7 +94,7 @@ AbstractButton {
         }
     }
     // Declined or failed: a short shake, as a password field does.
-    onPhaseChanged: if ((phase === "declined" || phase === "failed") && !Theme.reduced)
+    onPhaseChanged: if ((phase === "declined" || phase === "failed") && !Theme.reduced && !Theme.tui)
         shake.restart()
     property real nudge: 0
     transform: Translate {
@@ -111,14 +111,15 @@ AbstractButton {
     }
     background: Rectangle {
         radius: Theme.radiusTile
-        color: root.down ? Theme.rowWash(true) : root.hovered || root.visualFocus ? Theme.rowWash(false) : "transparent"
+        C.Highlight { chosen: root.visualFocus || root.moving; hovered: root.hovered; down: root.down }
+        color: Theme.tui ? "transparent" : root.down ? Theme.rowWash(true) : root.hovered || root.visualFocus ? Theme.rowWash(false) : "transparent"
         Behavior on color {
             ColorAnimation {
                 duration: Theme.fast
             }
         }
         C.FocusRing {
-            visible: root.visualFocus
+            visible: !Theme.tui && root.visualFocus
             radius: parent.radius
         }
     }
@@ -129,7 +130,7 @@ AbstractButton {
             Layout.topMargin: 6
             implicitWidth: 72
             implicitHeight: 72
-            scale: root.down && !Theme.reduced ? Theme.pressScale : 1
+            scale: root.down && !Theme.tui && !Theme.reduced ? Theme.pressScale : 1
             Behavior on scale {
                 NumberAnimation {
                     duration: Theme.press
@@ -139,6 +140,7 @@ AbstractButton {
             // Progress: the share sent, smoothed between the command's reports.
             C.Ring {
                 id: ring
+                visible: !Theme.tui
                 anchors.fill: parent
                 size: 72
                 thickness: 3
@@ -150,7 +152,7 @@ AbstractButton {
                 Behavior on shown {
                     enabled: root.phase === "sending" || root.phase === "done"
                     NumberAnimation {
-                        duration: Theme.reduced ? 0 : 240
+                        duration: Theme.tui ? Theme.slide : Theme.reduced ? 0 : 240
                         easing.type: Easing.OutCubic
                     }
                 }
@@ -160,11 +162,11 @@ AbstractButton {
                 anchors.fill: parent
                 size: 72
                 thickness: 3
-                visible: root.phase === "asking"
+                visible: !Theme.tui && root.phase === "asking"
                 trackColor: "transparent"
                 value: 0.25
                 RotationAnimator on rotation {
-                    running: root.phase === "asking" && !Theme.reduced && !Theme.lowPower
+                    running: !Theme.tui && root.phase === "asking" && !Theme.reduced && !Theme.lowPower
                     from: 0
                     to: 360
                     duration: 1100
@@ -177,9 +179,9 @@ AbstractButton {
                 anchors.centerIn: parent
                 width: 58
                 height: 58
-                radius: 29
-                color: root.phase === "done" ? Theme.raised : Theme.module
-                border.width: 1
+                radius: Theme.tui ? Theme.radiusModule : 29
+                color: Theme.tui || root.phase === "done" ? Theme.raised : Theme.module
+                border.width: Theme.tui ? 0 : 1
                 border.color: root.phase === "done" ? "transparent" : Theme.edge
                 Behavior on color {
                     ColorAnimation {
@@ -192,16 +194,23 @@ AbstractButton {
                 C.Icon {
                     anchors.centerIn: parent
                     name: root.moving && root.hovered ? "close" : root.glyph
-                    size: 26
+                    size: Theme.tui ? Theme.headline : 26
                     color: root.phase === "done" ? Theme.accentText : !root.available || root.lost ? Theme.textFaint : Theme.text
                 }
+            }
+            C.CellBar {
+                visible: Theme.tui && (root.phase === "sending" || root.phase === "done")
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: thickness
+                value: ring.shown
             }
             // Sent: a check pops onto the disc's edge.
             Rectangle {
                 id: badge
                 width: 22
                 height: 22
-                radius: 11
+                radius: Theme.tui ? Theme.radiusKey : 11
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
                 anchors.margins: 2
@@ -213,7 +222,7 @@ AbstractButton {
                 visible: scale > 0
                 Behavior on scale {
                     NumberAnimation {
-                        duration: Theme.reduced ? 0 : 260
+                        duration: Theme.tui ? Theme.fast : Theme.reduced ? 0 : 260
                         easing.type: Easing.OutBack
                         easing.overshoot: 2
                     }
@@ -221,7 +230,7 @@ AbstractButton {
                 C.Icon {
                     anchors.centerIn: parent
                     name: root.phase === "done" ? "check" : "close"
-                    size: 12
+                    size: Theme.tui ? Theme.small : 12
                     color: root.phase === "done" ? Theme.accentInk : Theme.caseColor
                 }
             }
@@ -230,7 +239,7 @@ AbstractButton {
             text: root.name
             font.pixelSize: Theme.label
             font.weight: Font.DemiBold
-            color: !root.available || root.lost ? Theme.textDim : Theme.text
+            color: !root.available || root.lost ? Theme.textDim : Theme.tui && (root.visualFocus || root.moving) ? Theme.accentText : Theme.text
             horizontalAlignment: Text.AlignHCenter
             Layout.fillWidth: true
         }

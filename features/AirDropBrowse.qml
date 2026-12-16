@@ -121,12 +121,20 @@ FocusScope {
             Layout.fillWidth: true
             Layout.fillHeight: true
             radius: Theme.radiusModule
-            color: Theme.module
+            color: Theme.tui ? "transparent" : Theme.module
             clip: true
+            C.Block {
+                id: filesFrame
+                anchors.fill: parent
+                title: "files"
+                focused: list.activeFocus
+            }
             ListView {
                 id: list
                 anchors.fill: parent
-                anchors.margins: 4
+                anchors.margins: Theme.tui ? filesFrame.padding : 4
+                anchors.topMargin: Theme.tui ? filesFrame.overhang + filesFrame.topPadding : 4
+                clip: Theme.tui
                 model: files
                 focus: true
                 keyNavigationEnabled: true
@@ -171,7 +179,12 @@ FocusScope {
                     }
                     background: Rectangle {
                         radius: Theme.radiusKey
-                        color: row.tickedRow ? Theme.raised : row.ListView.isCurrentItem && list.activeFocus || row.hovered ? Theme.rowWash(row.down) : "transparent"
+                        C.Highlight {
+                            chosen: row.tickedRow || row.ListView.isCurrentItem && list.activeFocus
+                            hovered: row.hovered
+                            down: row.down
+                        }
+                        color: Theme.tui ? "transparent" : row.tickedRow ? Theme.raised : row.ListView.isCurrentItem && list.activeFocus || row.hovered ? Theme.rowWash(row.down) : "transparent"
                         Behavior on color {
                             ColorAnimation {
                                 duration: Theme.fast
@@ -193,7 +206,7 @@ FocusScope {
                         C.Label {
                             text: row.fileName
                             font.pixelSize: Theme.label
-                            color: Theme.text
+                            color: Theme.tui && (row.tickedRow || row.ListView.isCurrentItem && list.activeFocus) ? Theme.accentText : Theme.text
                             Layout.fillWidth: true
                         }
                         C.Label {
@@ -229,11 +242,14 @@ FocusScope {
                 title: "This folder is empty"
             }
         }
+        C.DashRule { visible: Theme.tui; Layout.fillWidth: true }
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
+            C.KeyHint { visible: Theme.tui; text: "Space tick" }
+            C.KeyHint { visible: Theme.tui; text: "Backspace up" }
             C.Label {
-                text: root.ticked.length ? root.ticked.length + (root.ticked.length === 1 ? " item ticked" : " items ticked") : "Tick files with a click or Space"
+                text: root.ticked.length ? root.ticked.length + (root.ticked.length === 1 ? " item ticked" : " items ticked") : Theme.tui ? "" : "Tick files with a click or Space"
                 color: Theme.textDim
                 font.pixelSize: Theme.small
                 Layout.fillWidth: true

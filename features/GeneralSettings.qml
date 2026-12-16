@@ -5,9 +5,10 @@ import "../components" as C
 
 // Settings → General: time and units, search and the terminal, updates.
 ColumnLayout {
-    spacing: 8
-    C.SectionHeader { text: "Time and units" }
-    C.Group {
+    spacing: Theme.tui ? Theme.lines(0.6) : 8
+    C.SectionHeader { visible: !Theme.tui; text: "Time and units" }
+    SettingsBlock {
+        title: "time and units"
         C.SettingToggle {
             text: "24-hour clock"
             description: "Everywhere Shale shows the time"
@@ -30,8 +31,9 @@ ColumnLayout {
             onActivated: key => ShellState.setSetting("weatherUnits", key)
         }
     }
-    C.SectionHeader { text: "Search and terminal" }
-    C.Group {
+    C.SectionHeader { visible: !Theme.tui; text: "Search and terminal" }
+    SettingsBlock {
+        title: "search and terminal"
         C.ChoiceRow {
             settingKey: "searchEngine"
             label: "Web search"
@@ -54,16 +56,18 @@ ColumnLayout {
             onActivated: key => ShellState.setSetting("terminal", key)
         }
     }
-    C.SectionHeader { text: "Updates" }
-    C.Group {
+    C.SectionHeader { visible: !Theme.tui; text: "Updates" }
+    SettingsBlock {
+        title: "updates"
         C.SettingToggle {
             text: "Check for updates"
             description: "Asks GitHub every 12 hours. Control shows what a new version changes."
             key: "updateCheck"
         }
     }
-    C.SectionHeader { text: "History" }
-    C.Group {
+    C.SectionHeader { visible: !Theme.tui; text: "History" }
+    SettingsBlock {
+        title: "history"
         C.OpenRow {
             id: findHistory
             // What Find remembers: how often apps and emoji were picked, and commands run with >.

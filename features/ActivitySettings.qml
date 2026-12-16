@@ -5,8 +5,9 @@ import "../components" as C
 
 // Settings → Activity: recording on or off, and the panel.
 ColumnLayout {
-    spacing: 8
-    C.Group {
+    spacing: Theme.tui ? Theme.lines(0.6) : 8
+    SettingsBlock {
+        title: "recording"
         C.Toggle {
             Layout.fillWidth: true
             flat: true

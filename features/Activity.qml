@@ -11,7 +11,8 @@ import "../components" as C
 FocusScope {
     id: root
     readonly property string title: "Activity"
-    readonly property bool showHeader: false
+    readonly property bool showHeader: Theme.tui
+    readonly property Component headerTools: Theme.tui ? activityTools : null
     readonly property int panelWidth: 960
     readonly property int panelHeight: 660
     property string mode: "overview"
@@ -308,14 +309,14 @@ FocusScope {
         implicitHeight: size
         Layout.preferredWidth: size
         Layout.preferredHeight: size
-        radius: size > 24 ? 8 : 6
-        color: root.tileColor(rank)
+        radius: Theme.tui ? Theme.radiusKey : size > 24 ? 8 : 6
+        color: Theme.tui ? Theme.raised : root.tileColor(rank)
         C.Label {
             anchors.centerIn: parent
             text: root.appLabel(tile.app).charAt(0).toUpperCase()
-            font.pixelSize: tile.size > 24 ? 12 : 10
+            font.pixelSize: Theme.tui ? Theme.caption : tile.size > 24 ? 12 : 10
             font.weight: Font.Bold
-            color: root.inkOn(tile.color)
+            color: Theme.tui ? Theme.textSecondary : root.inkOn(tile.color)
         }
     }
     // A module title, 14/600, with an optional quiet note beside it.
@@ -363,12 +364,28 @@ FocusScope {
                     }
                     Accessible.role: Accessible.Button
                     Accessible.name: chart.names[index] || ""
+                    C.CellBar {
+                        visible: Theme.tui
+                        vertical: true
+                        anchors.fill: parent
+                        value: ((column.modelData.a || 0) + (column.modelData.b || 0)) / chart.maximum
+                        color: Theme.second
+                    }
+                    C.CellBar {
+                        visible: Theme.tui
+                        vertical: true
+                        anchors.fill: parent
+                        trackColor: "transparent"
+                        value: (column.modelData.a || 0) / chart.maximum
+                        color: column.index === chart.highlight ? Theme.accent : chart.color
+                    }
                     Rectangle {
+                        visible: !Theme.tui
                         id: lower
                         anchors.bottom: parent.bottom
                         width: parent.width
                         height: Math.max(2, Math.min(1, (column.modelData.a || 0) / chart.maximum) * parent.height * column.plotted)
-                        radius: 3
+                        radius: Theme.tui ? Theme.radiusKey : 3
                         color: column.index === chart.highlight ? Theme.accent : chart.color
                         Behavior on height {
                             enabled: column.plotted === 1
@@ -376,11 +393,12 @@ FocusScope {
                         }
                     }
                     Rectangle {
+                        visible: !Theme.tui
                         anchors.bottom: lower.top
                         anchors.bottomMargin: height > 0 ? 1 : 0
                         width: parent.width
                         height: Math.min(1, (column.modelData.b || 0) / chart.maximum) * parent.height * column.plotted
-                        radius: 3
+                        radius: Theme.tui ? Theme.radiusKey : 3
                         color: Theme.second
                         Behavior on height {
                             enabled: column.plotted === 1
@@ -418,8 +436,22 @@ FocusScope {
         property real maximum: 1
         property color color: Theme.accent
         implicitHeight: 6
-        Rectangle { anchors.fill: parent; radius: height / 2; color: Theme.key }
+        C.CellBar {
+            visible: Theme.tui
+            anchors.fill: parent
+            value: (bar.active + bar.watching) / Math.max(1, bar.maximum)
+            color: Theme.second
+        }
+        C.CellBar {
+            visible: Theme.tui
+            anchors.fill: parent
+            value: bar.active / Math.max(1, bar.maximum)
+            trackColor: "transparent"
+            color: bar.color
+        }
+        Rectangle { visible: !Theme.tui; anchors.fill: parent; radius: Theme.round(height); color: Theme.key }
         Item {
+            visible: !Theme.tui
             width: Math.min(bar.width, activePart.width + watchingPart.width)
             height: parent.height
             clip: true
@@ -427,7 +459,7 @@ FocusScope {
                 id: activePart
                 width: bar.width * Math.min(1, bar.active / Math.max(1, bar.maximum))
                 height: parent.height
-                radius: height / 2
+                radius: Theme.round(height)
                 color: bar.color
                 Behavior on width { NumberAnimation { duration: Theme.enter; easing.type: Easing.OutCubic } }
             }
@@ -444,23 +476,21 @@ FocusScope {
     component Swatch: Rectangle {
         Layout.preferredWidth: 10
         Layout.preferredHeight: 4
-        radius: 2
+        radius: Theme.tui ? Theme.radiusKey : 2
     }
 
-    ColumnLayout {
-        anchors.fill: parent
-        spacing: 10
-
+    Component {
+        id: activityTools
         // Title, the three views, whether it's recording, Pause and close.
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 32
             spacing: 12
-            C.Label { text: "Activity"; font.pixelSize: Theme.title; font.weight: 650; elide: Text.ElideNone; Layout.leftMargin: 2 }
+            C.Label { visible: !Theme.tui; text: "Activity"; font.pixelSize: Theme.title; font.weight: Theme.titleWeight; elide: Text.ElideNone; Layout.leftMargin: 2 }
             C.Segmented {
                 visible: root.tracking === "on"
                 fill: false
-                segmentHeight: 32
+                segmentHeight: Theme.tui ? Theme.controlSmall : 32
                 model: [{key: "overview", text: "Overview", accessibleName: "Overview · 1"}, {key: "day", text: "Day", accessibleName: "Day · 2"}, {key: "apps", text: "Apps", accessibleName: "Apps · 3"}]
                 current: root.mode
                 onActivated: key => root.mode = key
@@ -470,17 +500,17 @@ FocusScope {
                 id: phaseChip
                 visible: root.tracking === "on"
                 readonly property bool live: root.phase === "active" || root.phase === "watching"
-                readonly property color ink: root.phase === "active" ? Theme.accent : root.phase === "watching" ? Theme.second : Theme.textMuted
+                readonly property color ink: root.phase === "active" ? Theme.accent : root.phase === "watching" ? (Theme.tui ? Theme.accent : Theme.second) : Theme.textMuted
                 implicitWidth: phaseRow.implicitWidth + 20
                 implicitHeight: 28
-                radius: 14
+                radius: Theme.tui ? Theme.radiusKey : 14
                 color: live ? Theme.tint(ink, 0.14) : Theme.key
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
                 RowLayout {
                     id: phaseRow
                     anchors.centerIn: parent
                     spacing: 6
-                    Rectangle { Layout.preferredWidth: 6; Layout.preferredHeight: 6; radius: 3; color: phaseChip.ink }
+                    Rectangle { Layout.preferredWidth: 6; Layout.preferredHeight: 6; radius: Theme.tui ? Theme.radiusKey : 3; color: phaseChip.ink }
                     C.Label {
                         text: ({paused: "Paused", active: "Active now", watching: "Watching", idle: "Idle", away: "Tracking"})[root.phase]
                         font.pixelSize: Theme.small
@@ -502,6 +532,7 @@ FocusScope {
                 onClicked: root.pause()
             }
             C.Button {
+                visible: !Theme.tui
                 glyph: "close"
                 implicitWidth: 32
                 implicitHeight: 32
@@ -509,6 +540,19 @@ FocusScope {
                 hint: "Close · Escape"
                 onClicked: ShellState.close()
             }
+        }
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 10
+
+        Loader {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 32
+            active: !Theme.tui
+            visible: active
+            sourceComponent: activityTools
         }
         C.Label { visible: root.error !== ""; text: root.error; color: Theme.dangerText; font.pixelSize: Theme.label; Layout.fillWidth: true; wrapMode: Text.WordWrap }
 
@@ -529,6 +573,11 @@ FocusScope {
                         : "Shale can keep a private record of your time at this computer, so you can look back on your days and the apps you spend them in."
                 }
                 C.Card {
+                    C.Block {
+                        id: factsFrame
+                        anchors.fill: parent
+                        z: -1
+                    }
                     visible: root.tracking !== "off"
                     Layout.fillWidth: true
                     implicitHeight: facts.implicitHeight + 28
@@ -550,7 +599,7 @@ FocusScope {
                                 required property var modelData
                                 Layout.fillWidth: true
                                 spacing: Theme.gapM
-                                C.Icon { name: parent.modelData.glyph; size: 16; color: Theme.textMuted; Layout.alignment: Qt.AlignTop }
+                                C.Icon { name: parent.modelData.glyph; size: Theme.tui ? Theme.icon : 16; color: Theme.textMuted; Layout.alignment: Qt.AlignTop }
                                 C.Label { text: parent.modelData.text; font.pixelSize: Theme.label; wrapMode: Text.WordWrap; Layout.fillWidth: true }
                             }
                         }
@@ -610,7 +659,7 @@ FocusScope {
                                 color: Theme.module
                                 radius: Theme.radiusModule
                                 inset: 13
-                                valueSize: 24
+                                valueSize: Theme.tui ? Theme.heading : 24
                                 noteSize: Theme.small
                                 noteColor: modelData.up ? Theme.textSecondary : Theme.textDim
                                 label: modelData.label
@@ -629,23 +678,31 @@ FocusScope {
                             spacing: 10
                             // The year: a square a day, deeper for more active time.
                             C.Card {
+                                C.Block {
+                                    id: yearFrame
+                                    anchors.fill: parent
+                                    z: -1
+                                    number: 1
+                                    title: "your year"
+                                    focused: heatmap.activeFocus
+                                }
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: yearColumn.implicitHeight + 24
-                                border.width: heatmap.activeFocus ? 1 : 0
+                                border.width: !Theme.tui && heatmap.activeFocus ? 1 : 0
                                 border.color: Theme.accentLine
                                 ColumnLayout {
                                     id: yearColumn
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     anchors.top: parent.top
-                                    anchors.leftMargin: 14
-                                    anchors.rightMargin: 14
-                                    anchors.topMargin: 12
+                                    anchors.leftMargin: Theme.tui ? yearFrame.padding : 14
+                                    anchors.rightMargin: Theme.tui ? yearFrame.padding : 14
+                                    anchors.topMargin: Theme.tui ? yearFrame.overhang + yearFrame.topPadding : 12
                                     spacing: 8
                                     RowLayout {
                                         Layout.fillWidth: true
                                         spacing: 8
-                                        ModuleTitle { text: "Your year"; note: "each square is a day"; Layout.fillWidth: true }
+                                        ModuleTitle { text: Theme.tui ? "" : "Your year"; note: "each square is a day"; Layout.fillWidth: true }
                                         C.Label {
                                             readonly property string date: root.hoverDate || (heatmap.activeFocus ? root.selectedDate : "")
                                             readonly property var entry: root.dayMap[date] || ({})
@@ -695,7 +752,7 @@ FocusScope {
                                                     readonly property bool empty: modelData.future || modelData.before
                                                     width: 9
                                                     height: 9
-                                                    radius: 2
+                                                    radius: Theme.tui ? Theme.radiusKey : 2
                                                     // Days before tracking began stay as faint squares, so a short history still draws the
                                                     // whole year instead of a small block in an empty module.
                                                     color: modelData.future ? "transparent" : modelData.before ? Theme.tint(Theme.text, 0.035) : root.heatColor(modelData.active)
@@ -746,7 +803,7 @@ FocusScope {
                                         C.Label { text: "Less"; font.pixelSize: Theme.caption; color: Theme.textDim }
                                         Repeater {
                                             model: root.heatSteps
-                                            Rectangle { required property real modelData; width: 9; height: 9; radius: 2; color: Theme.mix(root.heatEmpty, Theme.accent, modelData) }
+                                            Rectangle { required property real modelData; width: 9; height: 9; radius: Theme.tui ? Theme.radiusKey : 2; color: Theme.mix(root.heatEmpty, Theme.accent, modelData) }
                                         }
                                         C.Label { text: "More"; font.pixelSize: Theme.caption; color: Theme.textDim }
                                     }
@@ -754,20 +811,27 @@ FocusScope {
                             }
                             // Active time by hour over the last 30 days, the busiest hour in the accent, and the rhythm.
                             C.Card {
+                                C.Block {
+                                    id: rhythmFrame
+                                    anchors.fill: parent
+                                    z: -1
+                                    title: "when you're active"
+                                    note: "last 30 days"
+                                }
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 14
-                                    anchors.rightMargin: 14
-                                    anchors.topMargin: 12
-                                    anchors.bottomMargin: 12
+                                    anchors.leftMargin: Theme.tui ? rhythmFrame.padding : 14
+                                    anchors.rightMargin: Theme.tui ? rhythmFrame.padding : 14
+                                    anchors.topMargin: Theme.tui ? rhythmFrame.overhang + rhythmFrame.topPadding : 12
+                                    anchors.bottomMargin: Theme.tui ? rhythmFrame.bottomPadding : 12
                                     spacing: 14
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         Layout.fillHeight: true
                                         spacing: 8
-                                        ModuleTitle { text: "When you're active"; note: "last 30 days"; Layout.fillWidth: true }
+                                        ModuleTitle { visible: !Theme.tui; text: "When you're active"; note: "last 30 days"; Layout.fillWidth: true }
                                         Bars {
                                             readonly property var hours: root.insights.hours || []
                                             Layout.fillWidth: true
@@ -797,7 +861,7 @@ FocusScope {
                                                 Layout.fillWidth: true
                                                 Layout.preferredHeight: 30
                                                 radius: Theme.radiusKey
-                                                color: Theme.moduleAlt
+                                                color: Theme.tui ? Theme.blockFill : Theme.moduleAlt
                                                 RowLayout {
                                                     anchors.fill: parent
                                                     anchors.leftMargin: 10
@@ -813,18 +877,24 @@ FocusScope {
                         }
                         // Top apps this week.
                         C.Card {
+                            C.Block {
+                                id: topAppsFrame
+                                anchors.fill: parent
+                                z: -1
+                                title: "top apps this week"
+                            }
                             Layout.preferredWidth: 300
                             Layout.fillHeight: true
                             ColumnLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 14
-                                anchors.rightMargin: 14
-                                anchors.topMargin: 12
-                                anchors.bottomMargin: 12
+                                anchors.leftMargin: Theme.tui ? topAppsFrame.padding : 14
+                                anchors.rightMargin: Theme.tui ? topAppsFrame.padding : 14
+                                anchors.topMargin: Theme.tui ? topAppsFrame.overhang + topAppsFrame.topPadding : 12
+                                anchors.bottomMargin: Theme.tui ? topAppsFrame.bottomPadding : 12
                                 spacing: 10
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    ModuleTitle { text: "Top apps this week"; Layout.fillWidth: true }
+                                    ModuleTitle { visible: !Theme.tui; text: "Top apps this week"; Layout.fillWidth: true }
                                     C.Button {
                                         text: "All apps"
                                         flat: true
@@ -901,6 +971,13 @@ FocusScope {
                     spacing: 10
                     // The day as a strip you can click: each stretch in an app, watching in the second colour.
                     C.Card {
+                        C.Block {
+                            id: dayFrame
+                            anchors.fill: parent
+                            z: -1
+                            title: "timeline"
+                            number: 2
+                        }
                         Layout.fillWidth: true
                         Layout.preferredHeight: dayColumn.implicitHeight + 28
                         ColumnLayout {
@@ -908,14 +985,14 @@ FocusScope {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.top: parent.top
-                            anchors.leftMargin: 16
-                            anchors.rightMargin: 16
-                            anchors.topMargin: 14
+                            anchors.leftMargin: Theme.tui ? dayFrame.padding : 16
+                            anchors.rightMargin: Theme.tui ? dayFrame.padding : 16
+                            anchors.topMargin: Theme.tui ? dayFrame.overhang + dayFrame.topPadding : 14
                             spacing: 10
                             RowLayout {
                                 Layout.fillWidth: true
                                 spacing: 10
-                                C.Label { text: root.dayTitle(); font.pixelSize: Theme.heading; font.weight: 650; elide: Text.ElideNone; Layout.alignment: Qt.AlignBaseline }
+                                C.Label { text: root.dayTitle(); font.pixelSize: Theme.heading; font.weight: Theme.titleWeight; elide: Text.ElideNone; Layout.alignment: Qt.AlignBaseline }
                                 C.Label {
                                     text: Qt.formatDate(root.selected, root.dayTitle() === Qt.formatDate(root.selected, "dddd") ? "d MMMM yyyy" : "dddd d MMMM")
                                     font.pixelSize: Theme.label
@@ -958,7 +1035,7 @@ FocusScope {
                                         y: 6
                                         width: Math.max(2, root.timeX(modelData.end, timeline.width) - x)
                                         height: timeline.height - 12
-                                        radius: Math.min(5, width / 2)
+                                        radius: Theme.tui ? Theme.radiusSegment : Math.min(5, width / 2)
                                         color: live ? Theme.accent : modelData.state === "watching" ? Theme.second : root.appShade(modelData.app)
                                         border.width: timeline.picked === index ? 2 : 0
                                         border.color: Theme.text
@@ -985,7 +1062,7 @@ FocusScope {
                                         y: timeline.height - 4
                                         width: Math.max(2, root.timeX(modelData.end, timeline.width) - x)
                                         height: 2
-                                        radius: 1
+                                        radius: Theme.tui ? Theme.radiusKey : 1
                                         color: Theme.text
                                     }
                                 }
@@ -1024,6 +1101,11 @@ FocusScope {
                                 return rows;
                             }
                             C.Card {
+                                C.Block {
+                                    id: partFrame
+                                    anchors.fill: parent
+                                    z: -1
+                                }
                                 id: part
                                 required property var modelData
                                 Layout.fillWidth: true
@@ -1031,17 +1113,17 @@ FocusScope {
                                 Layout.preferredHeight: 72
                                 ColumnLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 14
-                                    anchors.rightMargin: 14
-                                    anchors.topMargin: 12
-                                    anchors.bottomMargin: 12
+                                    anchors.leftMargin: Theme.tui ? partFrame.padding : 14
+                                    anchors.rightMargin: Theme.tui ? partFrame.padding : 14
+                                    anchors.topMargin: Theme.tui ? partFrame.overhang + partFrame.topPadding : 12
+                                    anchors.bottomMargin: Theme.tui ? partFrame.bottomPadding : 12
                                     spacing: 4
                                     RowLayout {
                                         spacing: 6
-                                        Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: 2; color: part.modelData.color }
+                                        Rectangle { Layout.preferredWidth: 8; Layout.preferredHeight: 8; radius: Theme.tui ? Theme.radiusKey : 2; color: part.modelData.color }
                                         C.Label { text: part.modelData.label; font.pixelSize: Theme.small; color: Theme.textDim }
                                     }
-                                    C.Label { text: part.modelData.value; font.pixelSize: Theme.headline; font.weight: 650; font.features: ({"tnum": 1}); Layout.fillWidth: true }
+                                    C.Label { text: part.modelData.value; font.pixelSize: Theme.headline; font.weight: Theme.titleWeight; font.features: ({"tnum": 1}); Layout.fillWidth: true }
                                 }
                             }
                         }
@@ -1052,16 +1134,22 @@ FocusScope {
                         spacing: 10
                         // Hour by hour.
                         C.Card {
+                            C.Block {
+                                id: hourFrame
+                                anchors.fill: parent
+                                z: -1
+                                title: "hour by hour"
+                            }
                             Layout.preferredWidth: 380
                             Layout.fillHeight: true
                             ColumnLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 14
-                                anchors.rightMargin: 14
-                                anchors.topMargin: 12
-                                anchors.bottomMargin: 12
+                                anchors.leftMargin: Theme.tui ? hourFrame.padding : 14
+                                anchors.rightMargin: Theme.tui ? hourFrame.padding : 14
+                                anchors.topMargin: Theme.tui ? hourFrame.overhang + hourFrame.topPadding : 12
+                                anchors.bottomMargin: Theme.tui ? hourFrame.bottomPadding : 12
                                 spacing: 8
-                                ModuleTitle { text: "Hour by hour"; Layout.fillWidth: true }
+                                ModuleTitle { visible: !Theme.tui; text: "Hour by hour"; Layout.fillWidth: true }
                                 Bars {
                                     id: dayHours
                                     Layout.fillWidth: true
@@ -1084,16 +1172,22 @@ FocusScope {
                         }
                         // The day's apps, each with when its windows were open and when it had you.
                         C.Card {
+                            C.Block {
+                                id: appsFrame
+                                anchors.fill: parent
+                                z: -1
+                                title: "apps"
+                            }
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             ColumnLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 14
-                                anchors.rightMargin: 14
-                                anchors.topMargin: 12
-                                anchors.bottomMargin: 12
+                                anchors.leftMargin: Theme.tui ? appsFrame.padding : 14
+                                anchors.rightMargin: Theme.tui ? appsFrame.padding : 14
+                                anchors.topMargin: Theme.tui ? appsFrame.overhang + appsFrame.topPadding : 12
+                                anchors.bottomMargin: Theme.tui ? appsFrame.bottomPadding : 12
                                 spacing: 8
-                                ModuleTitle { text: "Apps"; note: "open in grey, in use in colour"; Layout.fillWidth: true }
+                                ModuleTitle { text: Theme.tui ? "" : "Apps"; note: "open in grey, in use in colour"; Layout.fillWidth: true }
                                 ScrollView {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
@@ -1132,7 +1226,7 @@ FocusScope {
                                                     id: lane
                                                     Layout.fillWidth: true
                                                     Layout.preferredHeight: 6
-                                                    Rectangle { anchors.fill: parent; radius: 3; color: Theme.key }
+                                                    Rectangle { anchors.fill: parent; radius: Theme.tui ? Theme.radiusKey : 3; color: Theme.key }
                                                     Repeater {
                                                         model: appLine.modelData.windows
                                                         Rectangle {
@@ -1140,7 +1234,7 @@ FocusScope {
                                                             x: root.timeX(modelData.start, lane.width)
                                                             width: Math.max(2, root.timeX(modelData.end, lane.width) - x)
                                                             height: lane.height
-                                                            radius: 3
+                                                            radius: Theme.tui ? Theme.radiusKey : 3
                                                             color: Theme.mix(Theme.key, Theme.textFaint, 0.6)
                                                             MouseArea {
                                                                 anchors.fill: parent
@@ -1161,7 +1255,7 @@ FocusScope {
                                                             x: root.timeX(modelData.start, lane.width)
                                                             width: Math.max(2, root.timeX(modelData.end, lane.width) - x)
                                                             height: lane.height
-                                                            radius: 3
+                                                            radius: Theme.tui ? Theme.radiusKey : 3
                                                             color: modelData.state === "watching" ? Theme.second : Theme.accent
                                                         }
                                                     }
@@ -1189,24 +1283,32 @@ FocusScope {
                 anchors.fill: parent
                 active: root.mode === "apps" && root.appDetail === ""
                 sourceComponent: C.Card {
+                    C.Block {
+                        id: listFrame
+                        anchors.fill: parent
+                        z: -1
+                        title: "apps"
+                        number: 3
+                        focused: appList.activeFocus
+                    }
                     anchors.fill: parent
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        anchors.topMargin: 12
-                        anchors.bottomMargin: 12
+                        anchors.leftMargin: Theme.tui ? listFrame.padding : 14
+                        anchors.rightMargin: Theme.tui ? listFrame.padding : 14
+                        anchors.topMargin: Theme.tui ? listFrame.overhang + listFrame.topPadding : 12
+                        anchors.bottomMargin: Theme.tui ? listFrame.bottomPadding : 12
                         spacing: 6
                         RowLayout {
                             Layout.fillWidth: true
                             Layout.bottomMargin: 4
                             spacing: 10
-                            C.Label { text: root.formatTime(root.appsData.total); font.pixelSize: Theme.heading; font.weight: 650; font.features: ({"tnum": 1}); elide: Text.ElideNone }
+                            C.Label { text: root.formatTime(root.appsData.total); font.pixelSize: Theme.heading; font.weight: Theme.titleWeight; font.features: ({"tnum": 1}); elide: Text.ElideNone }
                             C.Label { text: root.appsSummary(); font.pixelSize: Theme.label; color: Theme.textDim; Layout.fillWidth: true }
                             C.Segmented {
                                 fill: false
                                 segmentHeight: 30
-                                trackColor: Theme.well
+                                trackColor: Theme.tui ? Theme.insetColor : Theme.well
                                 model: [{key: "day", text: "Day"}, {key: "week", text: "Week"}, {key: "month", text: "Month"}]
                                 current: root.appsRange
                                 onActivated: key => root.appsRange = key
@@ -1245,7 +1347,8 @@ FocusScope {
                                     width: appList.width
                                     height: 42
                                     radius: Theme.radiusKey
-                                    color: current ? Theme.raised : rowArea.containsMouse ? Theme.mix(Theme.moduleAlt, Theme.text, 0.04) : index % 2 === 0 ? Theme.moduleAlt : "transparent"
+                                    C.Highlight { chosen: appRow.current; hovered: rowArea.containsMouse }
+                                    color: Theme.tui ? "transparent" : current ? Theme.raised : rowArea.containsMouse ? Theme.mix(Theme.moduleAlt, Theme.text, 0.04) : index % 2 === 0 ? Theme.moduleAlt : "transparent"
                                     Behavior on color { ColorAnimation { duration: Theme.fast } }
                                     C.Raise {
                                         shown: appRow.current
@@ -1258,7 +1361,7 @@ FocusScope {
                                         anchors.rightMargin: 8
                                         spacing: 12
                                         AppTile { app: appRow.modelData.app; rank: appRow.index }
-                                        C.Label { text: root.appLabel(appRow.modelData.app); font.pixelSize: Theme.body; Layout.preferredWidth: 140 }
+                                        C.Label { text: root.appLabel(appRow.modelData.app); color: Theme.tui && appRow.current ? Theme.accentText : Theme.text; font.pixelSize: Theme.body; Layout.preferredWidth: 140 }
                                         AppBar {
                                             Layout.fillWidth: true
                                             active: appRow.modelData.active
@@ -1299,20 +1402,27 @@ FocusScope {
                 anchors.fill: parent
                 active: root.mode === "apps" && root.appDetail !== ""
                 sourceComponent: C.Card {
+                    C.Block {
+                        id: detailFrame
+                        anchors.fill: parent
+                        z: -1
+                        title: "app details"
+                        number: 3
+                    }
                     anchors.fill: parent
                     ColumnLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        anchors.topMargin: 12
-                        anchors.bottomMargin: 12
+                        anchors.leftMargin: Theme.tui ? detailFrame.padding : 14
+                        anchors.rightMargin: Theme.tui ? detailFrame.padding : 14
+                        anchors.topMargin: Theme.tui ? detailFrame.overhang + detailFrame.topPadding : 12
+                        anchors.bottomMargin: Theme.tui ? detailFrame.bottomPadding : 12
                         spacing: 10
                         RowLayout {
                             Layout.fillWidth: true
                             spacing: 10
                             C.Button { glyph: "back"; flat: true; implicitWidth: 28; implicitHeight: 28; padding: 6; hint: "All apps · Escape"; onClicked: root.appDetail = "" }
                             AppTile { app: root.appDetail; rank: Math.max(0, (root.appsData.apps || []).findIndex(entry => entry.app === root.appDetail)) }
-                            C.Label { text: root.appLabel(root.appDetail); font.pixelSize: Theme.heading; font.weight: 650; elide: Text.ElideNone }
+                            C.Label { text: root.appLabel(root.appDetail); font.pixelSize: Theme.heading; font.weight: Theme.titleWeight; elide: Text.ElideNone }
                             C.Label { text: root.appDetail; font.pixelSize: Theme.small; font.family: Theme.mono; color: Theme.textFaint; elide: Text.ElideMiddle; Layout.fillWidth: true }
                         }
                         RowLayout {
@@ -1335,7 +1445,7 @@ FocusScope {
                                 Layout.fillHeight: true
                                 Layout.preferredWidth: 3
                                 radius: Theme.radiusCard
-                                color: Theme.moduleAlt
+                                color: Theme.tui ? Theme.blockFill : Theme.moduleAlt
                                 ColumnLayout {
                                     anchors.fill: parent
                                     anchors.margins: 12
@@ -1367,7 +1477,7 @@ FocusScope {
                                 Layout.fillHeight: true
                                 Layout.preferredWidth: 2
                                 radius: Theme.radiusCard
-                                color: Theme.moduleAlt
+                                color: Theme.tui ? Theme.blockFill : Theme.moduleAlt
                                 ColumnLayout {
                                     anchors.fill: parent
                                     anchors.margins: 12
@@ -1393,6 +1503,7 @@ FocusScope {
             }
         }
 
+        C.DashRule { visible: Theme.tui && root.tracking !== "ask"; Layout.fillWidth: true }
         // Kept out of the way of the views: what this is, and the one way to wipe it (hold to confirm).
         RowLayout {
             visible: root.tracking !== "ask"
@@ -1400,9 +1511,13 @@ FocusScope {
             Layout.preferredHeight: 32
             spacing: 12
             C.Label { text: "Private · local only · kept until you clear it"; font.pixelSize: Theme.small; color: Theme.textDim; Layout.fillWidth: true; Layout.leftMargin: 2 }
+            Repeater {
+                model: Theme.tui && root.tracking === "on" ? ["1 overview", "2 day", "3 apps"] : []
+                C.KeyHint { required property string modelData; text: modelData }
+            }
             C.HoldButton {
                 id: clearHistoryButton
-                text: "Clear history"
+                text: Theme.tui ? "clear history" : "Clear history"
                 glyph: "trash"
                 destructive: true
                 // Measured: an eliding label reports its constrained width, not its natural one.

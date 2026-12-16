@@ -9,7 +9,7 @@ import "../core/parts.js" as Parts
 // they sit in. Off until turned on here.
 ColumnLayout {
     id: root
-    spacing: 8
+    spacing: Theme.tui ? Theme.lines(0.6) : 8
     readonly property var cards: Parts.parts
     readonly property int maxCards: Parts.maximum
     readonly property var shownCards: Parts.clean(ShellState.setting("widgetCards"))
@@ -46,7 +46,8 @@ ColumnLayout {
         const layout = Parts.layouts.find(item => item.id === key);
         save(key === "mine" ? savedCards : layout ? layout.cards : shownCards);
     }
-    C.Group {
+    SettingsBlock {
+        title: "widgets"
         C.Toggle {
             Layout.fillWidth: true
             flat: true
@@ -67,11 +68,13 @@ ColumnLayout {
         }
     }
     C.SectionHeader {
+        visible: !Theme.tui
         text: "Layouts"
         Layout.topMargin: 2
     }
     // Ready-made sets of cards, and your own. Find switches them too: layout evening.
-    C.Group {
+    SettingsBlock {
+        title: "layouts"
         C.ChoiceRow {
             label: "Layout"
             description: root.layout === "" ? "Your cards match no layout; save them as Mine to keep them"
@@ -94,6 +97,7 @@ ColumnLayout {
         }
     }
     C.SectionHeader {
+        visible: !Theme.tui
         text: "Cards"
         Layout.topMargin: 2
     }
@@ -102,7 +106,8 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
     }
-    C.Group {
+    SettingsBlock {
+        title: "cards"
         id: cardsGroup
         Repeater {
             model: root.entries

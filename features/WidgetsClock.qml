@@ -6,6 +6,7 @@ import "../components" as C
 // The Clock card: the date, the time at 64 px and how much of the day has gone. Opens Clock and sky.
 WidgetsCard {
     id: root
+    title: "clock"
     property date now: new Date()
     readonly property bool hours24: ShellState.setting("clock24h")
     readonly property real dayDone: (now.getHours() * 60 + now.getMinutes()) / 1440
@@ -26,7 +27,7 @@ WidgetsCard {
         C.Label {
             text: Qt.formatDate(root.now, "dddd d MMMM")
             color: Theme.textMuted
-            font.pixelSize: 14
+            font.pixelSize: Theme.tui ? Theme.body : 14
             Layout.fillWidth: true
         }
         RowLayout {
@@ -34,9 +35,9 @@ WidgetsCard {
             Layout.fillWidth: true
             C.Label {
                 text: Qt.formatTime(root.now, root.hours24 ? "HH:mm" : "h:mm")
-                font.pixelSize: 64
+                font.pixelSize: Theme.tui ? Theme.headline * 2 : 64
                 font.weight: Font.DemiBold
-                font.letterSpacing: -1.9
+                font.letterSpacing: Theme.tui ? 0 : -1.9
                 font.features: ({"tnum": 1})
                 lineHeight: 1.05
                 elide: Text.ElideNone
@@ -45,7 +46,7 @@ WidgetsCard {
                 visible: !root.hours24
                 text: Qt.formatTime(root.now, "AP")
                 color: Theme.textDim
-                font.pixelSize: 18
+                font.pixelSize: Theme.tui ? Theme.title : 18
                 font.weight: Font.DemiBold
                 Layout.alignment: Qt.AlignBottom
                 Layout.bottomMargin: 12
@@ -54,22 +55,28 @@ WidgetsCard {
         Item {
             Layout.fillHeight: true
         }
+        C.CellBar {
+            visible: Theme.tui
+            Layout.fillWidth: true
+            value: root.dayDone
+        }
         Rectangle {
+            visible: !Theme.tui
             Layout.fillWidth: true
             implicitHeight: 4
-            radius: 2
+            radius: Theme.round(height)
             color: Theme.key
             Rectangle {
                 width: parent.width * root.dayDone
                 height: parent.height
-                radius: 2
+                radius: Theme.round(height)
                 color: Theme.accent
             }
         }
         C.Label {
             text: Math.round(root.dayDone * 100) + "% of the day gone · week " + root.week(root.now)
             color: Theme.textDim
-            font.pixelSize: 11
+            font.pixelSize: Theme.tui ? Theme.caption : 11
             font.features: ({"tnum": 1})
             Layout.fillWidth: true
             Layout.topMargin: 6

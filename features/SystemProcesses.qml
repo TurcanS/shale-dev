@@ -204,6 +204,7 @@ FocusScope {
             spacing: 10
             C.Field {
                 id: search
+                glyph: Theme.tui ? "search" : ""
                 placeholderText: "Find a process, PID or user"
                 implicitHeight: 36
                 Layout.preferredWidth: 300
@@ -251,14 +252,21 @@ FocusScope {
         }
 
         C.Card {
+            C.Block {
+                id: tableFrame
+                anchors.fill: parent
+                z: -1
+                title: page.grouped ? "apps" : "processes"
+                focused: !search.activeFocus && !!page.picked
+            }
             Layout.fillWidth: true
             Layout.fillHeight: true
             ColumnLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
-                anchors.topMargin: 8
-                anchors.bottomMargin: 8
+                anchors.leftMargin: Theme.tui ? tableFrame.padding : 10
+                anchors.rightMargin: Theme.tui ? tableFrame.padding : 10
+                anchors.topMargin: Theme.tui ? tableFrame.overhang + tableFrame.topPadding : 8
+                anchors.bottomMargin: Theme.tui ? tableFrame.bottomPadding : 8
                 spacing: 4
 
                 // Column heads: each sorts the table; numbers busiest first, names and PIDs in order.
@@ -277,7 +285,7 @@ FocusScope {
                         flat: true
                         implicitHeight: 24
                         padding: 2
-                        foreground: on || hovered || visualFocus ? Theme.text : Theme.textDim
+                        foreground: Theme.tui && on ? Theme.accentText : on || hovered || visualFocus ? Theme.text : Theme.textDim
                         hint: "Sort by " + text.toLowerCase()
                         Accessible.checkable: true
                         Accessible.checked: on
@@ -299,22 +307,22 @@ FocusScope {
                         font.pixelSize: Theme.caption
                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                     }
-                    Head { key: "pid"; text: page.grouped ? "Count" : "PID"; Layout.preferredWidth: 64 }
+                    Head { key: "pid"; text: page.grouped ? "Count" : "PID"; Layout.preferredWidth: Theme.tui ? Theme.cells(8) : 64 }
                     C.Label {
                         text: "User"
                         color: Theme.textDim
                         font.pixelSize: Theme.small
                         font.weight: Font.DemiBold
-                        Layout.preferredWidth: 72
+                        Layout.preferredWidth: Theme.tui ? Theme.cells(9) : 72
                     }
-                    Head { key: "cpu"; text: "CPU"; Layout.preferredWidth: 86 }
-                    Head { key: "memory"; text: "Memory"; Layout.preferredWidth: 86 }
-                    Head { key: "disk"; text: "Disk"; Layout.preferredWidth: 92 }
+                    Head { key: "cpu"; text: "CPU"; Layout.preferredWidth: Theme.tui ? Theme.cells(10) : 86 }
+                    Head { key: "memory"; text: "Memory"; Layout.preferredWidth: Theme.tui ? Theme.cells(10) : 86 }
+                    Head { key: "disk"; text: "Disk"; Layout.preferredWidth: Theme.tui ? Theme.cells(11) : 92 }
                 }
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 1
-                    color: Theme.separator
+                    color: Theme.tui ? Theme.ruleColor : Theme.separator
                 }
 
                 ListView {
@@ -339,10 +347,10 @@ FocusScope {
                         id: tableHover
                     }
                     move: Transition {
-                        NumberAnimation { properties: "y"; duration: Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
+                        NumberAnimation { properties: "y"; duration: Theme.tui ? Theme.slide : Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
                     }
                     displaced: Transition {
-                        NumberAnimation { properties: "y"; duration: Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
+                        NumberAnimation { properties: "y"; duration: Theme.tui ? Theme.slide : Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
                     }
                     add: Transition {
                         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.reduced ? 0 : Theme.fast }
@@ -355,9 +363,10 @@ FocusScope {
                         readonly property bool isPicked: page.system.picked === key
                         readonly property bool going: entry.members.some(member => !!page.system.ending[page.system.processKey(member)])
                         width: table.width
-                        height: 34
-                        radius: 8
-                        color: isPicked ? Theme.raised : rowArea.containsMouse ? Theme.mix(Theme.module, Theme.text, 0.05) : "transparent"
+                        height: Theme.tui ? Math.max(26, Theme.lines(1.6)) : 34
+                        radius: Theme.tui ? Theme.radiusKey : 8
+                        C.Highlight { chosen: row.isPicked; hovered: rowArea.containsMouse }
+                        color: Theme.tui ? "transparent" : isPicked ? Theme.raised : rowArea.containsMouse ? Theme.mix(Theme.module, Theme.text, 0.05) : "transparent"
                         opacity: going ? 0.5 : 1
                         Behavior on color { ColorAnimation { duration: Theme.fast } }
                         Accessible.role: Accessible.Row
@@ -384,19 +393,20 @@ FocusScope {
                             Rectangle {
                                 Layout.preferredWidth: 22
                                 Layout.preferredHeight: 22
-                                radius: 6
-                                color: row.isPicked ? Theme.accent : Theme.keyTile
+                                radius: Theme.tui ? Theme.radiusKey : 6
+                                color: Theme.tui ? Theme.raised : row.isPicked ? Theme.accent : Theme.keyTile
                                 C.Label {
                                     anchors.centerIn: parent
                                     text: row.entry.name.charAt(0).toUpperCase()
-                                    font.pixelSize: 11
+                                    font.pixelSize: Theme.tui ? Theme.caption : 11
                                     font.weight: Font.Bold
-                                    color: row.isPicked ? Theme.accentInk : Theme.textSecondary
+                                    color: !Theme.tui && row.isPicked ? Theme.accentInk : Theme.textSecondary
                                 }
                             }
                             C.Label {
                                 text: row.entry.name + (row.going ? " · ending…" : "")
                                 font.pixelSize: Theme.label
+                                color: Theme.tui && row.isPicked ? Theme.accentText : Theme.text
                                 font.weight: row.isPicked ? Font.DemiBold : Font.Normal
                                 Layout.fillWidth: true
                             }
@@ -407,24 +417,32 @@ FocusScope {
                                 font.family: page.grouped ? Theme.font : Theme.mono
                                 font.features: ({"tnum": 1})
                                 horizontalAlignment: Text.AlignRight
-                                Layout.preferredWidth: 64
+                                Layout.preferredWidth: Theme.tui ? Theme.cells(8) : 64
                             }
                             C.Label {
                                 text: row.entry.user || "several"
                                 color: Theme.textDim
                                 font.pixelSize: Theme.small
-                                Layout.preferredWidth: 72
+                                Layout.preferredWidth: Theme.tui ? Theme.cells(9) : 72
                             }
                             // CPU with a slim bar under it, against the busiest row in the list.
                             Item {
-                                Layout.preferredWidth: 86
+                                Layout.preferredWidth: Theme.tui ? Theme.cells(10) : 86
                                 Layout.fillHeight: true
+                                C.CellBar {
+                                    visible: Theme.tui
+                                    anchors.bottom: parent.bottom
+                                    width: parent.width
+                                    height: thickness
+                                    value: row.entry.cpu / table.cpuTop
+                                }
                                 Rectangle {
+                                    visible: !Theme.tui
                                     anchors.right: parent.right
                                     anchors.bottom: parent.bottom
                                     anchors.bottomMargin: 5
                                     height: 2
-                                    radius: 1
+                                    radius: Theme.tui ? Theme.radiusKey : 1
                                     width: parent.width * Math.min(1, row.entry.cpu / table.cpuTop)
                                     color: Theme.accentLine
                                     Behavior on width { NumberAnimation { duration: Theme.reduced ? 0 : Theme.fast } }
@@ -444,7 +462,7 @@ FocusScope {
                                 font.pixelSize: Theme.label
                                 font.features: ({"tnum": 1})
                                 horizontalAlignment: Text.AlignRight
-                                Layout.preferredWidth: 86
+                                Layout.preferredWidth: Theme.tui ? Theme.cells(10) : 86
                             }
                             C.Label {
                                 text: row.entry.disk === null ? "–" : row.entry.disk === 0 ? "0" : page.system.rate(row.entry.disk)
@@ -452,7 +470,7 @@ FocusScope {
                                 font.pixelSize: Theme.label
                                 font.features: ({"tnum": 1})
                                 horizontalAlignment: Text.AlignRight
-                                Layout.preferredWidth: 92
+                                Layout.preferredWidth: Theme.tui ? Theme.cells(11) : 92
                             }
                         }
                     }
@@ -470,16 +488,22 @@ FocusScope {
 
         // The picked process (or app): what it is and runs, and the ways to end it.
         C.Card {
+            C.Block {
+                id: detailFrame
+                anchors.fill: parent
+                z: -1
+                title: "details"
+            }
             visible: !!page.picked
             Layout.fillWidth: true
             Layout.preferredHeight: detailColumn.implicitHeight + 24
             ColumnLayout {
                 id: detailColumn
                 anchors.fill: parent
-                anchors.leftMargin: 16
-                anchors.rightMargin: 12
-                anchors.topMargin: 12
-                anchors.bottomMargin: 12
+                anchors.leftMargin: Theme.tui ? detailFrame.padding : 16
+                anchors.rightMargin: Theme.tui ? detailFrame.padding : 12
+                anchors.topMargin: Theme.tui ? detailFrame.overhang + detailFrame.topPadding : 12
+                anchors.bottomMargin: Theme.tui ? detailFrame.bottomPadding : 12
                 spacing: 6
                 readonly property var entry: page.picked || page.blank
                 readonly property var info: page.details
@@ -493,7 +517,7 @@ FocusScope {
                     C.Label {
                         text: detailColumn.entry.name
                         font.pixelSize: Theme.lead
-                        font.weight: 650
+                        font.weight: Theme.titleWeight
                         elide: Text.ElideRight
                         Layout.maximumWidth: 320
                     }
@@ -588,6 +612,7 @@ FocusScope {
             }
         }
 
+        C.DashRule { visible: Theme.tui; Layout.fillWidth: true }
         // What the keys do here.
         RowLayout {
             Layout.fillWidth: true
@@ -597,12 +622,14 @@ FocusScope {
                 RowLayout {
                     required property var modelData
                     spacing: 6
-                    C.KeyHint { text: parent.modelData.key }
-                    C.Label { text: parent.modelData.text; color: Theme.textDim; font.pixelSize: Theme.small; elide: Text.ElideNone }
+                    C.KeyHint { text: Theme.tui ? parent.modelData.key.replace(" ", "+") + " " + parent.modelData.text.toLowerCase() : parent.modelData.key }
+                    C.Label { visible: !Theme.tui; text: parent.modelData.text; color: Theme.textDim; font.pixelSize: Theme.small; elide: Text.ElideNone }
                 }
             }
             Item { Layout.fillWidth: true }
             C.Label {
+                Layout.fillWidth: Theme.tui
+                wrapMode: Theme.tui ? Text.WordWrap : Text.NoWrap
                 text: "CPU is a share of the whole processor; Disk shows your own processes"
                 color: Theme.textFaint
                 font.pixelSize: Theme.caption

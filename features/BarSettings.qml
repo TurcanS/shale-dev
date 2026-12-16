@@ -9,7 +9,7 @@ import "../components" as C
 // Settings → Bar: where each item sits, how the bar looks, and the screens it shows on.
 ColumnLayout {
     id: root
-    spacing: 8
+    spacing: Theme.tui ? Theme.lines(0.6) : 8
     readonly property var layout: BarItems.layout(ShellState.setting("barLayout"))
     readonly property var zoneNames: ({left: "Left", center: "Center", right: "Right", hidden: "Hidden"})
     readonly property var order: ["left", "center", "right"]
@@ -66,11 +66,11 @@ ColumnLayout {
         // The pages: a module pill with the current page stretched and lit, as dots or numbers.
         Rectangle {
             id: pages
-            readonly property bool dots: ShellState.setting("workspaceStyle") === "dots"
+            readonly property bool dots: !Theme.tui && ShellState.setting("workspaceStyle") === "dots"
             visible: part.itemId === "workspaces"
             width: pageRow.implicitWidth + 12
             height: 20
-            radius: 6
+            radius: Theme.tui ? Theme.radiusKey : 6
             color: Theme.module
             Row {
                 id: pageRow
@@ -84,7 +84,7 @@ ColumnLayout {
                         anchors.verticalCenter: parent.verticalCenter
                         width: page.index === 0 ? 15 : pages.dots ? 5 : 11
                         height: pages.dots ? 5 : 11
-                        radius: pages.dots ? 2.5 : 4
+                        radius: Theme.tui ? Theme.radiusSegment : pages.dots ? 2.5 : 4
                         color: page.index === 0 ? Theme.accent : pages.dots ? (page.index === 1 ? Theme.textDim : Theme.mix(Theme.key, Theme.textFaint, 0.25)) : "transparent"
                         C.Label {
                             visible: !pages.dots
@@ -92,7 +92,7 @@ ColumnLayout {
                             text: String(page.index + 1)
                             color: page.index === 0 ? Theme.accentInk : Theme.textDim
                             font.family: Theme.mono
-                            font.pixelSize: 7
+                            font.pixelSize: Theme.tui ? Math.round(Theme.caption * 0.7) : 7
                             elide: Text.ElideNone
                         }
                     }
@@ -111,8 +111,8 @@ ColumnLayout {
             C.Label {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Qt.formatDateTime(clockRow.sample, ShellState.setting("clock24h") ? (clockRow.seconds ? "HH:mm:ss" : "HH:mm") : (clockRow.seconds ? "h:mm:ss AP" : "h:mm AP"))
-                font.pixelSize: 9
-                font.weight: 650
+                font.pixelSize: Theme.tui ? Math.round(Theme.caption * 0.9) : 9
+                font.weight: Theme.titleWeight
                 font.features: ({"tnum": 1})
                 elide: Text.ElideNone
             }
@@ -121,7 +121,7 @@ ColumnLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 text: Qt.formatDateTime(clockRow.sample, clockRow.style === "date-time" ? "ddd d MMM" : "ddd")
                 color: Theme.textMuted
-                font.pixelSize: 8
+                font.pixelSize: Theme.tui ? Math.round(Theme.caption * 0.8) : 8
                 elide: Text.ElideNone
             }
         }
@@ -134,14 +134,14 @@ ColumnLayout {
             Rectangle {
                 width: 12
                 height: 12
-                radius: 3.5
+                radius: Theme.tui ? Theme.radiusSegment : 3.5
                 color: Theme.key
             }
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
                 width: 46
                 height: 4
-                radius: 2
+                radius: Theme.round(height)
                 color: Theme.textFaint
                 opacity: 0.6
             }
@@ -162,7 +162,9 @@ ColumnLayout {
         border.width: 1
         border.color: Theme.separator
         clip: true
-        gradient: Gradient {
+        color: Theme.well
+        gradient: Theme.tui ? null : previewGradient
+        property Gradient previewGradient: Gradient {
             orientation: Gradient.Horizontal
             GradientStop { position: 0; color: Theme.mix(Theme.well, Theme.accent, 0.12) }
             GradientStop { position: 1; color: Theme.well }
@@ -175,7 +177,7 @@ ColumnLayout {
             y: root.edge ? 0 : 8
             width: parent.width - 2 * x
             height: 28
-            radius: root.edge ? 0 : 8
+            radius: root.edge ? 0 : Theme.tui ? Theme.radiusBar : 8
             color: Theme.caseColor
             border.width: root.edge ? 0 : 1
             border.color: Theme.hairline
@@ -208,7 +210,7 @@ ColumnLayout {
                             required property var modelData
                             implicitWidth: runRow.implicitWidth + (modelData.status ? 8 : 0)
                             implicitHeight: 20
-                            radius: 6
+                            radius: Theme.tui ? Theme.radiusKey : 6
                             color: modelData.status ? Theme.module : "transparent"
                             Row {
                                 id: runRow
@@ -250,10 +252,12 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: 8
             C.SectionHeader {
+                visible: !Theme.tui
                 text: root.zoneNames[zone.modelData]
                 Layout.topMargin: 2
             }
-            C.Group {
+            SettingsBlock {
+                title: root.zoneNames[zone.modelData].toLowerCase()
                 id: zoneGroup
                 C.Label {
                     visible: zone.ids.length === 0
@@ -306,10 +310,12 @@ ColumnLayout {
         }
     }
     C.SectionHeader {
+        visible: !Theme.tui
         text: "Look"
         Layout.topMargin: 2
     }
-    C.Group {
+    SettingsBlock {
+        title: "look"
         C.ChoiceRow {
             settingKey: "barStyle"
             label: "Style"
@@ -365,10 +371,12 @@ ColumnLayout {
         }
     }
     C.SectionHeader {
+        visible: !Theme.tui
         text: "Behaviour"
         Layout.topMargin: 2
     }
-    C.Group {
+    SettingsBlock {
+        title: "behaviour"
         C.SettingToggle {
             text: "Hide bar over fullscreen windows"
             description: "It comes back when the window leaves fullscreen"
@@ -386,10 +394,12 @@ ColumnLayout {
         }
     }
     C.SectionHeader {
+        visible: !Theme.tui
         text: "Show the bar on"
         Layout.topMargin: 2
     }
-    C.Group {
+    SettingsBlock {
+        title: "show the bar on"
         Repeater {
             model: Quickshell.screens
             C.Toggle {

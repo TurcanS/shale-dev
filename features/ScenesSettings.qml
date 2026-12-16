@@ -9,7 +9,7 @@ import "../components" as C
 // screen.
 ColumnLayout {
     id: page
-    spacing: 8
+    spacing: Theme.tui ? Theme.lines(0.6) : 8
     // The keys each Scene's shortcut is bound to now ({action: keys}), as Settings → Shortcuts lists them.
     property var bound: ({})
     function refreshKeys() {
@@ -31,7 +31,8 @@ ColumnLayout {
     function shortcutText(index) {
         return index < 4 ? keyText("scene " + (index + 1)) : "";
     }
-    C.Group {
+    SettingsBlock {
+        title: "scenes"
         C.SettingRow {
             label: "None"
             description: "The plain desktop: switching to it hides the current Scene's windows and changes no settings"
@@ -40,7 +41,7 @@ ColumnLayout {
     }
     Repeater {
         model: Scenes.list
-        C.Group {
+        SettingsBlock {
             id: group
             required property var modelData
             required property int index

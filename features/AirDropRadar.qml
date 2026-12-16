@@ -12,11 +12,11 @@ Item {
     property bool rings: true
     property int size: 32
     property color color: Theme.accent
-    readonly property bool moving: live && rings && visible && !Theme.reduced && !Theme.lowPower
+    readonly property bool moving: !Theme.tui && live && rings && visible && !Theme.reduced && !Theme.lowPower
     implicitWidth: size
     implicitHeight: size
     Repeater {
-        model: 3
+        model: Theme.tui ? 0 : 3
         Rectangle {
             id: ring
             required property int index
@@ -24,7 +24,7 @@ Item {
             anchors.centerIn: parent
             width: root.size * (1 + phase * 1.1)
             height: width
-            radius: width / 2
+            radius: Theme.round(width)
             color: "transparent"
             border.width: 1.5
             border.color: root.color
@@ -54,7 +54,7 @@ Item {
     }
     Rectangle {
         anchors.fill: parent
-        radius: width / 2
+        radius: Theme.tui ? Theme.radiusKey : Theme.round(width)
         color: root.live ? Theme.accent : Theme.key
         Behavior on color {
             ColorAnimation {

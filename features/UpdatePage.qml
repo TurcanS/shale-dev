@@ -95,13 +95,20 @@ ColumnLayout {
         spacing: 10
         C.Card {
             Layout.fillWidth: true
-            implicitHeight: available.implicitHeight + 2 * Theme.modulePadding + 2
+            C.Block {
+                id: availableFrame
+                anchors.fill: parent
+                z: -1
+                title: "update"
+            }
+            implicitHeight: available.implicitHeight + (Theme.tui ? availableFrame.implicitHeight : 2 * Theme.modulePadding + 2)
             ColumnLayout {
                 id: available
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: Theme.modulePadding + 1
+                anchors.margins: Theme.tui ? availableFrame.padding : Theme.modulePadding + 1
+                anchors.topMargin: Theme.tui ? availableFrame.overhang + availableFrame.topPadding : Theme.modulePadding + 1
                 spacing: Theme.gapM
                 Heading {
                     readonly property var newest: Updates.commits.length ? Updates.commits[0] : null
@@ -141,10 +148,11 @@ ColumnLayout {
             }
         }
         C.SectionHeader {
-            visible: Updates.commits.length > 0
+            visible: !Theme.tui && Updates.commits.length > 0
             text: "What it changes"
         }
-        C.Group {
+        SettingsBlock {
+            title: "what it changes"
             visible: Updates.commits.length > 0
             color: Theme.module
             Repeater {
@@ -179,18 +187,26 @@ ColumnLayout {
         spacing: 10
         C.Card {
             Layout.fillWidth: true
-            implicitHeight: recentHeading.implicitHeight + 2 * Theme.modulePadding + 2
+            C.Block {
+                id: recentHeadingFrame
+                anchors.fill: parent
+                z: -1
+                title: "installed"
+            }
+            implicitHeight: recentHeading.implicitHeight + (Theme.tui ? recentHeadingFrame.implicitHeight : 2 * Theme.modulePadding + 2)
             Heading {
                 id: recentHeading
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: Theme.modulePadding + 1
+                anchors.margins: Theme.tui ? recentHeadingFrame.padding : Theme.modulePadding + 1
+                anchors.topMargin: Theme.tui ? recentHeadingFrame.overhang + recentHeadingFrame.topPadding : Theme.modulePadding + 1
                 title: "Updated  " + (recentSection.recent.from || "") + "  →  " + (recentSection.recent.to || "")
                 note: recentSection.brought.length ? Updates.changes(recentSection.brought.length) + " in this update" : "The list of changes wasn't saved before this update; GitHub has it."
             }
         }
-        C.Group {
+        SettingsBlock {
+            title: "recent changes"
             visible: recentSection.brought.length > 0
             color: Theme.module
             Repeater {

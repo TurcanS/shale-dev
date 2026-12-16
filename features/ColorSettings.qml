@@ -8,7 +8,7 @@ import "../components" as C
 // the panels.
 ColumnLayout {
     id: root
-    spacing: 8
+    spacing: Theme.tui ? Theme.lines(0.6) : 8
     property string error: ""
     readonly property bool fromWallpaper: ShellState.setting("accentFromWallpaper")
     readonly property string accentColor: ShellState.setting("accentColor").toLowerCase()
@@ -59,7 +59,7 @@ ColumnLayout {
     // A chosen swatch or the wallpaper key wears a 2 px ring of its colour, a little away from its edge.
     component Ring: Rectangle {
         property color tint: Theme.accent
-        radius: height / 2
+        radius: Theme.round(height)
         color: "transparent"
         border.width: 2
         border.color: tint
@@ -81,7 +81,7 @@ ColumnLayout {
             }
         }
     }
-    C.Group {
+    SettingsBlock {
         C.SettingRow {
             label: "Accent colour"
             description: root.fromWallpaper ? "Follows the wallpaper on the focused screen" : "Taken from the wallpaper, or fixed"
@@ -93,16 +93,16 @@ ColumnLayout {
                 leftPadding: 10
                 rightPadding: 10
                 labelSize: Theme.small
-                cornerRadius: 14
-                foreground: Theme.text
+                cornerRadius: Theme.tui ? Theme.radiusKey : 14
+                foreground: Theme.tui && selected ? Theme.accentText : Theme.text
                 Layout.rightMargin: 4
                 Accessible.role: Accessible.RadioButton
                 Accessible.checkable: true
                 Accessible.checked: selected
                 onClicked: root.setFromWallpaper(true)
                 background: Rectangle {
-                    radius: 14
-                    color: wallpaperKey.hovered || wallpaperKey.visualFocus || wallpaperKey.down ? Theme.keyHover : Theme.key
+                    radius: Theme.tui ? Theme.radiusKey : 14
+                    color: Theme.tui && wallpaperKey.selected ? Theme.lineSelected : wallpaperKey.hovered || wallpaperKey.visualFocus || wallpaperKey.down ? Theme.keyHover : Theme.key
                     Behavior on color { ColorAnimation { duration: Theme.fast } }
                     C.Raise {
                         resting: true
@@ -111,7 +111,7 @@ ColumnLayout {
                     Ring {
                         anchors.fill: parent
                         anchors.margins: -4
-                        visible: wallpaperKey.selected
+                        visible: !Theme.tui && wallpaperKey.selected
                     }
                 }
             }
@@ -125,7 +125,7 @@ ColumnLayout {
                     implicitWidth: 28
                     implicitHeight: 28
                     padding: 0
-                    cornerRadius: 14
+                    cornerRadius: Theme.tui ? Theme.radiusKey : 14
                     Layout.leftMargin: 2
                     Accessible.role: Accessible.RadioButton
                     Accessible.checkable: true
@@ -136,16 +136,21 @@ ColumnLayout {
                         root.error = "";
                     }
                     background: Rectangle {
-                        radius: 14
+                        radius: Theme.tui ? Theme.radiusKey : 14
                         color: swatch.modelData.color
                         Ring {
                             anchors.fill: parent
                             anchors.margins: -4
-                            visible: swatch.selected || swatch.hovered
+                            visible: !Theme.tui && (swatch.selected || swatch.hovered)
                             tint: swatch.selected ? swatch.modelData.color : Theme.edge
                         }
                     }
-                    contentItem: Item {}
+                    contentItem: C.Icon {
+                        visible: Theme.tui && swatch.selected
+                        name: "check"
+                        color: Theme.accentInk
+                        size: Theme.icon
+                    }
                 }
             }
         }
@@ -156,7 +161,7 @@ ColumnLayout {
             Rectangle {
                 implicitWidth: 20
                 implicitHeight: 20
-                radius: 10
+                radius: Theme.round(height)
                 color: root.validAccent(customField.text.trim()) ? customField.text.trim() : Theme.key
             }
             C.Field {

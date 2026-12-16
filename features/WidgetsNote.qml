@@ -10,6 +10,7 @@ import "../components" as C
 // takes the keyboard, so the add field opens Find with "note " typed; Enter there adds the line here.
 WidgetsCard {
     id: root
+    title: "note"
     padding: 16
     ColumnLayout {
         anchors.fill: parent
@@ -18,8 +19,9 @@ WidgetsCard {
             Layout.fillWidth: true
             spacing: Theme.gapS
             C.Label {
+                visible: !Theme.tui
                 text: "Note"
-                font.pixelSize: 15
+                font.pixelSize: Theme.tui ? Theme.lead : 15
                 font.weight: Font.DemiBold
                 Layout.fillWidth: true
             }
@@ -27,7 +29,7 @@ WidgetsCard {
                 visible: Note.lines.length > 0
                 text: Note.remaining === 0 ? "All done" : Note.remaining + (Note.remaining === 1 ? " item" : " items")
                 color: Theme.textDim
-                font.pixelSize: 12
+                font.pixelSize: Theme.tui ? Theme.small : 12
                 font.features: ({"tnum": 1})
             }
         }
@@ -46,7 +48,7 @@ WidgetsCard {
                 visible: lines.count === 0
                 text: Note.loaded ? "Nothing on the note yet." : ""
                 color: Theme.textDim
-                font.pixelSize: 13
+                font.pixelSize: Theme.tui ? Theme.label : 13
                 width: lines.width
             }
             delegate: Item {
@@ -77,15 +79,15 @@ WidgetsCard {
                         anchors.centerIn: parent
                         width: 14
                         height: 14
-                        radius: 7
-                        color: line.modelData.done ? Theme.accent : check.hovered ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
+                        radius: Theme.tui ? Theme.radiusSegment : 7
+                        color: line.modelData.done ? Theme.accent : check.hovered ? (Theme.tui ? Theme.lineSelected : Qt.rgba(1, 1, 1, 0.08)) : "transparent"
                         border.width: line.modelData.done ? 0 : 1.5
                         border.color: check.hovered ? Theme.textDim : Theme.textFaint
                         C.Icon {
                             anchors.centerIn: parent
                             visible: line.modelData.done
                             name: "check"
-                            size: 10
+                            size: Theme.tui ? Theme.caption : 10
                             color: Theme.accentInk
                         }
                     }
@@ -98,7 +100,7 @@ WidgetsCard {
                     anchors.verticalCenter: parent.verticalCenter
                     text: line.modelData.text
                     color: line.modelData.done ? Theme.textFaint : Theme.text
-                    font.pixelSize: 14
+                    font.pixelSize: Theme.tui ? Theme.body : 14
                     font.strikeout: line.modelData.done
                 }
                 C.Button {
@@ -113,7 +115,7 @@ WidgetsCard {
                     implicitWidth: 20
                     implicitHeight: 20
                     padding: 3
-                    cornerRadius: 6
+                    cornerRadius: Theme.tui ? Theme.radiusKey : 6
                     onClicked: Note.remove(line.index)
                 }
             }
@@ -132,7 +134,7 @@ WidgetsCard {
             }
             background: Rectangle {
                 radius: Theme.radiusKey
-                color: Qt.rgba(1, 1, 1, add.hovered ? 0.09 : 0.06)
+                color: Theme.tui ? (add.hovered ? Theme.keyHover : Theme.well) : Qt.rgba(1, 1, 1, add.hovered ? 0.09 : 0.06)
                 Behavior on color {
                     ColorAnimation {
                         duration: Theme.fast
@@ -144,7 +146,7 @@ WidgetsCard {
                 rightPadding: 10
                 text: "Add a line, then Enter"
                 color: Theme.textFaint
-                font.pixelSize: 13
+                font.pixelSize: Theme.tui ? Theme.label : 13
             }
         }
     }
