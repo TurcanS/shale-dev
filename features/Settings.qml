@@ -33,7 +33,7 @@ FocusScope {
         property: "pageProgress"
         from: 0
         to: 1
-        duration: Theme.panelEnter
+        duration: Theme.tui ? Theme.fast : Theme.panelEnter
         easing.type: Easing.BezierSpline
         easing.bezierCurve: Theme.easeOut
     }
@@ -651,7 +651,7 @@ FocusScope {
                             id: flashAnimation
                             NumberAnimation { target: flash; property: "opacity"; to: 1; duration: Theme.fast }
                             PauseAnimation { duration: 900 }
-                            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: Theme.tui ? Theme.leave : Theme.reduced ? 0 : Theme.lowPower ? 200 : 500 }
+                            NumberAnimation { target: flash; property: "opacity"; to: 0; duration: Theme.tui ? Theme.fast : Theme.reduced ? 0 : Theme.lowPower ? 200 : 500 }
                         }
                     }
                 }

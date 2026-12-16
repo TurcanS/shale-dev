@@ -15,6 +15,7 @@ Item {
     // The small accent number before the title: the key that moves the keyboard here (0 for none).
     property int number: 0
     property string note: ""
+    property bool spinning: false
     // With a hint the note is a key ("mixer ›"); noteClicked() fires on a click.
     property string noteHint: ""
     signal noteClicked()
@@ -113,7 +114,7 @@ Item {
     Rectangle {
         visible: Theme.tui && root.note !== ""
         x: root.width - width - Theme.cells(1.25)
-        width: Math.ceil(noteText.implicitWidth) + Theme.cells(1.5)
+        width: Math.ceil(noteText.implicitWidth) + Theme.cells(1.5) + (Theme.tui && root.spinning ? Theme.icon + Theme.cell : 0)
         height: legend.height
         radius: 3
         color: Theme.legendColor
@@ -131,6 +132,7 @@ Item {
             anchors.centerIn: parent
             text: root.note
             hint: root.noteHint
+            spinning: root.spinning
             flat: true
             labelSize: Theme.small
             foreground: engaged ? Theme.text : Theme.textDim

@@ -3,9 +3,7 @@ import "../core"
 
 // The 40×22 switch: a key-coloured track that turns accent, with a light knob. The knob clicks over past a detent,
 // and the track warms up like a lamp as it turns on. Used by Switch (module headers) and Toggle (rows). TUI draws a
-// smaller 26×14 sliding switch centred in the same box: a track on trackColor (accent at 30 % while on), a 10 px knob
-// in textDim that slides over and turns accent.
-// TUI's knob snaps across in a short crisp step with no overshoot (instant under Calm and when effects are trimmed).
+// smaller 26×14 switch centred in the same box. Its 10 px knob snaps across and turns accent.
 Rectangle {
     id: root
     property bool on: false
@@ -17,7 +15,7 @@ Rectangle {
     color: Theme.tui ? "transparent" : on ? Theme.accent : hot ? Theme.keyHover : Theme.key
     Behavior on color {
         ColorAnimation {
-            duration: Theme.slide
+            duration: Theme.tui ? Theme.fast : Theme.slide
         }
     }
     onOnChanged: if (on) lamp.flash()
@@ -49,13 +47,6 @@ Rectangle {
             height: 10
             radius: 5
             color: root.on ? Theme.accent : root.hot ? Theme.textSecondary : Theme.textDim
-            Behavior on x {
-                NumberAnimation {
-                    duration: Motion.tuiT.knob
-                    easing.type: Easing.BezierSpline
-                    easing.bezierCurve: Motion.tuiEase
-                }
-            }
         }
     }
     Rectangle {

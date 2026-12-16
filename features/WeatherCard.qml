@@ -248,6 +248,11 @@ Rectangle {
                     event.accepted = true;
                 }
             }
+            Loader {
+                active: Theme.tui && root.searchBusy
+                visible: active
+                sourceComponent: C.Spinner {}
+            }
             C.Button {
                 glyph: "close"
                 flat: true
@@ -312,6 +317,7 @@ Rectangle {
             spacing: Theme.gapM
             C.Icon {
                 name: root.weather ? root.weather.current.icon : "cloud"
+                spinning: root.loading
                 size: 30
                 color: Theme.textSecondary
                 opacity: root.weather ? 1 : 0.5

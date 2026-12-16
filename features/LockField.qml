@@ -141,6 +141,7 @@ Item {
     // The round accent key at the end of the field. It answers only once something is typed.
     C.Button {
         id: unlockKey
+        spinning: root.context.busy
         anchors.right: parent.right
         anchors.rightMargin: 6
         anchors.verticalCenter: parent.verticalCenter

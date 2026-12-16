@@ -53,7 +53,7 @@ FocusScope {
     IpcHandler {
         target: "wallpaper-picker"
         function status(): string {
-            return JSON.stringify({count: root.filtered.length, selected: root.selected, path: root.current ? root.current.path : "", activePath: root.activePath, monitor: root.monitor, busy: root.applying, transitionMs: Theme.enter, loading: root.loading, error: Wallpapers.error || root.error});
+            return JSON.stringify({count: root.filtered.length, selected: root.selected, path: root.current ? root.current.path : "", activePath: root.activePath, monitor: root.monitor, busy: root.applying, transitionMs: Theme.tui ? Theme.fast : Theme.enter, loading: root.loading, error: Wallpapers.error || root.error});
         }
         function select(index: int): void {
             if (!root.applying) root.selected = Math.max(0, Math.min(root.filtered.length - 1, index));
@@ -225,7 +225,7 @@ FocusScope {
     property real position: 0
     property bool sliding: true
     Behavior on position {
-        enabled: root.sliding && !Theme.reduced
+        enabled: !Theme.tui && root.sliding && !Theme.reduced
         SmoothedAnimation {
             duration: Theme.slide
             velocity: -1
@@ -379,6 +379,7 @@ FocusScope {
             }
             C.Button {
                 glyph: root.online ? "search" : "refresh"
+                spinning: root.loading && !!root.current
                 flat: true
                 implicitWidth: 32
                 implicitHeight: 32
@@ -538,6 +539,7 @@ FocusScope {
                     C.Icon {
                         anchors.centerIn: parent
                         visible: thumbnail.status !== Image.Ready
+                        spinning: thumbnail.status === Image.Loading
                         name: "palette"
                         size: tile.lead > 0.5 ? 32 : 16
                         color: Theme.textFaint
@@ -605,6 +607,7 @@ FocusScope {
             width: Math.min(420, parent.width - 60)
             glyph: "palette"
             title: root.loading ? "Finding wallpapers…" : root.error && root.online ? "Could not load wallpapers" : search.text ? "No matches" : "Your collection starts here"
+            spinning: root.loading
             description: root.loading ? (root.online ? root.sourceName : "Local collection") : root.error && root.online ? "" : search.text ? "No wallpapers match “" + search.text + "”" : root.online ? root.sourceName : (root.directory || "~/Pictures/Wallpapers")
         }
     }
@@ -748,6 +751,7 @@ FocusScope {
             }
             C.Button {
                 visible: !inUse.visible
+                spinning: root.applying
                 text: Wallpapers.downloading ? "Saving…" : Wallpapers.busy ? "Applying…" : root.isCurrent ? "In use" : root.current && root.current.remote && !root.current.path ? "Save and use" : "Use"
                 accent: !!root.current && !root.isCurrent
                 implicitHeight: 40

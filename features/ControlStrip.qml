@@ -129,6 +129,7 @@ Rectangle {
                             GradientStop { position: 1; color: Theme.accentSoft }
                         }
                         Behavior on height {
+                            enabled: !Theme.tui
                             NumberAnimation {
                                 duration: Theme.fast
                                 easing.type: Easing.OutQuad

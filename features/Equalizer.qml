@@ -73,7 +73,7 @@ Rectangle {
         draft = null;
         ShellState.setSetting("eqBands", values.slice());
         ShellState.setSetting("eqPreset", key);
-        if (!Theme.reduced) {
+        if (!Theme.tui && !Theme.reduced) {
             glide = 0;
             glideAnimation.restart();
         }
@@ -170,6 +170,11 @@ Rectangle {
                 color: Theme.textDim
                 font.pixelSize: Theme.small
                 Layout.fillWidth: true
+            }
+            Loader {
+                active: Theme.tui && root.switching
+                visible: active
+                sourceComponent: C.Spinner {}
             }
             C.Switch {
                 hint: root.eqOn ? "Turn the equalizer off" : "Turn the equalizer on"
@@ -317,6 +322,7 @@ Rectangle {
                                     inset: 3
                                 }
                                 Behavior on width {
+                                    enabled: !Theme.tui
                                     NumberAnimation {
                                         duration: Theme.fast
                                     }

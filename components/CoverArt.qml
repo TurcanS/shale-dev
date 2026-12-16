@@ -20,6 +20,7 @@ ClippingRectangle {
         anchors.centerIn: parent
         visible: !root.ready
         name: "music"
+        spinning: cover.status === Image.Loading
         size: root.glyphSize
         color: Theme.textDim
     }

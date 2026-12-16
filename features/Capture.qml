@@ -521,15 +521,20 @@ FocusScope {
                             id: actionRow
                             anchors.centerIn: parent
                             spacing: 10
+                            Loader {
+                                active: Theme.tui && (root.pending || root.recordingActive)
+                                visible: active
+                                sourceComponent: C.Spinner {}
+                            }
                             Rectangle {
                                 id: recordingDot
-                                visible: root.recordingActive && !root.pending
+                                visible: !Theme.tui && root.recordingActive && !root.pending
                                 Layout.preferredWidth: 10
                                 Layout.preferredHeight: 10
                                 radius: 5
                                 color: Theme.danger
                                 SequentialAnimation on opacity {
-                                    running: root.recordingActive && !Theme.reduced && !Theme.lowPower
+                                    running: !Theme.tui && root.recordingActive && !Theme.reduced && !Theme.lowPower
                                     loops: Animation.Infinite
                                     onRunningChanged: if (!running) recordingDot.opacity = 1
                                     PropertyAction { value: 1 }

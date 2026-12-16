@@ -101,7 +101,7 @@ ColumnLayout {
                     opacity: artwork.status === Image.Ready ? 1 : 0
                     Behavior on opacity {
                         NumberAnimation {
-                            duration: Theme.enter
+                            duration: Theme.tui ? Theme.fast : Theme.enter
                         }
                     }
                 }
@@ -119,7 +119,7 @@ ColumnLayout {
                     opacity: status === Image.Ready ? 1 : 0
                     Behavior on opacity {
                         NumberAnimation {
-                            duration: Theme.enter
+                            duration: Theme.tui ? Theme.fast : Theme.enter
                         }
                     }
                 }
@@ -143,6 +143,7 @@ ColumnLayout {
                     y: 75 - height / 2
                     visible: artwork.status !== Image.Ready
                     name: "music"
+                    spinning: artwork.status === Image.Loading
                     size: 30
                     color: Theme.textDim
                 }

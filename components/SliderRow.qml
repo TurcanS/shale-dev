@@ -219,6 +219,7 @@ RowLayout {
                 radius: width / 2
                 color: Theme.knob
                 Behavior on width {
+                    enabled: !Theme.tui
                     NumberAnimation {
                         duration: Theme.fast
                     }

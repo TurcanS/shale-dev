@@ -55,7 +55,7 @@ Item {
     Rectangle {
         anchors.fill: parent
         radius: Theme.tui ? Theme.radiusKey : Theme.round(width)
-        color: root.live ? Theme.accent : Theme.key
+        color: root.live ? (Theme.tui ? Theme.accentSoft : Theme.accent) : Theme.key
         Behavior on color {
             ColorAnimation {
                 duration: Theme.fast
@@ -64,6 +64,7 @@ Item {
         C.Icon {
             anchors.centerIn: parent
             name: "airdrop"
+            spinning: root.live
             size: Math.round(root.size * 0.55)
             color: root.live ? Theme.accentInk : Theme.text
         }

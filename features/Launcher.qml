@@ -886,6 +886,7 @@ FocusScope {
                     width: parent.width - 40
                     visible: list.count === 0 && !root.calculatorQuery && root.mode !== "emoji"
                     glyph: root.mode === "files" ? "folder" : root.mode === "run" ? "terminal" : "search"
+                    spinning: root.mode === "files" && root.filesBusy
                     title: root.mode === "files" ? (!root.term ? "Search your files" : root.filesBusy ? "Searching…" : root.filesError ? "Search failed" : "No matching files")
                         : root.mode === "web" ? "Search the web"
                         : root.mode === "run" ? "Run a command"
@@ -960,6 +961,7 @@ FocusScope {
                     visible: grid.count === 0
                     glyph: "search"
                     title: root.emojiData.length ? "No matching emoji" : "Loading emoji…"
+                    spinning: !root.emojiData.length
                     description: root.emojiData.length ? "Try a simpler word, such as heart or smile." : ""
                 }
             }

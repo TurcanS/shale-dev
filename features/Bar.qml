@@ -45,7 +45,7 @@ PanelWindow {
         trayMenu: menu
         onScreen: barWindow.visible && !ShellState.locked
         opacity: barWindow.arrival
-        transform: Translate { y: -(1 - barWindow.arrival) * 14 }
+        transform: Translate { y: Theme.tui ? 0 : -(1 - barWindow.arrival) * 14 }
     }
     // Lifts away as the desktop folds into the lock screen, and drops back in just behind the reveal after an unlock.
     property real arrival: 1
@@ -68,17 +68,17 @@ PanelWindow {
         target: barWindow
         property: "arrival"
         to: 0
-        duration: Theme.reduced ? 0 : Theme.lowPower ? 140 : 240
+        duration: Theme.tui ? Theme.fast : Theme.reduced ? 0 : Theme.lowPower ? 140 : 240
         easing.type: Easing.InCubic
     }
     SequentialAnimation {
         id: arrive
-        PauseAnimation { duration: Theme.reduced ? 0 : 180 }
+        PauseAnimation { duration: Theme.tui || Theme.reduced ? 0 : 180 }
         NumberAnimation {
             target: barWindow
             property: "arrival"
             to: 1
-            duration: Theme.reduced ? 0 : Theme.lowPower ? 200 : 420
+            duration: Theme.tui ? Theme.fast : Theme.reduced ? 0 : Theme.lowPower ? 200 : 420
             easing.type: Easing.OutCubic
         }
     }

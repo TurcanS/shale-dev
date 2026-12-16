@@ -122,6 +122,7 @@ ColumnLayout {
                 text: "Check again"
                 implicitHeight: 32
                 enabled: !AirDrop.checking
+                spinning: AirDrop.checking
                 onClicked: AirDrop.checkComputer()
             }
         }
@@ -131,6 +132,7 @@ ColumnLayout {
             description: AirDrop.looking ? "Wait for the send to finish first" : "Reconnects the network AirDrop paused (airdrop recover); asks for your password"
             C.Button {
                 text: AirDrop.recovering ? "Giving it back…" : "Give Wi-Fi back"
+                spinning: AirDrop.recovering
                 implicitHeight: 32
                 enabled: !AirDrop.recovering && !AirDrop.looking
                 onClicked: AirDrop.recover()

@@ -8,6 +8,7 @@ ColumnLayout {
     id: root
     property string title: "Nothing here yet"
     property string description: ""
+    property bool spinning: false
     property string glyph: "grid"
     spacing: Theme.tui ? Theme.lines(0.3) : Theme.gapS
     GlyphTile {
@@ -22,6 +23,7 @@ ColumnLayout {
     Icon {
         visible: Theme.tui
         name: root.glyph
+        spinning: root.spinning
         size: Theme.heading
         color: Theme.textFaint
         Layout.alignment: Qt.AlignHCenter

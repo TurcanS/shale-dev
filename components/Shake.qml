@@ -8,9 +8,9 @@ Translate {
     // Widest swing in pixels, at the start.
     property real amplitude: 6
     property real phase: 1
-    x: Motion.reduced ? 0 : root.amplitude * (Motion.calm ? 0.6 : 1) * Math.sin(root.phase * Math.PI * 7) * (1 - root.phase)
+    x: Theme.tui || Motion.reduced ? 0 : root.amplitude * (Motion.calm ? 0.6 : 1) * Math.sin(root.phase * Math.PI * 7) * (1 - root.phase)
     function start() {
-        if (!Motion.reduced)
+        if (!Theme.tui && !Motion.reduced)
             run.restart();
     }
     property NumberAnimation run: NumberAnimation {

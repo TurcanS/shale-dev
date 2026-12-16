@@ -24,7 +24,7 @@ PanelWindow {
     }
     margins.top: ShellState.barBottomOn(window.screen ? window.screen.name : "") + 9
     margins.right: 12
-    implicitWidth: Math.min(392, screen.width - 24)
+    implicitWidth: !screen ? 1 : Math.min(392, screen.width - 24)
     implicitHeight: Math.max(1, stack.implicitHeight)
     visible: shown || stack.leaving > 0
     color: "transparent"
@@ -69,7 +69,7 @@ PanelWindow {
         readonly property bool ended: ["done", "link", "declined", "missed", "failed", "cancelled"].indexOf(phase) >= 0
         readonly property bool good: phase === "done" || phase === "link"
         Layout.fillWidth: true
-        implicitHeight: (face.implicitHeight + 28) * reveal
+        implicitHeight: (face.implicitHeight + 28) * (Theme.tui ? 1 : reveal)
         clip: true
         focus: true
         // Arrives dropping in from under the bar; leaves folding up.
@@ -77,9 +77,11 @@ PanelWindow {
         property bool leaving: false
         Component.onCompleted: reveal = 1
         Behavior on reveal {
+            enabled: !Motion.tuiOff
             NumberAnimation {
-                duration: card.leaving ? Theme.leave + 60 : Theme.enter + 60
-                easing.type: card.leaving ? Easing.InCubic : Easing.OutBack
+                duration: Theme.tui ? (card.leaving ? Motion.tuiT.wipeOut : Motion.tuiT.wipeIn)
+                         : card.leaving ? Theme.leave + 60 : Theme.enter + 60
+                easing.type: Theme.tui ? Easing.Linear : card.leaving ? Easing.InCubic : Easing.OutBack
                 easing.overshoot: 1.1
                 onRunningChanged: if (!running && card.leaving) {
                     stack.leaving = Math.max(0, stack.leaving - 1);
@@ -93,7 +95,7 @@ PanelWindow {
             leaving = true;
             stack.leaving++;
             reveal = 0;
-            if (Theme.reduced) {
+            if (Motion.tuiOff || Theme.reduced) {
                 stack.leaving = Math.max(0, stack.leaving - 1);
                 AirDrop.dismiss(card.key);
             }
@@ -124,12 +126,15 @@ PanelWindow {
         Rectangle {
             id: surface
             anchors.fill: parent
-            // TUI: a small solid case, its frame in the accent while it asks; it fades in without moving.
+            // TUI: a small solid case, its frame in the accent while it asks; it prints in place.
             radius: Theme.tui ? Theme.radiusCase : 18
             color: Theme.tui ? Theme.caseColor : Theme.module
             border.width: 1
             border.color: card.phase === "asking" ? (Theme.tui ? Theme.frameFocused : Theme.accentLine) : Theme.cardEdge
-            opacity: card.reveal
+            opacity: Motion.tuiFull ? (card.reveal > 0 ? 1 : 0) : card.reveal
+            C.Wipe {
+                progress: card.reveal
+            }
             transform: Translate {
                 y: Theme.reduced || Theme.tui ? 0 : (1 - card.reveal) * -12
             }
@@ -167,7 +172,7 @@ PanelWindow {
                             value: shown
                             Behavior on shown {
                                 NumberAnimation {
-                                    duration: Theme.reduced ? 0 : 1000
+                                    duration: Theme.tui || Theme.reduced ? 0 : 1000
                                 }
                             }
                         }
@@ -186,6 +191,7 @@ PanelWindow {
                             C.Icon {
                                 anchors.centerIn: parent
                                 name: card.good ? "check" : card.ended ? "close" : Words.deviceGlyph(card.kind)
+                                spinning: window.shown && (card.phase === "accepted" || card.phase === "receiving")
                                 size: Theme.tui ? Theme.iconLarge : 19
                                 color: Theme.tui ? (card.ended ? Theme.textDim : Theme.accentText)
                                      : card.good ? Theme.accentInk : card.ended ? Theme.textDim : Theme.accentText
@@ -315,7 +321,7 @@ PanelWindow {
                         color: Theme.accent
                         Behavior on fraction {
                             NumberAnimation {
-                                duration: Theme.reduced ? 0 : 220
+                                duration: Theme.tui || Theme.reduced ? 0 : 220
                                 easing.type: Easing.OutCubic
                             }
                         }
@@ -328,7 +334,7 @@ PanelWindow {
                         radius: 3
                         color: Theme.accentLine
                         NumberAnimation on x {
-                            running: card.phase === "accepted" && !Theme.reduced && !Theme.lowPower
+                            running: !Theme.tui && card.phase === "accepted" && !Theme.reduced && !Theme.lowPower
                             from: -card.width * 0.25
                             to: card.width
                             duration: 1200

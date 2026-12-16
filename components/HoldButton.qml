@@ -100,7 +100,8 @@ C.Button {
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            width: parent.width * root.progress
+            width: Motion.tuiFull ? Math.min(parent.width, Motion.steps(parent.width * root.progress, Theme.cell))
+                 : Theme.tui ? (root.progress >= 1 ? parent.width : 0) : parent.width * root.progress
             clip: true
 
             Rectangle {

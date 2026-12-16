@@ -979,10 +979,10 @@ FocusScope {
                         }
                         // Rows slide to their new places; the ones that leave or arrive fade.
                         move: Transition {
-                            NumberAnimation { properties: "y"; duration: Theme.tui ? Theme.slide : Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
+                            NumberAnimation { properties: "y"; duration: Theme.tui || Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
                         }
                         displaced: Transition {
-                            NumberAnimation { properties: "y"; duration: Theme.tui ? Theme.slide : Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
+                            NumberAnimation { properties: "y"; duration: Theme.tui || Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
                         }
                         add: Transition {
                             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.reduced ? 0 : Theme.fast }
@@ -1025,8 +1025,14 @@ FocusScope {
                                     Layout.preferredHeight: 20
                                     radius: Theme.tui ? Theme.radiusKey : 6
                                     color: Theme.tui ? Theme.raised : Theme.key
+                                    Loader {
+                                        anchors.centerIn: parent
+                                        active: Theme.tui && processRow.going
+                                        sourceComponent: C.Spinner {}
+                                    }
                                     C.Label {
                                         anchors.centerIn: parent
+                                        visible: !Theme.tui || !processRow.going
                                         text: processRow.process.name.charAt(0).toUpperCase()
                                         font.pixelSize: Theme.tui ? Theme.caption : 10
                                         font.weight: Font.Bold

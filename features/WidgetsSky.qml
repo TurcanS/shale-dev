@@ -39,6 +39,7 @@ WidgetsCard {
             spacing: 10
             C.Icon {
                 name: root.current ? root.current.icon : "cloud"
+                spinning: root.live && !root.current
                 size: Theme.tui ? Theme.headline : 26
                 color: Theme.textSecondary
                 opacity: root.current ? 1 : 0.5
@@ -63,7 +64,7 @@ WidgetsCard {
                     Layout.fillWidth: true
                 }
                 C.Label {
-                    text: root.current ? "Feels " + root.degrees(root.current.feelsLike) : root.location.name || ""
+                    text: root.current ? "Feels " + root.degrees(root.current.feelsLike) : root.location?.name || ""
                     color: Theme.textDim
                     font.pixelSize: Theme.tui ? Theme.small : 12
                     Layout.fillWidth: true
