@@ -8,7 +8,7 @@ import "../core/sky.js" as Sky
 import "../components" as C
 
 // The sky module of Clock and sky: weather for one chosen city and the sun's path over it. Nothing is requested
-// until a city is chosen.
+// until a city is chosen. TUI: a block titled "weather" with the city as its note; plain keys, no tiles.
 Rectangle {
     id: root
     readonly property var location: ShellState.setting("weatherLocation")
@@ -32,8 +32,17 @@ Rectangle {
     property bool menuOpen: false
     readonly property int now: Math.floor(clock.stamp / 1000)
     radius: Theme.radiusModule
-    color: Theme.module
-    implicitHeight: body.implicitHeight + 24
+    color: Theme.tui ? "transparent" : Theme.module
+    implicitHeight: body.implicitHeight + 24 + frame.overhang
+    C.Block {
+        id: frame
+        visible: Theme.tui
+        anchors.fill: parent
+        z: -1
+        scope: root
+        title: "weather"
+        note: root.place && !root.searching ? String(root.place.name || "").toLowerCase() : ""
+    }
     readonly property var place: preview ? preview.location || null : hasLocation ? location : null
     // The city's UTC offset from the forecast (seconds), and how far its clock runs ahead of this one (ms).
     readonly property var utcOffset: weather && typeof weather.utcOffset === "number" ? weather.utcOffset : null
@@ -166,9 +175,9 @@ Rectangle {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.topMargin: 12
-        anchors.leftMargin: 14
-        anchors.rightMargin: 14
+        anchors.topMargin: 12 + frame.overhang
+        anchors.leftMargin: Theme.tui ? Theme.cells(1.25) : 14
+        anchors.rightMargin: Theme.tui ? Theme.cells(1.25) : 14
         spacing: 6
 
         // No city yet: a quiet invitation instead of an empty module.
@@ -200,7 +209,7 @@ Rectangle {
             }
             C.Button {
                 text: "Add city"
-                implicitHeight: 32
+                implicitHeight: Theme.tui ? 26 : 32
                 onClicked: root.startSearch()
             }
         }
@@ -213,14 +222,15 @@ Rectangle {
             C.Field {
                 id: searchField
                 Layout.fillWidth: true
-                implicitHeight: 36
+                implicitHeight: Theme.tui ? 30 : 36
                 placeholderText: "Search for a city"
                 Accessible.name: "Search for a city"
                 background: Rectangle {
                     radius: Theme.radiusKey
                     color: Theme.well
                     border.width: 1
-                    border.color: searchField.activeFocus ? Theme.accentLine : "transparent"
+                    border.color: Theme.tui ? (searchField.activeFocus ? Theme.frameFocused : Theme.frameColor)
+                                : searchField.activeFocus ? Theme.accentLine : "transparent"
                 }
                 onTextChanged: {
                     root.query = text;
@@ -241,8 +251,8 @@ Rectangle {
             C.Button {
                 glyph: "close"
                 flat: true
-                implicitWidth: 32
-                implicitHeight: 32
+                implicitWidth: Theme.tui ? 26 : 32
+                implicitHeight: Theme.tui ? 26 : 32
                 hint: "Cancel search"
                 onClicked: root.stopSearch()
             }
@@ -267,7 +277,7 @@ Rectangle {
                     required property var modelData
                     required property int index
                     Layout.fillWidth: true
-                    implicitHeight: 42
+                    implicitHeight: Theme.tui ? Theme.lines(2.1) : 42
                     flat: true
                     // Enter picks the first match, so mark it.
                     selected: index === 0
@@ -310,7 +320,7 @@ Rectangle {
                 visible: !!root.weather
                 text: root.weather ? root.degrees(root.weather.current.temperature) : ""
                 font.pixelSize: 28
-                font.weight: 650
+                font.weight: Theme.tui ? Font.Bold : 650
                 font.features: ({"tnum": 1})
             }
             ColumnLayout {
@@ -372,16 +382,16 @@ Rectangle {
                 visible: !root.weather && !root.loading
                 glyph: "refresh"
                 flat: true
-                implicitWidth: 28
-                implicitHeight: 28
+                implicitWidth: Theme.tui ? 24 : 28
+                implicitHeight: Theme.tui ? 24 : 28
                 hint: "Try again"
                 onClicked: root.refresh(true)
             }
             C.Button {
                 glyph: "more"
                 flat: true
-                implicitWidth: 28
-                implicitHeight: 28
+                implicitWidth: Theme.tui ? 24 : 28
+                implicitHeight: Theme.tui ? 24 : 28
                 selected: root.menuOpen
                 hint: "Weather options"
                 Layout.leftMargin: -4
@@ -398,13 +408,13 @@ Rectangle {
             C.Button {
                 text: "Change city"
                 glyph: "search"
-                implicitHeight: 32
+                implicitHeight: Theme.tui ? 26 : 32
                 Layout.fillWidth: true
                 onClicked: root.startSearch()
             }
             C.Button {
                 text: root.units === "metric" ? "Use °F" : "Use °C"
-                implicitHeight: 32
+                implicitHeight: Theme.tui ? 26 : 32
                 Accessible.name: root.units === "metric" ? "Show temperatures in Fahrenheit" : "Show temperatures in Celsius"
                 onClicked: {
                     root.menuOpen = false;
@@ -413,8 +423,8 @@ Rectangle {
             }
             C.Button {
                 glyph: "trash"
-                implicitWidth: 32
-                implicitHeight: 32
+                implicitWidth: Theme.tui ? 26 : 32
+                implicitHeight: Theme.tui ? 26 : 32
                 hint: "Remove weather"
                 onClicked: root.remove()
             }
@@ -461,7 +471,7 @@ Rectangle {
                 y: 52 - 46 * Math.sin(arc.angle) - height / 2
                 width: 12
                 height: 12
-                radius: 6
+                radius: Theme.round(12)
                 color: root.sky.up ? Theme.accent : Theme.module
                 border.width: 2
                 border.color: Theme.accent

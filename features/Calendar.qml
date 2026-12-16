@@ -3,7 +3,8 @@ import QtQuick.Layouts
 import "../core"
 import "../components" as C
 
-// Clock and sky: the month, the picked day, and the weather with the sun's path.
+// Clock and sky: the month, the picked day, and the weather with the sun's path. TUI: each in a block, the month and
+// the day as the blocks' titles; today filled with the accent like the bar's page, the picked day on the accent wash.
 FocusScope {
     id: root
     readonly property string title: Qt.formatDateTime(today, "dddd d")
@@ -106,8 +107,17 @@ FocusScope {
         spacing: 10
         // Month: title, Today and ‹ ›, the weekdays, then six weeks.
         C.Card {
+            id: monthCard
             Layout.fillWidth: true
-            implicitHeight: monthColumn.implicitHeight + 24
+            implicitHeight: monthColumn.implicitHeight + 24 + monthFrame.overhang
+            C.Block {
+                id: monthFrame
+                visible: Theme.tui
+                anchors.fill: parent
+                z: -1
+                scope: monthCard
+                title: Qt.formatDateTime(root.month, "MMMM yyyy").toLowerCase()
+            }
             WheelHandler {
                 property double lastShift: 0
                 onWheel: event => {
@@ -122,14 +132,16 @@ FocusScope {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.topMargin: 12
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
+                anchors.topMargin: 12 + monthFrame.overhang
+                anchors.leftMargin: Theme.tui ? Theme.cells(1.25) : 14
+                anchors.rightMargin: Theme.tui ? Theme.cells(1.25) : 14
                 spacing: 6
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
                     C.Label {
+                        // TUI: the month is the block's title.
+                        opacity: Theme.tui ? 0 : 1
                         text: Qt.formatDateTime(root.month, "MMMM yyyy")
                         font.pixelSize: Theme.body
                         font.weight: Font.DemiBold
@@ -137,29 +149,29 @@ FocusScope {
                     }
                     C.Button {
                         text: "Today"
-                        implicitHeight: 26
+                        implicitHeight: Theme.tui ? 24 : 26
                         leftPadding: 10
                         rightPadding: 10
                         labelSize: Theme.small
-                        cornerRadius: 8
+                        cornerRadius: Theme.tui ? Theme.radiusKey : 8
                         hint: "Go to today · Home"
                         onClicked: root.goToday()
                     }
                     C.Button {
                         glyph: "back"
                         implicitWidth: 26
-                        implicitHeight: 26
+                        implicitHeight: Theme.tui ? 24 : 26
                         padding: 7
-                        cornerRadius: 8
+                        cornerRadius: Theme.tui ? Theme.radiusKey : 8
                         hint: "Previous month · Page Up"
                         onClicked: root.shift(-1)
                     }
                     C.Button {
                         glyph: "chevron"
                         implicitWidth: 26
-                        implicitHeight: 26
+                        implicitHeight: Theme.tui ? 24 : 26
                         padding: 7
-                        cornerRadius: 8
+                        cornerRadius: Theme.tui ? Theme.radiusKey : 8
                         hint: "Next month · Page Down"
                         onClicked: root.shift(1)
                     }
@@ -226,8 +238,8 @@ FocusScope {
                                     anchors.centerIn: parent
                                     width: 28
                                     height: 28
-                                    radius: 9
-                                    color: cell.isToday ? Theme.accent : cell.isPicked ? Theme.raised : cell.hovered || cell.down ? cell.wash : "transparent"
+                                    radius: Theme.tui ? Theme.radiusSegment : 9
+                                    color: cell.isToday ? Theme.accent : cell.isPicked ? (Theme.tui ? Theme.accentSoft : Theme.raised) : cell.hovered || cell.down ? cell.wash : "transparent"
                                     Behavior on color {
                                         ColorAnimation {
                                             duration: Theme.fast
@@ -240,9 +252,10 @@ FocusScope {
                             }
                             contentItem: C.Label {
                                 text: cell.text
-                                color: cell.isToday ? Theme.accentInk : cell.outside ? Theme.mix(Theme.module, Theme.textDim, 0.4) : Theme.text
+                                color: cell.isToday ? Theme.accentInk : cell.outside ? (Theme.tui ? Theme.textFaint : Theme.mix(Theme.module, Theme.textDim, 0.4))
+                                     : Theme.tui && cell.isPicked ? Theme.accentText : Theme.text
                                 font.pixelSize: Theme.label
-                                font.weight: cell.isToday ? Font.Bold : Font.Medium
+                                font.weight: cell.isToday ? Font.Bold : Theme.tui ? Font.Normal : Font.Medium
                                 font.features: ({"tnum": 1})
                                 horizontalAlignment: Text.AlignHCenter
                             }
@@ -253,21 +266,32 @@ FocusScope {
         }
         // The picked day. Shale reads no calendars yet, so this says where the day sits and offers to copy it.
         C.Card {
+            id: agendaCard
             Layout.fillWidth: true
-            implicitHeight: agendaColumn.implicitHeight + 24
+            implicitHeight: agendaColumn.implicitHeight + 24 + agendaFrame.overhang
+            C.Block {
+                id: agendaFrame
+                visible: Theme.tui
+                anchors.fill: parent
+                z: -1
+                scope: agendaCard
+                title: (root.pickedToday ? "Today" : Qt.formatDateTime(root.picked, "dddd d MMMM")).toLowerCase()
+            }
             ColumnLayout {
                 id: agendaColumn
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.topMargin: 12
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
+                anchors.topMargin: 12 + agendaFrame.overhang
+                anchors.leftMargin: Theme.tui ? Theme.cells(1.25) : 14
+                anchors.rightMargin: Theme.tui ? Theme.cells(1.25) : 14
                 spacing: 8
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
                     C.Label {
+                        // TUI: the day is the block's title.
+                        opacity: Theme.tui ? 0 : 1
                         text: root.pickedToday ? "Today" : Qt.formatDateTime(root.picked, "dddd d MMMM")
                         font.pixelSize: Theme.body
                         font.weight: Font.DemiBold
@@ -281,7 +305,7 @@ FocusScope {
                         leftPadding: 8
                         rightPadding: 8
                         labelSize: Theme.small
-                        cornerRadius: 8
+                        cornerRadius: Theme.tui ? Theme.radiusKey : 8
                         Accessible.name: "Copy " + Qt.formatDateTime(root.picked, "dddd, d MMMM yyyy")
                         onClicked: root.copy(Qt.formatDateTime(root.picked, "yyyy-MM-dd"), "Date copied · " + Qt.formatDateTime(root.picked, "yyyy-MM-dd"))
                     }
@@ -293,7 +317,7 @@ FocusScope {
                         leftPadding: 8
                         rightPadding: 8
                         labelSize: Theme.small
-                        cornerRadius: 8
+                        cornerRadius: Theme.tui ? Theme.radiusKey : 8
                         Accessible.name: "Copy current time"
                         onClicked: root.copy(Qt.formatDateTime(new Date(), ShellState.timeFormat), "Time copied")
                     }
@@ -304,10 +328,11 @@ FocusScope {
                     Layout.fillWidth: true
                     spacing: 10
                     Rectangle {
-                        Layout.preferredWidth: 32
+                        Layout.preferredWidth: Theme.tui ? Theme.cells(2) : 32
                         Layout.preferredHeight: 32
-                        radius: 8
-                        color: Theme.keyTile
+                        radius: Theme.tui ? Theme.radiusKey : 8
+                        // TUI: no tile; the glyph alone.
+                        color: Theme.tui ? "transparent" : Theme.keyTile
                         C.Icon {
                             anchors.centerIn: parent
                             name: "calendar"
