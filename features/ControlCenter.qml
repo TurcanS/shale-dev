@@ -118,7 +118,7 @@ FocusScope {
             implicitWidth: Theme.tui ? 24 : 32
             implicitHeight: Theme.tui ? 22 : 32
             flat: Theme.tui
-            padding: Theme.tui ? 0 : 6
+            padding: Theme.tui ? 0 : 8
             // TUI: a small header key that lights under the pointer.
             background: Rectangle {
                 radius: Theme.radiusKey
@@ -144,7 +144,7 @@ FocusScope {
             hint: "Refresh"
             implicitWidth: Theme.tui ? 24 : 32
             implicitHeight: Theme.tui ? 22 : 32
-            padding: Theme.tui ? 0 : 6
+            padding: Theme.tui ? 0 : 8
             enabled: !root.busy && !Updates.checking
             onClicked: root.refresh(true)
         }
