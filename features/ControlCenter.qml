@@ -130,7 +130,6 @@ FocusScope {
                 }
                 C.Raise {
                     resting: true
-                    shown: !Theme.tui
                     sunk: settingsKey.sunk
                 }
             }

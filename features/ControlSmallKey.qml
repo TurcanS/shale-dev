@@ -2,8 +2,8 @@ import QtQuick
 import "../core"
 import "../components" as C
 
-// A 28 px key inside modules (Scan, Forget, +5 min). TUI: C.Button's own "[ Scan ]", the primary one inverse while
-// engaged.
+// A 28 px key inside modules (Scan, Forget, +5 min). TUI: a small rounded key outlined in the frame colour, washed
+// under the pointer, the primary one filled with the accent and an "on" one washed with it.
 C.Button {
     id: smallKey
     property color rest: Theme.key
@@ -13,10 +13,15 @@ C.Button {
     topPadding: 0
     bottomPadding: 0
     labelSize: Theme.small
-    cornerRadius: Theme.tui ? 0 : 8
+    cornerRadius: Theme.tui ? Theme.radiusKey : 8
     background: Rectangle {
+        readonly property bool lit: smallKey.hovered || smallKey.down || smallKey.visualFocus
         radius: smallKey.cornerRadius
-        color: Theme.tui ? "transparent" : !smallKey.enabled ? Theme.key : smallKey.accent ? (smallKey.hovered || smallKey.down ? Theme.accentHover : Theme.accent) : smallKey.rest
+        border.width: Theme.tui && !smallKey.accent && !smallKey.selected ? 1 : 0
+        border.color: Theme.frameColor
+        color: Theme.tui ? (!smallKey.enabled ? "transparent" : smallKey.inverse ? (lit ? Theme.accentHover : Theme.accent)
+                            : smallKey.selected ? Theme.accentSoft : lit ? smallKey.wash : "transparent")
+             : !smallKey.enabled ? Theme.key : smallKey.accent ? (smallKey.hovered || smallKey.down ? Theme.accentHover : Theme.accent) : smallKey.rest
         Behavior on color {
             ColorAnimation {
                 duration: Theme.fast
@@ -38,10 +43,6 @@ C.Button {
                     duration: Theme.fast
                 }
             }
-        }
-        C.Highlight {
-            line: true
-            inverse: smallKey.inverse
         }
     }
 }

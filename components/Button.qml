@@ -198,7 +198,8 @@ AbstractButton {
         RowLayout {
             id: contents
             anchors.centerIn: parent
-            width: Math.min(parent.width, implicitWidth)
+            // Whole pixels: TUI's cell is fractional, and a label a fraction short of its text would elide.
+            width: Math.min(parent.width, Math.ceil(implicitWidth))
             spacing: Theme.tui ? 0 : Theme.gapS
             C.Icon {
                 id: glyphIcon

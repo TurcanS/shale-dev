@@ -112,7 +112,7 @@ Rectangle {
                 root.apply();
         }, {owner: root})
 
-    implicitHeight: column.implicitHeight + (Theme.tui ? 0 : 24)
+    implicitHeight: column.implicitHeight + (Theme.tui ? frame.overhang + frame.topPadding + frame.bottomPadding : 24)
     radius: Theme.radiusModule
     color: Theme.tui ? "transparent" : Theme.module
 
@@ -137,15 +137,26 @@ Rectangle {
         onTriggered: root.commit()
     }
 
+    // TUI: a block titled "equalizer", its state on the edge.
+    C.Block {
+        id: frame
+        anchors.fill: parent
+        z: -1
+        title: "equalizer"
+        note: stateLabel.text
+    }
     ColumnLayout {
         id: column
         anchors.fill: parent
-        anchors.margins: Theme.tui ? 0 : 12
+        anchors.margins: Theme.tui ? frame.padding : 12
+        anchors.topMargin: Theme.tui ? frame.overhang + frame.topPadding : 12
+        anchors.bottomMargin: Theme.tui ? frame.bottomPadding : 12
         spacing: Theme.tui ? Theme.lines(0.5) : 10
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.tui ? Theme.cell : Theme.gapS
             C.Label {
+                visible: !Theme.tui
                 text: "Equalizer"
                 color: Theme.tui ? Theme.textDim : Theme.text
                 font.pixelSize: Theme.tui ? Theme.label : Theme.lead
@@ -153,7 +164,9 @@ Rectangle {
                 elide: Text.ElideNone
             }
             C.Label {
+                id: stateLabel
                 text: root.switching ? (root.eqOn ? "starting…" : "turning off…") : root.eqOn ? "all audio" : "off"
+                opacity: Theme.tui ? 0 : 1
                 color: Theme.textDim
                 font.pixelSize: Theme.small
                 Layout.fillWidth: true

@@ -6,8 +6,9 @@ import "../components" as C
 
 // One Bluetooth device: a type tile (accent wash when connected), name and state, a battery badge (danger under
 // 15%), and Connect, Disconnect or Pair. The tile turns while something is under way. A paired device's ⋯ opens
-// auto-connect, trust and forget. TUI: one line of text on the case, the glyph and name in accent text while
-// connected, the battery as its glyph and number; open options lay a faint wash behind the row.
+// auto-connect, trust and forget. TUI: one line of text in the block, a connected device as the list cursor (accent
+// wash, 2 px accent edge, glyph and name in accent text), the battery as its glyph and number; open options lay a
+// faint wash behind the row.
 Rectangle {
     id: root
     required property var device
@@ -65,13 +66,20 @@ Rectangle {
 
     implicitHeight: column.implicitHeight
     radius: Theme.radiusKey
-    color: Theme.tui ? (expanded ? Theme.rowWash(false) : "transparent") : connected || expanded ? Theme.mix(Theme.module, Theme.text, 0.03) : "transparent"
+    color: Theme.tui ? (connected ? Theme.lineSelected : expanded ? Theme.rowWash(false) : "transparent") : connected || expanded ? Theme.mix(Theme.module, Theme.text, 0.03) : "transparent"
     Behavior on color { ColorAnimation { duration: Theme.fast } }
     clip: true
     Behavior on implicitHeight {
         NumberAnimation { duration: Theme.enter; easing.type: Easing.OutCubic }
     }
 
+    Rectangle {
+        visible: Theme.tui && root.connected
+        width: 2
+        height: parent.height
+        radius: 1
+        color: Theme.accent
+    }
     ColumnLayout {
         id: column
         width: parent.width

@@ -36,19 +36,31 @@ ColumnLayout {
         }
         visible: ShellState.detail === "wifi" && Network.wifiAvailable
         Layout.fillWidth: true
-        implicitHeight: wifiColumn.implicitHeight + (Theme.tui ? 0 : 24)
-        // TUI: no box; the header row, the network in use as the highlighted line, the others under it.
+        readonly property string note: !Network.wifi.powered ? "off" : root.control.pendingMethod === "wifi.power" ? "updating…"
+                                       : networks.length ? networks.length + (networks.length === 1 ? " network nearby" : " networks nearby")
+                                       : root.control.busy ? "looking for networks…" : "no networks found"
+        implicitHeight: wifiColumn.implicitHeight + (Theme.tui ? wifiFrame.overhang + wifiFrame.topPadding + wifiFrame.bottomPadding : 24)
+        // TUI: a block titled "wi-fi" with the count on its edge; the switch and Scan, the network in use as the
+        // accent line, the others under it.
+        C.Block {
+            id: wifiFrame
+            anchors.fill: parent
+            z: -1
+            title: "wi-fi"
+            note: wifiModule.note
+        }
         ColumnLayout {
             id: wifiColumn
             anchors.fill: parent
-            anchors.margins: Theme.tui ? 0 : 12
+            anchors.margins: Theme.tui ? wifiFrame.padding : 12
+            anchors.topMargin: Theme.tui ? wifiFrame.overhang + wifiFrame.topPadding : 12
+            anchors.bottomMargin: Theme.tui ? wifiFrame.bottomPadding : 12
             spacing: Theme.tui ? 0 : 6
             ControlModuleHeader {
                 title: "Wi-Fi"
                 large: true
-                note: !Network.wifi.powered ? "off" : root.control.pendingMethod === "wifi.power" ? "updating…"
-                      : wifiModule.networks.length ? wifiModule.networks.length + (wifiModule.networks.length === 1 ? " network nearby" : " networks nearby")
-                      : root.control.busy ? "looking for networks…" : "no networks found"
+                legend: true
+                note: wifiModule.note
                 Layout.leftMargin: Theme.tui ? 0 : 2
                 Layout.bottomMargin: Theme.tui ? Theme.lines(0.25) : 4
                 ControlSmallKey {
@@ -70,9 +82,17 @@ ColumnLayout {
                 visible: !!wifiModule.current
                 Layout.fillWidth: true
                 implicitHeight: currentColumn.implicitHeight + (Theme.tui ? Theme.lines(0.5) : 24)
-                radius: Theme.radiusCard
+                radius: Theme.tui ? Theme.radiusKey : Theme.radiusCard
                 color: Theme.tui ? Theme.lineSelected : Theme.raised
                 C.Raise {}
+                // TUI: the list cursor's 2 px accent edge.
+                Rectangle {
+                    visible: Theme.tui
+                    width: 2
+                    height: parent.height
+                    radius: 1
+                    color: Theme.accent
+                }
                 ColumnLayout {
                     id: currentColumn
                     anchors.fill: parent
@@ -84,9 +104,14 @@ ColumnLayout {
                         Layout.fillWidth: true
                         spacing: Theme.tui ? Theme.cell : Theme.gapM
                         C.GlyphTile {
-                            size: Theme.tui ? Theme.cells(2) : 36
+                            visible: !Theme.tui
+                            size: 36
                             glyph: "wifi"
                             selected: true
+                        }
+                        C.SignalBars {
+                            visible: Theme.tui
+                            bars: wifiModule.current ? root.control.signalBars(wifiModule.current.signal) : 0
                         }
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -289,7 +314,6 @@ ColumnLayout {
                                 }
                                 C.Label {
                                     text: networkRow.modelData.name
-                                    font.underline: Theme.tui && networkKey.engaged
                                     Layout.fillWidth: true
                                 }
                                 C.Label {

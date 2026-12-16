@@ -16,21 +16,33 @@ C.Card {
     }
     visible: ShellState.detail === "bluetooth"
     Layout.fillWidth: true
-    implicitHeight: bluetoothColumn.implicitHeight + (Theme.tui ? 0 : 24)
-    // TUI: no box; the header row, a pairing prompt in an accent line, the devices as lines of text.
+    readonly property string note: {
+        const count = Services.bluetoothDevices.filter(d => d.connected).length;
+        return !Services.bluetoothAvailable ? "no adapter detected" : !Services.bluetoothEnabled ? "off"
+             : count ? count + " connected" : Services.bluetoothScanning ? "searching nearby" : "on";
+    }
+    implicitHeight: bluetoothColumn.implicitHeight + (Theme.tui ? frame.overhang + frame.topPadding + frame.bottomPadding : 24)
+    // TUI: a block titled "bluetooth" with the state on its edge; the switch and Scan, a pairing prompt in an accent
+    // frame, the devices as lines.
+    C.Block {
+        id: frame
+        anchors.fill: parent
+        z: -1
+        title: "bluetooth"
+        note: root.note
+    }
     ColumnLayout {
         id: bluetoothColumn
         anchors.fill: parent
-        anchors.margins: Theme.tui ? 0 : 12
+        anchors.margins: Theme.tui ? frame.padding : 12
+        anchors.topMargin: Theme.tui ? frame.overhang + frame.topPadding : 12
+        anchors.bottomMargin: Theme.tui ? frame.bottomPadding : 12
         spacing: Theme.tui ? 0 : 6
         ControlModuleHeader {
             title: "Bluetooth"
             large: true
-            note: {
-                const count = Services.bluetoothDevices.filter(d => d.connected).length;
-                return !Services.bluetoothAvailable ? "no adapter detected" : !Services.bluetoothEnabled ? "off"
-                     : count ? count + " connected" : Services.bluetoothScanning ? "searching nearby" : "on";
-            }
+            legend: true
+            note: root.note
             Layout.leftMargin: Theme.tui ? 0 : 2
             Layout.bottomMargin: Theme.tui ? Theme.lines(0.25) : 4
             // Scan turns while it looks; pressing it again stops.
@@ -45,8 +57,8 @@ C.Card {
                 topPadding: 0
                 bottomPadding: 0
                 labelSize: Theme.small
-                cornerRadius: Theme.tui ? 0 : 8
-                // TUI: plain text that lights up under the pointer, accent while it looks.
+                cornerRadius: Theme.tui ? Theme.radiusKey : 8
+                // TUI: a small outlined key, washed with the accent while it looks.
                 foreground: Services.bluetoothScanning ? Theme.accentText : Theme.tui && !engaged ? Theme.textMuted : Theme.text
                 Accessible.role: Accessible.CheckBox
                 Accessible.checkable: true
@@ -54,7 +66,9 @@ C.Card {
                 onClicked: Services.bluetoothScan(!Services.bluetoothScanning)
                 background: Rectangle {
                     radius: bluetoothScan.cornerRadius
-                    color: Theme.tui ? "transparent" : bluetoothScan.hovered || bluetoothScan.down || bluetoothScan.visualFocus ? Theme.keyHover : Theme.key
+                    border.width: Theme.tui && !Services.bluetoothScanning ? 1 : 0
+                    border.color: Theme.frameColor
+                    color: Theme.tui ? (Services.bluetoothScanning ? Theme.accentSoft : bluetoothScan.engaged ? bluetoothScan.wash : "transparent") : bluetoothScan.hovered || bluetoothScan.down || bluetoothScan.visualFocus ? Theme.keyHover : Theme.key
                     Behavior on color {
                         ColorAnimation {
                             duration: Theme.fast
@@ -87,7 +101,6 @@ C.Card {
                         color: bluetoothScan.foreground
                         font.pixelSize: Theme.small
                         font.weight: Font.DemiBold
-                        font.underline: Theme.tui && bluetoothScan.engaged
                     }
                 }
             }
@@ -102,8 +115,8 @@ C.Card {
             visible: !!root.control.pairing
             Layout.fillWidth: true
             implicitHeight: pairingContent.implicitHeight + 24
-            radius: Theme.radiusCard
-            color: Theme.tui ? "transparent" : Theme.accentSoft
+            radius: Theme.tui ? Theme.radiusKey : Theme.radiusCard
+            color: Theme.tui ? Theme.blockFocusFill : Theme.accentSoft
             border.width: 1
             border.color: Theme.accentLine
             ColumnLayout {

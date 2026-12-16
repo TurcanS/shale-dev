@@ -6,8 +6,8 @@ import "../components" as C
 
 // Control's Focus page: a ring counting down the session, its length, how many notifications it is holding, Start /
 // Pause and End now, then what came in once it ends. The session itself is the Focus service's: it holds popups,
-// shows a ring in the bar and survives a restart; this only drives it. TUI: the time as large text over a thin cell bar
-// in place of the ring, no cards or tiles; the count of held notifications in accent text.
+// shows a ring in the bar and survives a restart; this only drives it. TUI: the session in a block, the time as large
+// text over a thin cell bar in place of the ring, no cards or tiles; the count of held notifications in accent text.
 ColumnLayout {
     id: root
     // The length the next session runs for; a running one shows its own.
@@ -66,236 +66,248 @@ ColumnLayout {
     // Space or Enter on the main key once the page opens.
     onVisibleChanged: if (visible) primaryKey.forceActiveFocus()
 
-    RowLayout {
+    // TUI: the session in a block, its state on the edge.
+    C.Block {
         visible: root.phase !== "done"
+        title: "session"
+        note: root.phase
         Layout.fillWidth: true
         Layout.fillHeight: true
-        spacing: 20
-        // The ring empties as the session runs out; a soft halo of the accent stands in for its glow. The ring's
-        // centre line has an 86 px radius, as the design's, so the halo stays inside the 196 px box.
-        Item {
-            id: dial
-            readonly property real fraction: Focus.active ? Focus.progress : 1
-            implicitWidth: Theme.tui ? Theme.cells(14) : 196
-            implicitHeight: Theme.tui ? Theme.lines(5) : 196
-            Layout.alignment: Qt.AlignVCenter
-            Accessible.role: Accessible.StaticText
-            Accessible.name: time.text + " " + under.text
-            C.Ring {
-                anchors.centerIn: parent
-                visible: !Theme.lowPower && !Theme.tui
-                size: 182 + 8
-                thickness: 18
-                value: parent.fraction
-                color: Theme.tint(Theme.accent, 0.12)
-                trackColor: "transparent"
-            }
-            C.Ring {
-                anchors.centerIn: parent
-                visible: !Theme.lowPower && !Theme.tui
-                size: 182 + 4
-                thickness: 14
-                value: parent.fraction
-                color: Theme.tint(Theme.accent, 0.18)
-                trackColor: "transparent"
-            }
-            C.Ring {
-                anchors.centerIn: parent
-                visible: !Theme.tui
-                size: 182
-                thickness: 10
-                value: parent.fraction
-                trackColor: Theme.module
-            }
-            ColumnLayout {
-                anchors.centerIn: parent
-                spacing: 2
-                C.Label {
-                    id: time
-                    text: Focus.clockText(Focus.active ? Focus.remainingSeconds : root.length * 60)
-                    // An hour or more ("1:30:00") steps down to fit inside the ring.
-                    font.pixelSize: Theme.tui ? Theme.headline : text.length > 5 ? 36 : 44
-                    font.weight: Font.DemiBold
-                    font.letterSpacing: Theme.tui ? 0 : -0.9
-                    font.features: ({"tnum": 1})
-                    elide: Text.ElideNone
-                    Layout.alignment: Qt.AlignHCenter
-                }
-                C.Label {
-                    id: under
-                    text: root.phase === "running" ? "until " + Qt.formatDateTime(new Date(Focus.endsAt), ShellState.timeFormat) : root.phase === "paused" ? "paused" : "left"
-                    color: Theme.textDim
-                    font.pixelSize: Theme.label
-                    Layout.alignment: Qt.AlignHCenter
-                }
-                C.CellBar {
-                    visible: Theme.tui
-                    cells: 12
-                    value: dial.fraction
-                    Layout.alignment: Qt.AlignHCenter
-                }
-            }
-        }
-        ColumnLayout {
+        RowLayout {
             Layout.fillWidth: true
-            Layout.alignment: Qt.AlignVCenter
-            spacing: 12
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 6
-                C.Label {
-                    text: "Length"
-                    color: Theme.textDim
-                    font.pixelSize: Theme.small
+            Layout.fillHeight: true
+            spacing: 20
+            // The ring empties as the session runs out; a soft halo of the accent stands in for its glow. The ring's
+            // centre line has an 86 px radius, as the design's, so the halo stays inside the 196 px box.
+            Item {
+                id: dial
+                readonly property real fraction: Focus.active ? Focus.progress : 1
+                implicitWidth: Theme.tui ? Theme.cells(14) : 196
+                implicitHeight: Theme.tui ? Theme.lines(5) : 196
+                Layout.alignment: Qt.AlignVCenter
+                Accessible.role: Accessible.StaticText
+                Accessible.name: time.text + " " + under.text
+                C.Ring {
+                    anchors.centerIn: parent
+                    visible: !Theme.lowPower && !Theme.tui
+                    size: 182 + 8
+                    thickness: 18
+                    value: parent.fraction
+                    color: Theme.tint(Theme.accent, 0.12)
+                    trackColor: "transparent"
                 }
-                // Picked before a session starts; a running one keeps its length (the bar chip adds or takes 5 min).
-                C.Segmented {
-                    Layout.fillWidth: true
-                    segmentHeight: 34
-                    enabled: !Focus.active
-                    model: [25, 50, 90].map(minutes => ({key: minutes, text: minutes + " min", accessibleName: "Focus for " + minutes + " minutes"}))
-                    current: Focus.active ? Math.round((Focus.endsAt - Focus.startedAt - Focus.pausedFor) / 60000) : root.length
-                    onActivated: key => root.length = key
+                C.Ring {
+                    anchors.centerIn: parent
+                    visible: !Theme.lowPower && !Theme.tui
+                    size: 182 + 4
+                    thickness: 14
+                    value: parent.fraction
+                    color: Theme.tint(Theme.accent, 0.18)
+                    trackColor: "transparent"
                 }
-            }
-            Rectangle {
-                Layout.fillWidth: true
-                implicitHeight: heldRow.implicitHeight + (Theme.tui ? 0 : 20)
-                radius: Theme.radiusCard
-                color: Theme.tui ? "transparent" : Theme.module
-                RowLayout {
-                    id: heldRow
-                    anchors.fill: parent
-                    anchors.leftMargin: Theme.tui ? 0 : 12
-                    anchors.rightMargin: Theme.tui ? 0 : 12
-                    spacing: Theme.tui ? Theme.cell : 10
-                    Rectangle {
-                        implicitWidth: Theme.tui ? heldCount.implicitWidth : Math.max(26, heldCount.implicitWidth + 12)
-                        implicitHeight: 26
-                        radius: Theme.tui ? 0 : 8
-                        color: Theme.tui ? "transparent" : root.held > 0 ? Theme.raisedOnKey : Theme.key
-                        C.Label {
-                            id: heldCount
-                            anchors.centerIn: parent
-                            text: root.held
-                            color: root.held > 0 ? Theme.accentText : Theme.text
-                            font.pixelSize: Theme.label
-                            font.weight: Theme.titleWeight
-                            font.features: ({"tnum": 1})
-                        }
+                C.Ring {
+                    anchors.centerIn: parent
+                    visible: !Theme.tui
+                    size: 182
+                    thickness: 10
+                    value: parent.fraction
+                    trackColor: Theme.module
+                }
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: 2
+                    C.Label {
+                        id: time
+                        text: Focus.clockText(Focus.active ? Focus.remainingSeconds : root.length * 60)
+                        // An hour or more ("1:30:00") steps down to fit inside the ring.
+                        font.pixelSize: Theme.tui ? Theme.headline : text.length > 5 ? 36 : 44
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: Theme.tui ? 0 : -0.9
+                        font.features: ({"tnum": 1})
+                        elide: Text.ElideNone
+                        Layout.alignment: Qt.AlignHCenter
                     }
                     C.Label {
-                        text: (root.held === 1 ? "notification" : "notifications") + " held until you finish"
-                        color: Theme.textSecondary
+                        id: under
+                        text: root.phase === "running" ? "until " + Qt.formatDateTime(new Date(Focus.endsAt), ShellState.timeFormat) : root.phase === "paused" ? "paused" : "left"
+                        color: Theme.textDim
                         font.pixelSize: Theme.label
-                        wrapMode: Text.WordWrap
-                        lineHeight: 1.1
-                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                    C.CellBar {
+                        visible: Theme.tui
+                        cells: 12
+                        value: dial.fraction
+                        Layout.alignment: Qt.AlignHCenter
                     }
                 }
             }
-            C.Label {
-                text: "Urgent notifications still pop up. The bar shows a ring while this runs."
-                color: Theme.textDim
-                font.pixelSize: Theme.small
-                wrapMode: Text.WordWrap
-                lineHeight: 1.2
+            ColumnLayout {
                 Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 12
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    C.Label {
+                        text: "Length"
+                        color: Theme.textDim
+                        font.pixelSize: Theme.small
+                    }
+                    // Picked before a session starts; a running one keeps its length (the bar chip adds or takes 5 min).
+                    C.Segmented {
+                        Layout.fillWidth: true
+                        segmentHeight: 34
+                        enabled: !Focus.active
+                        model: [25, 50, 90].map(minutes => ({key: minutes, text: minutes + " min", accessibleName: "Focus for " + minutes + " minutes"}))
+                        current: Focus.active ? Math.round((Focus.endsAt - Focus.startedAt - Focus.pausedFor) / 60000) : root.length
+                        onActivated: key => root.length = key
+                    }
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: heldRow.implicitHeight + (Theme.tui ? 0 : 20)
+                    radius: Theme.radiusCard
+                    color: Theme.tui ? "transparent" : Theme.module
+                    RowLayout {
+                        id: heldRow
+                        anchors.fill: parent
+                        anchors.leftMargin: Theme.tui ? 0 : 12
+                        anchors.rightMargin: Theme.tui ? 0 : 12
+                        spacing: Theme.tui ? Theme.cell : 10
+                        Rectangle {
+                            implicitWidth: Theme.tui ? heldCount.implicitWidth : Math.max(26, heldCount.implicitWidth + 12)
+                            implicitHeight: 26
+                            radius: Theme.tui ? 0 : 8
+                            color: Theme.tui ? "transparent" : root.held > 0 ? Theme.raisedOnKey : Theme.key
+                            C.Label {
+                                id: heldCount
+                                anchors.centerIn: parent
+                                text: root.held
+                                color: root.held > 0 ? Theme.accentText : Theme.text
+                                font.pixelSize: Theme.label
+                                font.weight: Theme.titleWeight
+                                font.features: ({"tnum": 1})
+                            }
+                        }
+                        C.Label {
+                            text: (root.held === 1 ? "notification" : "notifications") + " held until you finish"
+                            color: Theme.textSecondary
+                            font.pixelSize: Theme.label
+                            wrapMode: Text.WordWrap
+                            lineHeight: 1.1
+                            Layout.fillWidth: true
+                        }
+                    }
+                }
+                C.Label {
+                    text: "Urgent notifications still pop up. The bar shows a ring while this runs."
+                    color: Theme.textDim
+                    font.pixelSize: Theme.small
+                    wrapMode: Text.WordWrap
+                    lineHeight: 1.2
+                    Layout.fillWidth: true
+                }
             }
         }
     }
 
     // What came in, an app to a row with its latest, the most first.
-    ColumnLayout {
+    C.Block {
         visible: root.phase === "done"
+        title: "came in"
         Layout.fillWidth: true
         Layout.fillHeight: true
-        spacing: 8
-        RowLayout {
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: 10
-            C.Label {
-                text: root.summary ? root.summary.minutes + " min done" : ""
-                font.pixelSize: Theme.tui ? Theme.headline : 28
-                font.weight: Theme.titleWeight
-                font.features: ({"tnum": 1})
-                elide: Text.ElideNone
-            }
-            C.Label {
-                text: !root.summary || root.summary.total === 0 ? "nothing came in while you worked" : root.summary.total + " came in while you worked"
-                color: Theme.textDim
-                font.pixelSize: Theme.label
+            Layout.fillHeight: true
+            spacing: 8
+            RowLayout {
                 Layout.fillWidth: true
-                Layout.alignment: Qt.AlignBaseline
+                spacing: 10
+                C.Label {
+                    text: root.summary ? root.summary.minutes + " min done" : ""
+                    font.pixelSize: Theme.tui ? Theme.headline : 28
+                    font.weight: Theme.titleWeight
+                    font.features: ({"tnum": 1})
+                    elide: Text.ElideNone
+                }
+                C.Label {
+                    text: !root.summary || root.summary.total === 0 ? "nothing came in while you worked" : root.summary.total + " came in while you worked"
+                    color: Theme.textDim
+                    font.pixelSize: Theme.label
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignBaseline
+                }
             }
-        }
-        Repeater {
-            model: root.summary ? root.summary.groups.slice(0, 4) : []
-            Rectangle {
-                id: group
-                required property var modelData
-                required property int index
-                Layout.fillWidth: true
-                implicitHeight: groupRow.implicitHeight + (Theme.tui ? Theme.lines(0.5) : 20)
-                radius: Theme.radiusCard
-                color: Theme.tui ? "transparent" : Theme.module
-                // The busiest app leads, edged in the accent (TUI: its initial and name in accent text).
-                border.width: index === 0 && !Theme.tui ? 1 : 0
-                border.color: Theme.accentLine
-                RowLayout {
-                    id: groupRow
-                    anchors.fill: parent
-                    anchors.leftMargin: Theme.tui ? 0 : 12
-                    anchors.rightMargin: Theme.tui ? 0 : 12
-                    spacing: Theme.tui ? Theme.cell : 12
-                    // The app's initial; filled with the accent for the busiest.
-                    Rectangle {
-                        implicitWidth: Theme.tui ? Theme.cells(2) : 28
-                        implicitHeight: 28
-                        radius: Theme.tui ? 0 : 8
-                        color: Theme.tui ? "transparent" : group.index === 0 ? Theme.accent : Theme.key
-                        C.Label {
-                            anchors.centerIn: parent
-                            text: (group.modelData.appName || "?").charAt(0).toUpperCase()
-                            color: Theme.tui ? (group.index === 0 ? Theme.accentText : Theme.textSecondary) : group.index === 0 ? Theme.accentInk : Theme.textSecondary
-                            font.pixelSize: Theme.small
-                            font.weight: Font.Bold
+            Repeater {
+                model: root.summary ? root.summary.groups.slice(0, 4) : []
+                Rectangle {
+                    id: group
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    implicitHeight: groupRow.implicitHeight + (Theme.tui ? Theme.lines(0.5) : 20)
+                    radius: Theme.radiusCard
+                    color: Theme.tui ? "transparent" : Theme.module
+                    // The busiest app leads, edged in the accent (TUI: its initial and name in accent text).
+                    border.width: index === 0 && !Theme.tui ? 1 : 0
+                    border.color: Theme.accentLine
+                    RowLayout {
+                        id: groupRow
+                        anchors.fill: parent
+                        anchors.leftMargin: Theme.tui ? 0 : 12
+                        anchors.rightMargin: Theme.tui ? 0 : 12
+                        spacing: Theme.tui ? Theme.cell : 12
+                        // The app's initial; filled with the accent for the busiest.
+                        Rectangle {
+                            implicitWidth: Theme.tui ? Theme.cells(2) : 28
+                            implicitHeight: 28
+                            radius: Theme.tui ? 0 : 8
+                            color: Theme.tui ? "transparent" : group.index === 0 ? Theme.accent : Theme.key
+                            C.Label {
+                                anchors.centerIn: parent
+                                text: (group.modelData.appName || "?").charAt(0).toUpperCase()
+                                color: Theme.tui ? (group.index === 0 ? Theme.accentText : Theme.textSecondary) : group.index === 0 ? Theme.accentInk : Theme.textSecondary
+                                font.pixelSize: Theme.small
+                                font.weight: Font.Bold
+                            }
                         }
-                    }
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 0
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 0
+                            C.Label {
+                                text: group.modelData.appName || "Notification"
+                                color: Theme.textDim
+                                font.pixelSize: Theme.small
+                                Layout.fillWidth: true
+                            }
+                            C.Label {
+                                text: group.modelData.latest
+                                font.pixelSize: Theme.body
+                                Layout.fillWidth: true
+                            }
+                        }
                         C.Label {
-                            text: group.modelData.appName || "Notification"
+                            visible: group.modelData.count > 1
+                            text: "×" + group.modelData.count
                             color: Theme.textDim
                             font.pixelSize: Theme.small
-                            Layout.fillWidth: true
+                            font.features: ({"tnum": 1})
                         }
-                        C.Label {
-                            text: group.modelData.latest
-                            font.pixelSize: Theme.body
-                            Layout.fillWidth: true
-                        }
-                    }
-                    C.Label {
-                        visible: group.modelData.count > 1
-                        text: "×" + group.modelData.count
-                        color: Theme.textDim
-                        font.pixelSize: Theme.small
-                        font.features: ({"tnum": 1})
                     }
                 }
             }
-        }
-        C.Label {
-            visible: !!root.summary && root.summary.groups.length > 4
-            text: root.summary ? "and " + (root.summary.groups.length - 4) + " more apps in Notifications" : ""
-            color: Theme.textDim
-            font.pixelSize: Theme.small
-            Layout.fillWidth: true
-        }
-        Item {
-            Layout.fillHeight: true
+            C.Label {
+                visible: !!root.summary && root.summary.groups.length > 4
+                text: root.summary ? "and " + (root.summary.groups.length - 4) + " more apps in Notifications" : ""
+                color: Theme.textDim
+                font.pixelSize: Theme.small
+                Layout.fillWidth: true
+            }
+            Item {
+                Layout.fillHeight: true
+            }
         }
     }
 

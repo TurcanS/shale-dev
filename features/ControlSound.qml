@@ -5,8 +5,8 @@ import "../core"
 import "../services"
 import "../components" as C
 
-// Control → Sound: the devices in use, the mixer's channel strips, then the equalizer. TUI: both groups sit on the case
-// under dim titles, a blank line apart.
+// Control → Sound: the devices in use, the mixer's channel strips, then the equalizer. TUI: both in blocks, titled on
+// their edges.
 ColumnLayout {
     id: root
     // The Control page this view belongs to: its state, requests and helpers.
@@ -24,20 +24,29 @@ ColumnLayout {
     ColumnLayout {
         visible: Services.audioAvailable
         Layout.fillWidth: true
-        spacing: Theme.tui ? Theme.line : Theme.gapS
+        spacing: Theme.tui ? Theme.lines(0.6) : Theme.gapS
         C.Card {
             Layout.fillWidth: true
-            implicitHeight: mixer.implicitHeight + (Theme.tui ? 0 : 24)
+            implicitHeight: mixer.implicitHeight + (Theme.tui ? mixerFrame.overhang + mixerFrame.topPadding + mixerFrame.bottomPadding : 24)
+            C.Block {
+                id: mixerFrame
+                anchors.fill: parent
+                z: -1
+                title: "mixer"
+            }
             ColumnLayout {
                 id: mixer
                 anchors.fill: parent
-                anchors.margins: Theme.tui ? 0 : 12
+                anchors.margins: Theme.tui ? mixerFrame.padding : 12
+                anchors.topMargin: Theme.tui ? mixerFrame.overhang + mixerFrame.topPadding : 12
+                anchors.bottomMargin: Theme.tui ? mixerFrame.bottomPadding : 12
                 spacing: Theme.tui ? Theme.lines(0.5) : 10
                 // The devices in use; each chip opens the list to pick another.
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: Theme.gapS
                     C.Label {
+                        visible: !Theme.tui
                         text: "Mixer"
                         color: Theme.tui ? Theme.textDim : Theme.text
                         font.pixelSize: Theme.tui ? Theme.label : Theme.lead
