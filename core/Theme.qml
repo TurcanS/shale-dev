@@ -15,7 +15,24 @@ QtObject {
                key: "#302a25", keyTile: "#2a2520", keySelected: "#342e28", keyHover: "#3b342e",
                text: "#f1ede6", textSecondary: "#ccc5bb", textMuted: "#aea69c", textDim: "#968e84", textFaint: "#716a61"}
     })
-    readonly property var surfaces: surfaceTones[ShellState.setting("surfaceTone")] || surfaceTones.charcoal
+    // Settings → Appearance → Style: Rack (the default) or TUI, the shell drawn like a terminal program. Every token
+    // below keeps its Rack value unless tui; in TUI it returns the terminal look (see docs/design/TUI.md).
+    readonly property bool tui: ShellState.setting("uiStyle") === "tui"
+    // TUI surfaces per tone: a solid near-black case, a dimmer backdrop and one well for fields and tracks. Everything
+    // that is a fill step in Rack (module, group, keys) is the case itself, so modules read as frames, not cards.
+    readonly property var tuiTones: ({
+        charcoal: {backdrop: "#060607", caseColor: "#0c0c0d", well: "#161618", lift: "#1d1e21"},
+        midnight: {backdrop: "#05070a", caseColor: "#0a0d11", well: "#131820", lift: "#1a212b"},
+        warm: {backdrop: "#080706", caseColor: "#0e0c0a", well: "#191613", lift: "#221e1a"}
+    })
+    readonly property var rackSurfaces: surfaceTones[ShellState.setting("surfaceTone")] || surfaceTones.charcoal
+    readonly property var tuiSurfaces: tuiTones[ShellState.setting("surfaceTone")] || tuiTones.charcoal
+    readonly property var surfaces: tui ? ({
+        backdrop: tuiSurfaces.backdrop, caseColor: tuiSurfaces.caseColor, module: tuiSurfaces.caseColor, moduleAlt: tuiSurfaces.caseColor,
+        group: tuiSurfaces.caseColor, well: tuiSurfaces.well, key: tuiSurfaces.well, keyTile: tuiSurfaces.caseColor,
+        keySelected: tuiSurfaces.lift, keyHover: tuiSurfaces.lift, text: rackSurfaces.text, textSecondary: rackSurfaces.textSecondary,
+        textMuted: rackSurfaces.textMuted, textDim: rackSurfaces.textDim, textFaint: rackSurfaces.textFaint
+    }) : rackSurfaces
     // Behind panels and lock dimming; the panel box ("case" is reserved in QML); cards and groups inside a panel;
     // strips, stat tiles and zebra rows; grouped settings rows; slider, graph and field backgrounds.
     readonly property color backdrop: surfaces.backdrop
@@ -30,11 +47,16 @@ QtObject {
     readonly property color keySelected: surfaces.keySelected
     readonly property color keyHover: surfaces.keyHover
     // Case edge (drawn as a 1 px inset line), separators, and the edge of chips.
-    readonly property color hairline: Qt.rgba(1, 1, 1, 0.06)
-    readonly property color separator: Qt.rgba(1, 1, 1, 0.05)
-    readonly property color edge: Qt.rgba(1, 1, 1, 0.08)
+    // In TUI they are the box lines: rules and inner frames in ruleColor, the case and floating cards in frameColor.
+    readonly property color hairline: tui ? ruleColor : Qt.rgba(1, 1, 1, 0.06)
+    readonly property color separator: tui ? ruleColor : Qt.rgba(1, 1, 1, 0.05)
+    readonly property color edge: tui ? ruleColor : Qt.rgba(1, 1, 1, 0.08)
     // The edge of cards that float on their own: toasts, the OSD, popup notifications and desktop widgets.
-    readonly property color cardEdge: Qt.rgba(1, 1, 1, 0.07)
+    readonly property color cardEdge: tui ? frameColor : Qt.rgba(1, 1, 1, 0.07)
+    // Box lines: the outer frame of a case or a floating card, and the lighter line of inner frames and rules. Rack
+    // never draws frames on its own; Frame and Rule use these in either style.
+    readonly property color frameColor: tui ? textFaint : Qt.rgba(1, 1, 1, 0.06)
+    readonly property color ruleColor: tui ? mix(textFaint, caseColor, 0.45) : Qt.rgba(1, 1, 1, 0.05)
     readonly property color textSecondary: surfaces.textSecondary
     readonly property color textMuted: surfaces.textMuted
     readonly property color textDim: surfaces.textDim
@@ -43,18 +65,23 @@ QtObject {
     readonly property color knob: "#f4f2ee"
     readonly property color accentInk: "#17181a"
     readonly property string defaultAccent: "#9ad6c6"
-    // Rack shape: case, module, inner card or row group, key / button / field, segment option, icon tile.
-    readonly property int radiusCase: 22
-    readonly property int radiusModule: 16
-    readonly property int radiusCard: 12
-    readonly property int radiusKey: 10
-    readonly property int radiusSegment: 7
+    // Rack shape: case, module, inner card or row group, key / button / field, segment option, icon tile. TUI is
+    // square everywhere.
+    readonly property int radiusCase: tui ? 0 : 22
+    readonly property int radiusModule: tui ? 0 : 16
+    readonly property int radiusCard: tui ? 0 : 12
+    readonly property int radiusKey: tui ? 0 : 10
+    readonly property int radiusSegment: tui ? 0 : 7
     // Quick tiles, setting groups and other large rounded keys.
-    readonly property int radiusTile: 14
+    readonly property int radiusTile: tui ? 0 : 14
+    // Fully round things (chips, switches, dots, the OSD pill) in Rack; square in TUI. For a radius of half a height.
+    function round(height) {
+        return tui ? 0 : height / 2;
+    }
     readonly property int casePadding: 14
     readonly property int modulePadding: 12
     // The case's drop shadow under its hairline edge.
-    readonly property var caseShadow: ({x: 0, y: 30, blur: 60, color: Qt.rgba(0, 0, 0, 0.35)})
+    readonly property var caseShadow: tui ? ({x: 0, y: 0, blur: 0, color: Qt.rgba(0, 0, 0, 0)}) : ({x: 0, y: 30, blur: 60, color: Qt.rgba(0, 0, 0, 0.35)})
     // Spacing steps; everything between controls and sections uses one of these.
     readonly property int gapXs: 4
     readonly property int gapS: 8
@@ -68,7 +95,7 @@ QtObject {
     readonly property int iconLarge: 20
     readonly property real disabledOpacity: 0.45
     // The keyboard focus ring, drawn the same everywhere: by Button and by FocusRing for everything else.
-    readonly property int focusWidth: 2
+    readonly property int focusWidth: tui ? 1 : 2
     readonly property color focusColor: text
     readonly property real focusOpacity: 0.85
     // How large panels are drawn (Settings → Appearance → Panel size); PanelHost scales each panel by it.
@@ -93,17 +120,19 @@ QtObject {
     // components/Raise.qml). Keys at rest get the lighter pair; "on" and chosen things are a raised neutral key,
     // keySelected (keyHover where the thing already rests on a key), with the accent kept to the icon. Kept quiet on
     // purpose: it should read as a finish, not as a shadow.
-    readonly property color raised: keySelected
-    readonly property color raisedOnKey: keyHover
-    readonly property color raisedLip: Qt.rgba(0, 0, 0, 0.26)
-    readonly property color raisedSheen: Qt.rgba(1, 1, 1, 0.05)
-    readonly property color restLip: Qt.rgba(0, 0, 0, 0.16)
-    readonly property color restSheen: Qt.rgba(1, 1, 1, 0.03)
+    // TUI has no raise: "on" is inverse video (accent fill, accentInk text) drawn by the components; a view that
+    // fills with raised gets the accent-tinted selection line instead, which keeps its text readable.
+    readonly property color raised: tui ? selection : keySelected
+    readonly property color raisedOnKey: tui ? selection : keyHover
+    readonly property color raisedLip: tui ? "transparent" : Qt.rgba(0, 0, 0, 0.26)
+    readonly property color raisedSheen: tui ? "transparent" : Qt.rgba(1, 1, 1, 0.05)
+    readonly property color restLip: tui ? "transparent" : Qt.rgba(0, 0, 0, 0.16)
+    readonly property color restSheen: tui ? "transparent" : Qt.rgba(1, 1, 1, 0.03)
     // Drop targets, progress and meter fills; the 1 px edge for focus and attention; the glow on live meters and the
     // volume fill. Not for "on" states any more (see raised).
     readonly property color accentSoft: tint(accent, 0.14)
     readonly property color accentLine: tint(accent, 0.40)
-    readonly property color accentGlow: tint(accent, 0.45)
+    readonly property color accentGlow: tui ? "transparent" : tint(accent, 0.45)
     // Only ever a second chart line: a quiet partner hue across the wheel from the accent, grey for a grey accent.
     readonly property color second: accent.hslSaturation < 0.05 ? textSecondary : Palette.inGamut(0.75, 0.06, Palette.oklch(accent).h + 2.6)
     // Power off and destructive actions: the colour, its text, a muted icon's chip, a danger button's fill, its edge.
@@ -114,9 +143,27 @@ QtObject {
     readonly property color dangerLine: tint(danger, 0.45)
     readonly property color success: "#a2c6ac"
     readonly property color warning: "#d6ba86"
-    // Hanken Grotesk for everything, Martian Mono for rates, signal, hex values and commands. One static file per
-    // weight: Qt reads weights from separate files, not from a variable font's instances. When a file is missing,
-    // Adwaita when installed, otherwise fontconfig's own sans and monospace (keeps clock digits fixed-width).
+    // TUI: a terminal's 16 colours, tuned to the accent. The normal eight share the accent's lightness and a calm
+    // chroma at the usual ANSI hues, the bright eight are lighter; black and white come from the surfaces. For charts
+    // and states in TUI (the accent stays the highlight). Read by name: Theme.ansi.green, Theme.ansi.brightBlue.
+    readonly property var ansi: {
+        const base = Palette.oklch(accent);
+        const grey = accent.hslSaturation < 0.05;
+        const l = Math.max(0.68, Math.min(0.78, base.l)), c = grey ? 0.09 : Math.max(0.09, Math.min(0.14, base.c));
+        const hue = degrees => degrees * Math.PI / 180;
+        const pick = (degrees, light) => Palette.inGamut(light ? Math.min(0.9, l + 0.1) : l, light ? c * 0.8 : c, hue(degrees));
+        const names = {red: 25, yellow: 95, green: 145, cyan: 200, blue: 255, magenta: 330};
+        const set = {black: caseColor, white: textSecondary, brightBlack: textFaint, brightWhite: text, accent: accent};
+        for (const name in names) {
+            set[name] = pick(names[name], false);
+            set["bright" + name.charAt(0).toUpperCase() + name.slice(1)] = pick(names[name], true);
+        }
+        return set;
+    }
+    // Hanken Grotesk for everything, Martian Mono for rates, signal, hex values and commands; JetBrains Mono for
+    // everything in TUI. One static file per weight: Qt reads weights from separate files, not from a variable font's
+    // instances. When a file is missing, Adwaita when installed, otherwise fontconfig's own sans and monospace (keeps
+    // clock digits fixed-width).
     readonly property list<FontLoader> fontFiles: [
         FontLoader { id: sansFile; source: "../assets/fonts/HankenGrotesk/HankenGrotesk-Regular.ttf" },
         FontLoader { source: "../assets/fonts/HankenGrotesk/HankenGrotesk-ExtraLight.ttf" },
@@ -127,13 +174,21 @@ QtObject {
         FontLoader { id: monoFile; source: "../assets/fonts/MartianMono/MartianMono-Regular.ttf" },
         FontLoader { source: "../assets/fonts/MartianMono/MartianMono-Medium.ttf" },
         FontLoader { source: "../assets/fonts/MartianMono/MartianMono-SemiBold.ttf" },
-        FontLoader { source: "../assets/fonts/MartianMono/MartianMono-Bold.ttf" }
+        FontLoader { source: "../assets/fonts/MartianMono/MartianMono-Bold.ttf" },
+        FontLoader { id: termFile; source: "../assets/fonts/JetBrainsMono/JetBrainsMono-Regular.ttf" },
+        FontLoader { source: "../assets/fonts/JetBrainsMono/JetBrainsMono-Medium.ttf" },
+        FontLoader { source: "../assets/fonts/JetBrainsMono/JetBrainsMono-SemiBold.ttf" },
+        FontLoader { source: "../assets/fonts/JetBrainsMono/JetBrainsMono-Bold.ttf" }
     ]
     readonly property var installedFonts: Qt.fontFamilies()
-    readonly property string font: sansFile.status === FontLoader.Ready ? sansFile.name
+    readonly property string terminal: termFile.status === FontLoader.Ready ? termFile.name
+                                       : installedFonts.indexOf("Adwaita Mono") >= 0 ? "Adwaita Mono" : "monospace"
+    readonly property string font: tui ? terminal : sansFile.status === FontLoader.Ready ? sansFile.name
                                    : installedFonts.indexOf("Adwaita Sans") >= 0 ? "Adwaita Sans" : "sans-serif"
-    readonly property string mono: monoFile.status === FontLoader.Ready ? monoFile.name
+    readonly property string mono: tui ? terminal : monoFile.status === FontLoader.Ready ? monoFile.name
                                    : installedFonts.indexOf("Adwaita Mono") >= 0 ? "Adwaita Mono" : "monospace"
+    // Titles and headline numbers: 650 in Rack; TUI keeps to the two terminal weights, 400 and 600.
+    readonly property int titleWeight: tui ? 600 : 650
     readonly property int body: ShellState.setting("fontSize")
     // Secondary sizes follow the chosen text size so large text scales everywhere. Descriptions and subtitles never
     // go under 12 px, captions under 11, so small text sizes stay readable.
@@ -145,25 +200,46 @@ QtObject {
     readonly property int title: Math.max(17, body + 3)
     readonly property int heading: Math.max(20, body + 6)
     readonly property int headline: Math.max(22, body + 8)
+    // The TUI grid: the width of one JetBrains Mono glyph at the body size and its line height. Paddings and gaps in
+    // TUI are whole cells and lines where practical; meters and bars are counted in cells.
+    readonly property FontMetrics cellMetrics: FontMetrics {
+        font.family: Theme.terminal
+        font.pixelSize: Theme.body
+    }
+    // Read through height: advanceWidth() is a call, and a binding only follows the font through a property.
+    readonly property real cell: cellMetrics.height > 0 ? Math.max(1, cellMetrics.advanceWidth("0")) : 8
+    readonly property int line: Math.ceil(cellMetrics.height)
+    // Whole cells across and whole lines down, rounded to pixels: TUI spacing ("spacing: Theme.cells(2)").
+    function cells(n) {
+        return Math.round(cell * n);
+    }
+    function lines(n) {
+        return Math.round(line * n);
+    }
     readonly property bool reduced: ShellState.setting("reducedMotion")
     // Power saver always trims effects; the setting keeps them trimmed in every mode.
     readonly property bool lowPower: PowerModes.powerSaver || ShellState.setting("batterySaving")
-    readonly property int fast: reduced ? 0 : (lowPower ? 90 : 120)
-    readonly property int enter: reduced ? 0 : (lowPower ? 160 : 220)
-    readonly property int leave: reduced ? 0 : (lowPower ? 100 : 160)
+    // TUI timings are a terminal's: hover and state changes are short, panels draw in within 120 ms (instantly when
+    // effects are trimmed), nothing slides, rises or scales.
+    readonly property int fast: reduced ? 0 : tui ? (lowPower ? 0 : 60) : (lowPower ? 90 : 120)
+    readonly property int enter: reduced ? 0 : tui ? (lowPower ? 0 : 120) : (lowPower ? 160 : 220)
+    readonly property int leave: reduced ? 0 : tui ? (lowPower ? 0 : 80) : (lowPower ? 100 : 160)
     // Rack motion: panels rise this far while fading in and leave quicker; switch knobs slide; presses scale down.
-    readonly property int panelRise: reduced ? 0 : 8
-    readonly property int panelEnter: reduced ? 0 : (lowPower ? 120 : 180)
-    readonly property int panelLeave: reduced ? 0 : (lowPower ? 90 : 130)
-    readonly property int slide: reduced ? 0 : (lowPower ? 100 : 160)
-    readonly property int press: reduced || lowPower ? 0 : 80
-    readonly property real pressScale: 0.97
+    readonly property int panelRise: reduced || tui ? 0 : 8
+    readonly property int panelEnter: reduced ? 0 : tui ? (lowPower ? 0 : 110) : (lowPower ? 120 : 180)
+    readonly property int panelLeave: reduced ? 0 : tui ? (lowPower ? 0 : 80) : (lowPower ? 90 : 130)
+    readonly property int slide: reduced || tui ? 0 : (lowPower ? 100 : 160)
+    readonly property int press: reduced || lowPower || tui ? 0 : 80
+    readonly property real pressScale: tui ? 1 : 0.97
     // A whole row (a setting, a list entry) gives only a little under the pointer; a key gives more.
-    readonly property real rowPressScale: 0.99
+    readonly property real rowPressScale: tui ? 1 : 0.99
+    // TUI's blinking block caret: on and off this long each; steady when motion is reduced or effects trimmed.
+    readonly property int blink: reduced || lowPower ? 0 : 530
     // Hover and press tints for keys and rows without a fill of their own, translucent so they work on any surface.
-    // Keys take the stronger one; whole rows the lighter, so a long list doesn't flash.
+    // Keys take the stronger one; whole rows the lighter, so a long list doesn't flash. TUI keeps both faint: its
+    // hover is brighter, underlined text.
     function keyWash(down) {
-        return Qt.rgba(1, 1, 1, down ? 0.1 : 0.06);
+        return tui ? Qt.rgba(1, 1, 1, down ? 0.07 : 0.035) : Qt.rgba(1, 1, 1, down ? 0.1 : 0.06);
     }
     function rowWash(down) {
         return Qt.rgba(1, 1, 1, down ? 0.06 : 0.035);

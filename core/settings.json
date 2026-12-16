@@ -3,6 +3,7 @@
   "version": {"default": 1, "choices": [1], "message": "Unsupported settings version."},
   "reducedMotion": {"default": false, "page": "Appearance"},
   "motion": {"default": "lively", "page": "Appearance", "choices": ["calm", "lively", "playful"], "message": "Choose Calm, Lively or Playful motion."},
+  "uiStyle": {"default": "rack", "page": "Appearance", "choices": ["rack", "tui"], "message": "Choose the Rack or TUI style."},
   "clock24h": {"default": true, "page": "General"},
   "dnd": {"default": false},
   "amplification": {"default": false, "page": "Sound"},

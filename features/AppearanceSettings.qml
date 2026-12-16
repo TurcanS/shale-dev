@@ -3,9 +3,20 @@ import QtQuick.Layouts
 import "../core"
 import "../components" as C
 
-// Settings → Appearance: colour, size, behaviour, wallpaper and lock screen.
+// Settings → Appearance: style, colour, size, behaviour, wallpaper and lock screen.
 ColumnLayout {
     spacing: 8
+    C.SectionHeader { text: "Style" }
+    C.Group {
+        C.ChoiceRow {
+            settingKey: "uiStyle"
+            label: "Style"
+            description: Theme.tui ? "Panels drawn like a terminal program" : "Dark cases holding modules"
+            model: [{key: "rack", text: "Rack", hint: "Soft cases, line icons"}, {key: "tui", text: "TUI", hint: "Frames, text and block characters"}]
+            current: ShellState.setting("uiStyle")
+            onActivated: key => ShellState.setSetting("uiStyle", key)
+        }
+    }
     ColorSettings {
         Layout.fillWidth: true
     }

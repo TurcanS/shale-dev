@@ -5,16 +5,20 @@ import QtQuick
 // small knock, drawers pull out of their keys, switches click past a detent, lamps warm up, meters swing like VU
 // needles. Settings → Appearance → Motion picks how much: Calm is the plain Rack motion (short rises and fades),
 // Lively the character at a moderate size, Playful the same turned up. Reduce motion wins over all of them, and
-// power saver or Reduce effects fall back to Calm.
+// power saver or Reduce effects fall back to Calm. The TUI style has no character either: a terminal draws, it doesn't
+// seat or bounce, so TUI runs as Calm with every duration capped at 120 ms (see docs/design/TUI.md).
 QtObject {
     id: root
     readonly property string chosen: ShellState.setting("motion")
-    readonly property string style: Theme.reduced ? "reduced" : Theme.lowPower ? "calm"
+    readonly property string style: Theme.reduced ? "reduced" : Theme.lowPower || Theme.tui ? "calm"
                                   : ["calm", "lively", "playful"].indexOf(chosen) >= 0 ? chosen : "lively"
     readonly property bool reduced: style === "reduced"
     // Calm and Reduce motion both mean "no character": callers then keep today's Theme timings.
     readonly property bool calm: style === "calm" || reduced
     readonly property bool playful: style === "playful"
+    readonly property bool tui: Theme.tui
+    // The longest anything takes in TUI.
+    readonly property int tuiCap: 120
     // Travel: how far things move; dur: a time factor; stagger: ms between items in a cascade; over: how far a seat
     // or detent runs past home (see ov()); glow: Playful's phosphor on scope lines and warm-ups.
     readonly property var levels: ({
@@ -30,7 +34,7 @@ QtObject {
     // Only preview stubs change this, to look at motion slowly; the shell itself always runs at 1.
     property real slowmo: 1
     function ms(base) {
-        return reduced ? 0 : Math.round(base * level.dur * slowmo);
+        return reduced ? 0 : Math.round((tui ? Math.min(tuiCap, base) : base) * level.dur * slowmo);
     }
     // How far past home a seat or a detent runs, as a fraction of the travel; k scales it per use.
     function ov(k) {
