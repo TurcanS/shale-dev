@@ -147,14 +147,23 @@ FocusScope {
         // Title, what is going on, Find a window and close.
         RowLayout {
             Layout.fillWidth: true
-            Layout.preferredHeight: 34
-            spacing: 12
+            Layout.preferredHeight: Theme.tui ? 28 : 34
+            spacing: Theme.tui ? Theme.cell : 12
+            // TUI: "❯ overview", as every panel's header.
+            C.Icon {
+                visible: Theme.tui
+                name: "terminal"
+                color: Theme.accent
+                Layout.leftMargin: 2
+                Layout.rightMargin: -Math.round(Theme.cell * 0.25)
+            }
             C.Label {
                 text: root.title
-                font.pixelSize: Theme.title
-                font.weight: 650
+                font.pixelSize: Theme.tui ? Theme.lead : Theme.title
+                font.weight: Theme.tui ? Font.Bold : 650
+                font.capitalization: Theme.tui ? Font.AllLowercase : Font.MixedCase
                 elide: Text.ElideNone
-                Layout.leftMargin: 2
+                Layout.leftMargin: Theme.tui ? 0 : 2
             }
             C.Label {
                 // A search that finds nothing says so here, where the window count usually is.
@@ -170,7 +179,7 @@ FocusScope {
                 id: search
                 focus: true
                 Layout.preferredWidth: 260
-                implicitHeight: 34
+                implicitHeight: Theme.tui ? 28 : 34
                 leftPadding: 32
                 font.pixelSize: Theme.label
                 placeholderText: "Find a window"
@@ -202,8 +211,8 @@ FocusScope {
             }
             C.Button {
                 glyph: "close"
-                implicitWidth: 32
-                implicitHeight: 32
+                implicitWidth: Theme.tui ? 24 : 32
+                implicitHeight: Theme.tui ? 22 : 32
                 flat: true
                 hint: "Close · Escape"
                 onClicked: ShellState.close()
@@ -249,14 +258,16 @@ FocusScope {
                                 Rectangle {
                                     implicitWidth: Math.max(20, number.implicitWidth + 10)
                                     implicitHeight: 20
-                                    radius: 6
-                                    color: cell.current ? Theme.accent : pageKey.hovered ? Theme.keyHover : Theme.keyTile
+                                    // TUI: as the bar's workspaces, the current page filled with the accent, the rest bare.
+                                    radius: Theme.tui ? Theme.radiusSegment : 6
+                                    color: cell.current ? Theme.accent : Theme.tui ? (pageKey.hovered ? Theme.keyWash(false) : "transparent")
+                                         : pageKey.hovered ? Theme.keyHover : Theme.keyTile
                                     Behavior on color { ColorAnimation { duration: Theme.fast } }
                                     C.Label {
                                         id: number
                                         anchors.centerIn: parent
                                         text: cell.modelData.label
-                                        color: cell.current ? Theme.accentInk : cell.windows.length ? Theme.text : Theme.textFaint
+                                        color: cell.current ? Theme.accentInk : cell.windows.length ? (Theme.tui ? Theme.textDim : Theme.text) : Theme.textFaint
                                         font.pixelSize: Theme.caption
                                         font.weight: Font.Bold
                                         font.features: ({"tnum": 1})
@@ -280,7 +291,7 @@ FocusScope {
                             accent: true
                             labelSize: Theme.caption
                             implicitHeight: 22
-                            cornerRadius: 6
+                            cornerRadius: Theme.tui ? Theme.radiusKey : 6
                             leftPadding: 9
                             rightPadding: 9
                             focusPolicy: Qt.NoFocus
@@ -304,7 +315,10 @@ FocusScope {
                             color: Theme.well
                             Rectangle {
                                 anchors.fill: parent
-                                gradient: Gradient {
+                                color: Theme.well
+                                gradient: Theme.tui ? null : deskGradient
+                                Gradient {
+                                    id: deskGradient
                                     GradientStop { position: 0; color: Theme.module }
                                     GradientStop { position: 1; color: Theme.well }
                                 }
@@ -320,10 +334,14 @@ FocusScope {
                                 cache: true
                             }
                             // Darkened so the cards and the words on it read on any wallpaper.
+                            // TUI: an even dimming, no gradient.
                             Rectangle {
                                 anchors.fill: parent
                                 visible: wall.status === Image.Ready
-                                gradient: Gradient {
+                                color: Theme.shade((desk.containsMouse ? 0.3 : 0.4) + (cell.windows.length === 0 ? 0.28 : 0))
+                                gradient: Theme.tui ? null : dimGradient
+                                Gradient {
+                                    id: dimGradient
                                     // Empty pages sit further back, so the pages with windows lead.
                                     GradientStop { position: 0; color: Qt.rgba(0, 0, 0, (desk.containsMouse ? 0.22 : 0.32) + (cell.windows.length === 0 ? 0.3 : 0)) }
                                     GradientStop { position: 1; color: Qt.rgba(0, 0, 0, (desk.containsMouse ? 0.4 : 0.5) + (cell.windows.length === 0 ? 0.25 : 0)) }
@@ -334,18 +352,18 @@ FocusScope {
                                 y: 4
                                 width: parent.width - 10
                                 height: 5
-                                radius: 3
+                                radius: Theme.tui ? Theme.round(height) : 3
                                 color: Theme.tint(Theme.caseColor, 0.8)
                             }
                             Rectangle {
                                 visible: cell.windows.length === 0
                                 anchors.centerIn: parent
                                 implicitWidth: emptyLabel.implicitWidth + 20
-                                implicitHeight: 26
-                                radius: 13
+                                implicitHeight: Theme.tui ? 22 : 26
+                                radius: Theme.tui ? Theme.radiusKey : 13
                                 color: cell.canMove ? Theme.accentSoft : Theme.tint(Theme.caseColor, 0.75)
                                 border.width: 1
-                                border.color: cell.canMove ? Theme.accentLine : Theme.edge
+                                border.color: cell.canMove ? (Theme.tui ? Theme.frameFocused : Theme.accentLine) : Theme.tui ? Theme.frameColor : Theme.edge
                                 C.Label {
                                     id: emptyLabel
                                     anchors.centerIn: parent
@@ -379,11 +397,13 @@ FocusScope {
                                     onClicked: root.moving = picked ? null : modelData
                                     onDoubleClicked: root.focusWindow(modelData)
                                     contentItem: Item {}
+                                    // TUI: a small case with the frame colour's edge; picked, the accent edge.
                                     background: Rectangle {
-                                        radius: 8
+                                        radius: Theme.tui ? Theme.radiusKey : 8
                                         color: Theme.tint(Theme.module, 0.94)
-                                        border.width: card.picked ? 2 : root.folded !== "" && card.hit ? 1 : 0
-                                        border.color: card.picked ? Theme.accent : Theme.accentLine
+                                        border.width: Theme.tui ? 1 : card.picked ? 2 : root.folded !== "" && card.hit ? 1 : 0
+                                        border.color: card.picked ? Theme.accent : Theme.tui && !(root.folded !== "" && card.hit) ? Theme.frameColor
+                                                    : Theme.tui ? Theme.frameFocused : Theme.accentLine
                                         // The window itself under its name, when previews are on and there is room.
                                         ClippingRectangle {
                                             id: previewFrame
@@ -392,7 +412,7 @@ FocusScope {
                                             y: 30
                                             width: parent.width - 12
                                             height: parent.height - 36
-                                            radius: 5
+                                            radius: Theme.tui ? Theme.radiusSegment : 5
                                             color: "transparent"
                                             ScreencopyView {
                                                 id: preview
@@ -424,8 +444,9 @@ FocusScope {
                                             Rectangle {
                                                 implicitWidth: 18
                                                 implicitHeight: 18
-                                                radius: 5
-                                                color: icon.visible ? "transparent" : card.picked ? Theme.accent : Theme.textSecondary
+                                                radius: Theme.tui ? Theme.radiusSegment : 5
+                                                // TUI: a neutral letter tag, as Control's app levels.
+                                                color: icon.visible ? "transparent" : Theme.tui ? Theme.raised : card.picked ? Theme.accent : Theme.textSecondary
                                                 Image {
                                                     id: icon
                                                     anchors.fill: parent
@@ -438,7 +459,7 @@ FocusScope {
                                                     visible: !icon.visible
                                                     anchors.centerIn: parent
                                                     text: root.appName(card.modelData).charAt(0).toUpperCase()
-                                                    color: Theme.accentInk
+                                                    color: Theme.tui ? (card.picked ? Theme.accentText : Theme.textSecondary) : Theme.accentInk
                                                     font.pixelSize: 10
                                                     font.weight: Font.Bold
                                                 }
@@ -469,7 +490,7 @@ FocusScope {
                                         flat: true
                                         implicitWidth: 22
                                         implicitHeight: 22
-                                        cornerRadius: 6
+                                        cornerRadius: Theme.tui ? Theme.radiusKey : 6
                                         padding: 3
                                         focusPolicy: Qt.NoFocus
                                         hint: "Close " + root.appName(card.modelData)
@@ -486,19 +507,25 @@ FocusScope {
                                 anchors.fill: parent
                                 radius: Theme.radiusCard
                                 color: "transparent"
-                                border.width: cell.current ? 2 : 1
-                                border.color: cell.current ? Theme.accent : Theme.separator
+                                border.width: cell.current && !Theme.tui ? 2 : 1
+                                border.color: cell.current ? Theme.accent : Theme.tui ? Theme.frameColor : Theme.separator
                             }
                         }
                     }
                 }
             }
         }
+        // TUI: the footer's dashed rule, as Control's.
+        C.DashRule {
+            visible: Theme.tui
+            Layout.fillWidth: true
+            Layout.bottomMargin: -Math.round(Theme.cell / 2)
+        }
         // Key hints, and the scratch page.
         RowLayout {
             Layout.fillWidth: true
             Layout.preferredHeight: 22
-            spacing: 16
+            spacing: Theme.tui ? Theme.cells(1.5) : 16
             Repeater {
                 model: root.moving ? [{key: "1–8", text: "Move here"}, {key: "↑↓", text: "Pick another"}, {key: "↵", text: "Focus"},
                                       {key: "Shift Del", text: "Close window"}, {key: "Esc", text: "Cancel"}]
@@ -506,15 +533,17 @@ FocusScope {
                        {key: "↵", text: "Focus"}, {key: "Esc", text: "Close"}]
                 RowLayout {
                     required property var modelData
-                    spacing: 6
+                    spacing: Theme.tui ? Math.round(Theme.cell * 0.75) : 6
                     C.KeyHint {
                         visible: parent.modelData.key !== ""
                         text: parent.modelData.key
+                        keyOnly: true
                     }
                     C.Label {
                         text: parent.modelData.text
                         color: Theme.textDim
                         font.pixelSize: Theme.small
+                        font.capitalization: Theme.tui ? Font.AllLowercase : Font.MixedCase
                         elide: Text.ElideNone
                     }
                 }
@@ -527,8 +556,8 @@ FocusScope {
                 glyph: "window"
                 flat: true
                 labelSize: Theme.small
-                implicitHeight: 26
-                cornerRadius: 7
+                implicitHeight: Theme.tui ? 22 : 26
+                cornerRadius: Theme.tui ? Theme.radiusKey : 7
                 leftPadding: 8
                 rightPadding: 10
                 focusPolicy: Qt.NoFocus
