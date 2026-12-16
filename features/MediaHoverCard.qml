@@ -73,28 +73,29 @@ PopupWindow {
     Rectangle {
         id: card
         width: parent.width
-        implicitHeight: content.implicitHeight + 28
+        implicitHeight: content.implicitHeight + 2 * content.anchors.margins
         radius: Theme.radiusCase
         color: Theme.caseColor
         border.width: 1
-        border.color: Theme.hairline
+        border.color: Theme.tui ? Theme.frameColor : Theme.hairline
         opacity: root.reveal
-        transform: Translate { y: Theme.reduced ? 0 : (1 - root.reveal) * -6 }
+        // TUI fades in place.
+        transform: Translate { y: Theme.reduced || Theme.tui ? 0 : (1 - root.reveal) * -6 }
         HoverHandler {
             id: cardHover
         }
         ColumnLayout {
             id: content
             anchors.fill: parent
-            anchors.margins: 14
-            spacing: 10
+            anchors.margins: Theme.tui ? Theme.cells(1.25) : 14
+            spacing: Theme.tui ? Theme.lines(0.5) : 10
             RowLayout {
                 Layout.fillWidth: true
-                spacing: Theme.gapM
+                spacing: Theme.tui ? Theme.cells(1.4) : Theme.gapM
                 C.CoverArt {
-                    Layout.preferredWidth: 56
-                    Layout.preferredHeight: 56
-                    radius: Theme.radiusCard
+                    Layout.preferredWidth: Theme.tui ? Theme.lines(3) : 56
+                    Layout.preferredHeight: Theme.tui ? Theme.lines(3) : 56
+                    radius: Theme.tui ? Theme.radiusKey + 1 : Theme.radiusCard
                     source: NowPlaying.artFile
                 }
                 ColumnLayout {
@@ -110,22 +111,22 @@ PopupWindow {
                             color: NowPlaying.playing ? Theme.accent : Theme.textFaint
                         }
                         C.Label {
-                            text: root.player ? root.player.identity : ""
+                            text: root.player ? (Theme.tui ? root.player.identity.toLowerCase() : root.player.identity) : ""
                             color: Theme.textDim
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.tui ? Theme.small : 12
                             Layout.fillWidth: true
                         }
                     }
                     C.Label {
                         text: root.player ? root.player.trackTitle || "Unknown track" : ""
-                        font.pixelSize: 15
-                        font.weight: 650
+                        font.pixelSize: Theme.tui ? Theme.body : 15
+                        font.weight: Theme.tui ? Font.Bold : 650
                         Layout.fillWidth: true
                     }
                     C.Label {
                         text: root.player ? root.player.trackArtist || root.player.identity : ""
-                        color: Theme.textMuted
-                        font.pixelSize: 13
+                        color: Theme.tui ? Theme.textDim : Theme.textMuted
+                        font.pixelSize: Theme.tui ? Theme.body : 13
                         Layout.fillWidth: true
                     }
                 }
@@ -138,7 +139,7 @@ PopupWindow {
                     Layout.fillWidth: true
                     implicitHeight: 4
                     radius: 2
-                    color: Theme.key
+                    color: Theme.tui ? Theme.trackColor : Theme.key
                     Rectangle {
                         width: root.player && root.player.length > 0 ? parent.width * Math.min(1, root.player.position / root.player.length) : 0
                         height: parent.height
@@ -151,7 +152,7 @@ PopupWindow {
                     C.Label {
                         text: root.player ? root.time(root.player.position) : ""
                         color: Theme.textDim
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.tui ? Theme.small : 11
                         font.features: ({"tnum": 1})
                     }
                     Item {
@@ -160,7 +161,7 @@ PopupWindow {
                     C.Label {
                         text: root.player ? root.time(root.player.length) : ""
                         color: Theme.textDim
-                        font.pixelSize: 11
+                        font.pixelSize: Theme.tui ? Theme.small : 11
                         font.features: ({"tnum": 1})
                     }
                 }
@@ -177,9 +178,9 @@ PopupWindow {
                 C.Button {
                     glyph: NowPlaying.playing ? "pause" : "play"
                     accent: true
-                    implicitWidth: 42
-                    implicitHeight: 42
-                    cornerRadius: 21
+                    implicitWidth: Theme.tui ? 40 : 42
+                    implicitHeight: Theme.tui ? 30 : 42
+                    cornerRadius: Theme.tui ? Theme.radiusKey : 21
                     hint: NowPlaying.playing ? "Pause" : "Play"
                     enabled: !!root.player && root.player.canTogglePlaying
                     onClicked: root.player.togglePlaying()
@@ -193,15 +194,17 @@ PopupWindow {
             }
         }
     }
-    // Previous and next as module keys, like the Player's.
+    // Previous and next as module keys, like the Player's; TUI outlined keys.
     component TransportKey: C.Button {
         id: key
         implicitWidth: 34
-        implicitHeight: 34
+        implicitHeight: Theme.tui ? 30 : 34
         cornerRadius: Theme.radiusKey
         background: Rectangle {
             radius: Theme.radiusKey
-            color: key.hovered || key.down || key.visualFocus ? Theme.mix(Theme.module, Theme.text, 0.06) : Theme.module
+            color: Theme.tui ? (key.engaged ? Theme.keyWash(key.down) : "transparent") : key.hovered || key.down || key.visualFocus ? Theme.mix(Theme.module, Theme.text, 0.06) : Theme.module
+            border.width: Theme.tui ? 1 : 0
+            border.color: Theme.frameColor
             opacity: key.enabled ? 1 : Theme.disabledOpacity
             Behavior on color {
                 ColorAnimation {
@@ -209,7 +212,7 @@ PopupWindow {
                 }
             }
             C.Raise {
-                shown: key.enabled
+                shown: key.enabled && !Theme.tui
                 resting: true
                 sunk: key.sunk
             }
