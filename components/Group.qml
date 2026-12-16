@@ -16,27 +16,30 @@ Card {
     property string noteHint: ""
     signal noteClicked()
     // TUI: room inside the block's frame, above and below the rows (the rows keep their own side padding).
-    readonly property real topInset: Theme.tui ? frame.overhang + Theme.lines(0.25) : 0
+    readonly property real topInset: frame ? frame.overhang + Theme.lines(0.25) : 0
     readonly property real bottomInset: Theme.tui ? Theme.lines(0.25) : 0
     // Moves the keyboard to the group's first control, as a block's number key does.
     function enter() {
-        return frame.enter();
+        return !!frame && frame.enter();
     }
     color: Theme.tui ? "transparent" : Theme.group
     radius: Theme.tui ? Theme.radiusModule : Theme.radiusTile
     Layout.fillWidth: true
     implicitHeight: column.implicitHeight + topInset + bottomInset
-    Block {
-        id: frame
-        visible: Theme.tui
+    readonly property Block frame: frameLoader.item as Block
+    Loader {
+        id: frameLoader
+        active: Theme.tui
         anchors.fill: parent
         z: -1
-        scope: root
-        title: root.title
-        number: root.number
-        note: root.note
-        noteHint: root.noteHint
-        onNoteClicked: root.noteClicked()
+        sourceComponent: Block {
+            scope: root
+            title: root.title
+            number: root.number
+            note: root.note
+            noteHint: root.noteHint
+            onNoteClicked: root.noteClicked()
+        }
     }
     ColumnLayout {
         id: column
@@ -53,7 +56,7 @@ Card {
     readonly property var shown: column.visibleChildren.filter(item => item.height > 0)
     // Hairlines between visible rows; drawn over the gaps, so rows keep their own hover shape.
     Repeater {
-        model: Math.max(0, root.shown.length - 1)
+        model: Theme.tui ? 0 : Math.max(0, root.shown.length - 1)
         Rectangle {
             required property int index
             readonly property Item above: root.shown[index] || null

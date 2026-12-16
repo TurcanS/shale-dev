@@ -103,7 +103,7 @@ Rectangle {
                 pressDepth: 0
                 selected: root.current === modelData.key
                 cornerRadius: root.radius - 3
-                implicitHeight: root.implicitHeight - 6
+                implicitHeight: (Theme.tui ? root.implicitHeight : root.segmentHeight) - 6
                 // TUI: the room is in the width, so a short row narrows the room before it elides the word.
                 padding: Theme.tui ? 0 : root.segmentHeight > 30 ? 12 : 10
                 labelSize: root.segmentHeight > 36 ? Theme.label : Theme.small

@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "../core"
@@ -43,13 +44,16 @@ Button {
         // Named: contentItem is created late, and a binding through it doesn't see later size changes.
         id: toggleContent
         spacing: root.compact ? Theme.cell : Theme.tui ? Theme.cells(2) : Theme.gapL
-        SwitchTrack {
-            visible: root.compact
-            on: root.selected
-            hot: root.hovered || root.visualFocus || root.down
-            opacity: root.enabled ? 1 : Theme.disabledOpacity
+        Loader {
+            active: root.compact
+            visible: active
             Layout.preferredWidth: 26
             Layout.preferredHeight: 14
+            sourceComponent: SwitchTrack {
+                on: root.selected
+                hot: root.hovered || root.visualFocus || root.down
+                opacity: root.enabled ? 1 : Theme.disabledOpacity
+            }
         }
         GlyphTile {
             visible: root.glyph !== ""

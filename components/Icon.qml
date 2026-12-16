@@ -32,21 +32,23 @@ Item {
         joinStyle: ShapePath.RoundJoin
         PathSvg { path: layer.source ? layer.source.d : "" }
     }
-    Text {
-        visible: root.character !== ""
+    Loader {
+        active: root.character !== ""
         anchors.centerIn: parent
         width: root.size
         height: root.size
-        text: root.character
-        color: root.color
-        font.family: Theme.terminal
-        font.pixelSize: root.size
-        // A wide fallback glyph shrinks to the box rather than spill over its neighbours.
-        fontSizeMode: Text.HorizontalFit
-        minimumPixelSize: Math.max(6, Math.round(root.size * 0.6))
-        horizontalAlignment: Text.AlignHCenter
-        verticalAlignment: Text.AlignVCenter
-        textFormat: Text.PlainText
+        sourceComponent: Text {
+            text: root.character
+            color: root.color
+            font.family: Theme.terminal
+            font.pixelSize: root.size
+            // A wide fallback glyph shrinks to the box rather than spill over its neighbours.
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: Math.max(6, Math.round(root.size * 0.6))
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            textFormat: Text.PlainText
+        }
     }
     Shape {
         anchors.fill: parent
@@ -55,7 +57,7 @@ Item {
         // Qt's software renderer draws shapes past their ancestors' clip; a layer is an ordinary texture it clips.
         // Only at a scale of 1: with fractional or double scaling the software renderer draws the shape off the
         // layer's texture, cutting the icon or losing it.
-        layer.enabled: GraphicsInfo.api === GraphicsInfo.Software && Screen.devicePixelRatio === 1
+        layer.enabled: root.character === "" && GraphicsInfo.api === GraphicsInfo.Software && Screen.devicePixelRatio === 1
         Layer { source: root.layers[0] || null }
         Layer { source: root.layers[1] || null }
         Layer { source: root.layers[2] || null }
