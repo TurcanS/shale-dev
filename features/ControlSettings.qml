@@ -55,7 +55,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
     }
-    SettingsBlock {
+    C.Group {
         title: "tiles"
         id: tilesGroup
         Repeater {
@@ -72,7 +72,7 @@ ColumnLayout {
         text: "Below the tiles"
         Layout.topMargin: 2
     }
-    SettingsBlock {
+    C.Group {
         title: "below the tiles"
         Repeater {
             model: ControlItems.sections
@@ -92,7 +92,7 @@ ColumnLayout {
         text: "Buttons"
         Layout.topMargin: 2
     }
-    SettingsBlock {
+    C.Group {
         title: "buttons"
         id: footerGroup
         Repeater {
@@ -104,7 +104,7 @@ ColumnLayout {
             }
         }
     }
-    SettingsBlock {
+    C.Group {
         Layout.topMargin: 4
         C.SettingRow {
             label: "Control"

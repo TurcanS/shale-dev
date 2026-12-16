@@ -46,7 +46,7 @@ ColumnLayout {
         const layout = Parts.layouts.find(item => item.id === key);
         save(key === "mine" ? savedCards : layout ? layout.cards : shownCards);
     }
-    SettingsBlock {
+    C.Group {
         title: "widgets"
         C.Toggle {
             Layout.fillWidth: true
@@ -73,7 +73,7 @@ ColumnLayout {
         Layout.topMargin: 2
     }
     // Ready-made sets of cards, and your own. Find switches them too: layout evening.
-    SettingsBlock {
+    C.Group {
         title: "layouts"
         C.ChoiceRow {
             label: "Layout"
@@ -106,7 +106,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
     }
-    SettingsBlock {
+    C.Group {
         title: "cards"
         id: cardsGroup
         Repeater {

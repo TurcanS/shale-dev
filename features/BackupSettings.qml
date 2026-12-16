@@ -93,7 +93,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
     }
-    SettingsBlock {
+    C.Group {
         title: "backup"
         C.SettingRow {
             label: "File"
@@ -154,7 +154,7 @@ ColumnLayout {
         text: "Profiles"
         Layout.topMargin: Theme.gapXs
     }
-    SettingsBlock {
+    C.Group {
         title: "profiles"
         C.SettingRow {
             label: "Save as a profile"

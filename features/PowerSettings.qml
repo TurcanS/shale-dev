@@ -36,7 +36,7 @@ ColumnLayout {
             }
         });
     }
-    SettingsBlock {
+    C.Group {
         title: "power"
         C.ChoiceRow {
             readonly property var modes: PowerModes.profiles.profiles || []
@@ -83,7 +83,7 @@ ColumnLayout {
         visible: !Theme.tui && root.chargeShown
         text: "Charging"
     }
-    SettingsBlock {
+    C.Group {
         title: "charging"
         visible: root.chargeShown
         C.ChoiceRow {

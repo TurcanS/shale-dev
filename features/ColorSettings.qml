@@ -81,7 +81,7 @@ ColumnLayout {
             }
         }
     }
-    SettingsBlock {
+    C.Group {
         C.SettingRow {
             label: "Accent colour"
             description: root.fromWallpaper ? "Follows the wallpaper on the focused screen" : "Taken from the wallpaper, or fixed"

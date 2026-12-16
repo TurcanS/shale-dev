@@ -256,7 +256,7 @@ ColumnLayout {
                 text: root.zoneNames[zone.modelData]
                 Layout.topMargin: 2
             }
-            SettingsBlock {
+            C.Group {
                 title: root.zoneNames[zone.modelData].toLowerCase()
                 id: zoneGroup
                 C.Label {
@@ -314,7 +314,7 @@ ColumnLayout {
         text: "Look"
         Layout.topMargin: 2
     }
-    SettingsBlock {
+    C.Group {
         title: "look"
         C.ChoiceRow {
             settingKey: "barStyle"
@@ -375,7 +375,7 @@ ColumnLayout {
         text: "Behaviour"
         Layout.topMargin: 2
     }
-    SettingsBlock {
+    C.Group {
         title: "behaviour"
         C.SettingToggle {
             text: "Hide bar over fullscreen windows"
@@ -398,7 +398,7 @@ ColumnLayout {
         text: "Show the bar on"
         Layout.topMargin: 2
     }
-    SettingsBlock {
+    C.Group {
         title: "show the bar on"
         Repeater {
             model: Quickshell.screens

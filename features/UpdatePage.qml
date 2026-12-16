@@ -151,7 +151,7 @@ ColumnLayout {
             visible: !Theme.tui && Updates.commits.length > 0
             text: "What it changes"
         }
-        SettingsBlock {
+        C.Group {
             title: "what it changes"
             visible: Updates.commits.length > 0
             color: Theme.module
@@ -205,7 +205,7 @@ ColumnLayout {
                 note: recentSection.brought.length ? Updates.changes(recentSection.brought.length) + " in this update" : "The list of changes wasn't saved before this update; GitHub has it."
             }
         }
-        SettingsBlock {
+        C.Group {
             title: "recent changes"
             visible: recentSection.brought.length > 0
             color: Theme.module

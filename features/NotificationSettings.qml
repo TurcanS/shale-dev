@@ -6,7 +6,7 @@ import "../components" as C
 // Settings → Notifications: history and Focus.
 ColumnLayout {
     spacing: Theme.tui ? Theme.lines(0.6) : 8
-    SettingsBlock {
+    C.Group {
         title: "notifications"
         C.SettingToggle {
             text: "Keep notification history across restarts"

@@ -12,7 +12,7 @@ ColumnLayout {
     spacing: Theme.tui ? Theme.lines(0.6) : 8
     Component.onCompleted: if (AirDrop.available && !AirDrop.doctor)
         AirDrop.checkComputer()
-    SettingsBlock {
+    C.Group {
         title: "availability"
         visible: !AirDrop.available
         C.ValueRow {
@@ -22,7 +22,7 @@ ColumnLayout {
             valueColor: Theme.warning
         }
     }
-    SettingsBlock {
+    C.Group {
         title: "receiving"
         visible: AirDrop.available
         C.ChoiceRow {
@@ -64,7 +64,7 @@ ColumnLayout {
         visible: !Theme.tui && AirDrop.available
         text: "This computer"
     }
-    SettingsBlock {
+    C.Group {
         title: "this computer"
         visible: AirDrop.available
         C.SettingRow {
@@ -111,7 +111,7 @@ ColumnLayout {
         visible: !Theme.tui && AirDrop.available
         text: "Check this computer"
     }
-    SettingsBlock {
+    C.Group {
         title: "check this computer"
         visible: AirDrop.available
         C.SettingRow {

@@ -149,7 +149,7 @@ ColumnLayout {
         Layout.fillWidth: true
     }
     // Each shortcut: its name (and what's happening to it) beside its key caps, Change, then reset and copy.
-    SettingsBlock {
+    C.Group {
         title: "shortcuts"
         Repeater {
             model: root.listing.shortcuts

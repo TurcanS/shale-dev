@@ -31,7 +31,7 @@ ColumnLayout {
     function shortcutText(index) {
         return index < 4 ? keyText("scene " + (index + 1)) : "";
     }
-    SettingsBlock {
+    C.Group {
         title: "scenes"
         C.SettingRow {
             label: "None"
@@ -41,7 +41,7 @@ ColumnLayout {
     }
     Repeater {
         model: Scenes.list
-        SettingsBlock {
+        C.Group {
             id: group
             required property var modelData
             required property int index

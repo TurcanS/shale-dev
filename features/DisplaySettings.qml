@@ -77,7 +77,7 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         Layout.fillWidth: true
     }
-    SettingsBlock {
+    C.Group {
         visible: root.loaded && root.listing.displays.length === 0 && root.error === ""
         C.Label {
             text: "No displays found."
@@ -145,7 +145,7 @@ ColumnLayout {
                     Layout.maximumWidth: 420
                 }
             }
-            SettingsBlock {
+            C.Group {
                 // Resolution: the chosen one, opening the full list below it.
                 C.SettingRow {
                     label: "Resolution"

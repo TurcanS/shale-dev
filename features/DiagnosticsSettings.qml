@@ -9,7 +9,7 @@ ColumnLayout {
     // Shale's version, which Settings reads once.
     property string version: ""
     spacing: Theme.tui ? Theme.lines(0.6) : 8
-    SettingsBlock {
+    C.Group {
         title: "services"
         C.SettingRow {
             label: "Desktop helper"
@@ -63,7 +63,7 @@ ColumnLayout {
         Layout.fillWidth: true
     }
     C.SectionHeader { visible: !Theme.tui; text: "Commands" }
-    SettingsBlock {
+    C.Group {
         title: "commands"
         Repeater {
             model: Object.keys(Backend.capabilities.commands || {})
@@ -92,7 +92,7 @@ ColumnLayout {
         }
     }
     C.SectionHeader { visible: !Theme.tui; text: "System monitor" }
-    SettingsBlock {
+    C.Group {
         title: "system monitor"
         C.ChoiceRow {
             settingKey: "systemWindow"

@@ -7,7 +7,7 @@ import "../components" as C
 ColumnLayout {
     spacing: Theme.tui ? Theme.lines(0.6) : 8
     C.SectionHeader { visible: !Theme.tui; text: "Time and units" }
-    SettingsBlock {
+    C.Group {
         title: "time and units"
         C.SettingToggle {
             text: "24-hour clock"
@@ -32,7 +32,7 @@ ColumnLayout {
         }
     }
     C.SectionHeader { visible: !Theme.tui; text: "Search and terminal" }
-    SettingsBlock {
+    C.Group {
         title: "search and terminal"
         C.ChoiceRow {
             settingKey: "searchEngine"
@@ -57,7 +57,7 @@ ColumnLayout {
         }
     }
     C.SectionHeader { visible: !Theme.tui; text: "Updates" }
-    SettingsBlock {
+    C.Group {
         title: "updates"
         C.SettingToggle {
             text: "Check for updates"
@@ -66,7 +66,7 @@ ColumnLayout {
         }
     }
     C.SectionHeader { visible: !Theme.tui; text: "History" }
-    SettingsBlock {
+    C.Group {
         title: "history"
         C.OpenRow {
             id: findHistory

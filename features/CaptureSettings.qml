@@ -6,7 +6,7 @@ import "../components" as C
 // Settings → Capture: recording sound, delay and folders.
 ColumnLayout {
     spacing: Theme.tui ? Theme.lines(0.6) : 8
-    SettingsBlock {
+    C.Group {
         title: "recording"
         C.ChoiceRow {
             settingKey: "recordAudio"
@@ -26,7 +26,7 @@ ColumnLayout {
         }
     }
     C.SectionHeader { visible: !Theme.tui; text: "Folders" }
-    SettingsBlock {
+    C.Group {
         title: "folders"
         C.FolderField {
             label: "Screenshot folder"
