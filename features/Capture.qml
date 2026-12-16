@@ -472,13 +472,15 @@ FocusScope {
                 Layout.alignment: Qt.AlignBottom
                 implicitWidth: action.implicitWidth
                 implicitHeight: action.implicitHeight
-                RectangularShadow {
+                Loader {
                     anchors.fill: action
-                    visible: !Theme.lowPower && !Theme.tui && action.accent && action.enabled
-                    radius: action.cornerRadius
-                    blur: 20
-                    offset.y: 8
-                    color: Theme.tint(Theme.accent, 0.22)
+                    active: !Theme.lowPower && !Theme.tui && action.accent && action.enabled
+                    sourceComponent: RectangularShadow {
+                        radius: action.cornerRadius
+                        blur: 20
+                        offset.y: 8
+                        color: Theme.tint(Theme.accent, 0.22)
+                    }
                 }
                 C.Button {
                     id: action

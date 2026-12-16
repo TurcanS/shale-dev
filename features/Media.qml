@@ -405,13 +405,15 @@ ColumnLayout {
                         implicitWidth: Theme.tui ? 48 : 50
                         implicitHeight: Theme.tui ? 38 : 50
                         // A soft accent glow under the play key (none in TUI).
-                        RectangularShadow {
+                        Loader {
                             anchors.fill: playKey
-                            visible: !Theme.lowPower && playKey.enabled && !Theme.tui
-                            radius: 25
-                            blur: 18
-                            offset.y: 6
-                            color: Theme.tint(Theme.accent, 0.3)
+                            active: !Theme.lowPower && playKey.enabled && !Theme.tui
+                            sourceComponent: RectangularShadow {
+                                radius: 25
+                                blur: 18
+                                offset.y: 6
+                                color: Theme.tint(Theme.accent, 0.3)
+                            }
                         }
                         C.Button {
                             id: playKey

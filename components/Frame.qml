@@ -89,7 +89,7 @@ Item {
             }
         }
         Rectangle {
-            visible: toolsRow.visibleChildren.length > 0
+            visible: toolsRow.implicitWidth > 0
             implicitWidth: toolsRow.implicitWidth + 4
             implicitHeight: toolsRow.implicitHeight
             radius: 3

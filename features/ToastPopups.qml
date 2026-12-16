@@ -1,6 +1,5 @@
 pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Effects
 import Quickshell
 import Quickshell.Wayland
 import "../core"
@@ -99,14 +98,6 @@ PanelWindow {
                 }
                 ScriptAction { script: popups.retiring-- }
                 PropertyAction { target: popupItem; property: "ListView.delayRemove"; value: false }
-            }
-            RectangularShadow {
-                anchors.fill: popupCard
-                visible: !Theme.lowPower && !Theme.tui
-                radius: popupCard.radius
-                blur: 32
-                offset.y: 14
-                color: Qt.rgba(0, 0, 0, 0.45)
             }
             C.CardShadow {
                 anchors.fill: popupCard

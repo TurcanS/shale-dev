@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -53,13 +54,15 @@ Item {
         else if (root.open)
             timer.restart()
     }
-    RectangularShadow {
+    Loader {
         anchors.fill: bar
-        visible: !Theme.lowPower && !Theme.tui
-        radius: bar.radius
-        blur: 24
-        offset.y: 10
-        color: Qt.rgba(0, 0, 0, 0.45)
+        active: !Theme.lowPower && !Theme.tui
+        sourceComponent: RectangularShadow {
+            radius: bar.radius
+            blur: 24
+            offset.y: 10
+            color: Qt.rgba(0, 0, 0, 0.45)
+        }
     }
     Rectangle {
         id: bar

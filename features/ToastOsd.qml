@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -98,17 +99,10 @@ PanelWindow {
                 y: Theme.reduced || Theme.tui ? 0 : Motion.calm ? (1 - osdWindow.reveal) * 6 : (1 - osdWindow.reveal) * 22 * Motion.travel
             }
         ]
-        RectangularShadow {
-            anchors.fill: osdCase
-            visible: !Theme.lowPower && !Theme.tui
-            radius: osdCase.radius
-            blur: 30
-            offset.y: 14
-            color: Qt.rgba(0, 0, 0, 0.45)
-        }
         C.CardShadow {
             anchors.fill: osdCase
             radius: osdCase.radius
+            rackBlur: 30
         }
         Rectangle {
             id: osdCase
@@ -152,12 +146,14 @@ PanelWindow {
                 Layout.preferredHeight: 6
                 radius: 3
                 color: Theme.key
-                RectangularShadow {
+                Loader {
                     anchors.fill: levelFill
-                    visible: osdWindow.volume && !ShellState.osdMuted && !Theme.lowPower && !Theme.tui && levelFill.width > 0
-                    radius: levelFill.radius
-                    blur: 12
-                    color: Theme.accentGlow
+                    active: osdWindow.volume && !ShellState.osdMuted && !Theme.lowPower && !Theme.tui && levelFill.width > 0
+                    sourceComponent: RectangularShadow {
+                        radius: levelFill.radius
+                        blur: 12
+                        color: Theme.accentGlow
+                    }
                 }
                 Rectangle {
                     id: levelFill

@@ -118,12 +118,14 @@ Rectangle {
             background: Item {}
             contentItem: Item {
                 // The glow costs a blur pass; power saver goes without it.
-                RectangularShadow {
+                Loader {
                     anchors.fill: mark
-                    visible: page.lit && !Theme.lowPower && !Theme.tui
-                    radius: mark.radius
-                    blur: 10
-                    color: Theme.tint(Theme.accent, 0.55)
+                    active: page.lit && !Theme.lowPower && !Theme.tui
+                    sourceComponent: RectangularShadow {
+                        radius: mark.radius
+                        blur: 10
+                        color: Theme.tint(Theme.accent, 0.55)
+                    }
                 }
                 Rectangle {
                     id: mark

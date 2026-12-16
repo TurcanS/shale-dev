@@ -136,7 +136,7 @@ ColumnLayout {
         onClicked: ShellState.detail = "update"
     }
     RowLayout {
-        visible: connections.visible || toggles.visible
+        visible: board.connectionIds.length > 0 || board.vpnShown || board.toggleIds.length > 0
         Layout.fillWidth: true
         spacing: Theme.cells(1.2)
         C.Block {
@@ -339,7 +339,7 @@ ColumnLayout {
     // Scene beside Focus; Focus takes the row alone when there are no Scenes. Scene's note opens it across the
     // whole width with every Scene, Save and Update (Control's Scene module).
     GridLayout {
-        visible: scene.visible || focusModule.visible
+        visible: board.sceneShown || board.control.arrangement.sections.focus
         Layout.fillWidth: true
         columns: board.sceneOpen ? 1 : 2
         columnSpacing: Theme.cells(1.2)

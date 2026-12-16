@@ -342,12 +342,14 @@ FocusScope {
         if (!Theme.tui || ShellState.detail !== "" || event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
             return;
         if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
-            event.accepted = board.focusBlock(event.key - Qt.Key_0);
+            const board = boardLoader.item as ControlBoard;
+            event.accepted = !!board && board.focusBlock(event.key - Qt.Key_0);
             return;
         }
         const key = ({[Qt.Key_C]: "capture", [Qt.Key_L]: "lock", [Qt.Key_S]: "sleep", [Qt.Key_R]: "restart"})[event.key];
         if (key && footerKeys.indexOf(key) >= 0) {
-            footerAction(key);
+            if (!event.isAutoRepeat)
+                footerAction(key);
             event.accepted = true;
         }
     }
@@ -986,9 +988,12 @@ FocusScope {
                             }
                         }
                     }
-                    ControlBoard {
-                        id: board
-                        control: root
+                    Loader {
+                        id: boardLoader
+                        active: Theme.tui
+                        visible: active && ShellState.detail === ""
+                        Layout.fillWidth: true
+                        sourceComponent: ControlBoard { control: root }
                     }
                     // The mixer: channel strips for the output, each app and the microphone (scrolling sideways when
                     // there are many), then the equalizer.
@@ -1115,7 +1120,7 @@ FocusScope {
                 Layout.fillWidth: true
                 spacing: Math.round(Theme.cell / 2)
                 Repeater {
-                    model: root.footerKeys.filter(key => key !== "poweroff")
+                    model: keyFooter.visible ? root.footerKeys.filter(key => key !== "poweroff") : []
                     FooterKey {}
                 }
                 Item {
