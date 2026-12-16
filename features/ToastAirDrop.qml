@@ -26,7 +26,7 @@ PanelWindow {
     margins.right: 12
     implicitWidth: !screen ? 1 : Math.min(392, screen.width - 24)
     implicitHeight: Math.max(1, stack.implicitHeight)
-    visible: shown || stack.leaving > 0
+    visible: shown
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "shale-airdrop"
@@ -34,7 +34,6 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     ColumnLayout {
         id: stack
-        property int leaving: 0
         width: parent.width
         spacing: 8
         Repeater {
@@ -69,36 +68,47 @@ PanelWindow {
         readonly property bool ended: ["done", "link", "declined", "missed", "failed", "cancelled"].indexOf(phase) >= 0
         readonly property bool good: phase === "done" || phase === "link"
         Layout.fillWidth: true
-        implicitHeight: (face.implicitHeight + 28) * (Theme.tui ? 1 : reveal)
+        readonly property int inset: Theme.tui ? Theme.cells(1.25) : 14
+        implicitHeight: (face.implicitHeight + 2 * inset) * (Theme.tui ? 1 : reveal)
         clip: true
         focus: true
         // Arrives dropping in from under the bar; leaves folding up.
         property real reveal: 0
         property bool leaving: false
-        Component.onCompleted: reveal = 1
-        Behavior on reveal {
-            enabled: !Motion.tuiOff
-            NumberAnimation {
-                duration: Theme.tui ? (card.leaving ? Motion.tuiT.wipeOut : Motion.tuiT.wipeIn)
-                         : card.leaving ? Theme.leave + 60 : Theme.enter + 60
-                easing.type: Theme.tui ? Easing.Linear : card.leaving ? Easing.InCubic : Easing.OutBack
-                easing.overshoot: 1.1
-                onRunningChanged: if (!running && card.leaving) {
-                    stack.leaving = Math.max(0, stack.leaving - 1);
-                    AirDrop.dismiss(card.key);
-                }
-            }
+        // Keep the card in the model until the exit finishes. Interrupting its entrance must not dismiss it.
+        NumberAnimation {
+            id: showCard
+            target: card
+            property: "reveal"
+            to: 1
+            duration: Theme.tui ? Motion.tuiT.wipeIn : Theme.enter + 60
+            easing.type: Theme.tui ? Easing.Linear : Easing.OutBack
+            easing.overshoot: 1.1
+        }
+        NumberAnimation {
+            id: hideCard
+            target: card
+            property: "reveal"
+            to: 0
+            duration: Theme.tui ? Motion.tuiT.wipeOut : Theme.leave + 60
+            easing.type: Theme.tui ? Easing.Linear : Easing.InCubic
+            onFinished: AirDrop.dismiss(card.key)
+        }
+        Component.onCompleted: {
+            if (Motion.tuiOff || Theme.reduced)
+                reveal = 1;
+            else
+                showCard.start();
         }
         function leave() {
             if (leaving)
                 return;
             leaving = true;
-            stack.leaving++;
-            reveal = 0;
-            if (Motion.tuiOff || Theme.reduced) {
-                stack.leaving = Math.max(0, stack.leaving - 1);
-                AirDrop.dismiss(card.key);
-            }
+            showCard.stop();
+            if (Motion.tuiOff || Theme.reduced)
+                AirDrop.dismiss(key);
+            else
+                hideCard.start();
         }
         // Finished cards go on their own; a refusal sooner, success after time to press Open. Hovering holds them.
         Timer {
@@ -117,7 +127,7 @@ PanelWindow {
         // Seconds left to answer, for the ring.
         property int secondsLeft: Math.max(0, Math.round((deadline - Date.now()) / 1000))
         Timer {
-            running: card.phase === "asking"
+            running: window.shown && card.phase === "asking"
             interval: 1000
             repeat: true
             triggeredOnStart: true
@@ -131,8 +141,9 @@ PanelWindow {
             color: Theme.tui ? Theme.caseColor : Theme.module
             border.width: 1
             border.color: card.phase === "asking" ? (Theme.tui ? Theme.frameFocused : Theme.accentLine) : Theme.cardEdge
-            opacity: Motion.tuiFull ? (card.reveal > 0 ? 1 : 0) : card.reveal
+            opacity: wipe.shown
             C.Wipe {
+                id: wipe
                 progress: card.reveal
             }
             transform: Translate {
@@ -151,7 +162,7 @@ PanelWindow {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: Theme.tui ? Theme.cells(1.25) : 14
+                anchors.margins: card.inset
                 spacing: Theme.tui ? Theme.lines(0.5) : 12
                 RowLayout {
                     Layout.fillWidth: true

@@ -89,10 +89,11 @@ PanelWindow {
         id: osd
         anchors.fill: parent
         anchors.margins: osdWindow.room
-        opacity: Motion.tuiFull ? 1 : Math.min(1, osdWindow.reveal * (Motion.calm ? 1 : 2))
+        opacity: Theme.tui ? wipe.shown : Math.min(1, osdWindow.reveal * (Motion.calm ? 1 : 2))
         C.Wipe {
+            id: wipe
             progress: osdWindow.reveal
-            edge: "bottom"
+            bottomUp: true
         }
         transform: [
             Scale {

@@ -89,6 +89,8 @@ Rectangle {
         // TUI: one accent marker that steps between the numbers (the list's highlight); a number shows inverse while
         // the marker is over it. The start-up self-test keeps lighting the pages themselves.
         readonly property bool marking: Theme.tui && pages.testAt < 0
+        readonly property int markedIndex: marking && currentIndex >= 0 && highlightItem
+                                           ? Math.round(highlightItem.x / pages.slotWidth) : currentIndex
         highlight: Theme.tui ? marker : null
         highlightMoveDuration: Theme.tui ? Motion.tuiT.slide : -1
         highlightMoveVelocity: Theme.tui ? -1 : 400
@@ -97,7 +99,7 @@ Rectangle {
             Item {
                 visible: strip.marking && strip.currentIndex >= 0
                 Rectangle {
-                    x: 1
+                    x: strip.markedIndex * pages.slotWidth - parent.x + 1
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - 2
                     height: Theme.line + 2
@@ -118,7 +120,7 @@ Rectangle {
             // The page the pill sits on: the current one, or the one the self-test has reached.
             readonly property bool lit: pages.testAt >= 0 ? index === pages.testAt : current
             // TUI: the marker is over this page (while it steps across, the pages it passes).
-            readonly property bool under: strip.marking && !!strip.highlightItem && Math.abs(strip.highlightItem.x - x) < width / 2
+            readonly property bool under: strip.marking && strip.markedIndex === index
             // TUI: the current page's number in accentInk on an accent fill, pages with windows dim, empty ones faint.
             readonly property color tint: Theme.tui ? ((strip.marking ? under : lit) ? Theme.accentInk : urgent ? Theme.warning : page.hovered ? Theme.text : empty ? pages.bar.emptyPage : Theme.textDim)
                                         : lit ? Theme.accent : urgent ? Theme.warning : page.hovered ? Theme.textSecondary : empty ? pages.bar.emptyPage : Theme.textDim
@@ -131,6 +133,7 @@ Rectangle {
             Accessible.name: "Page " + workspaceName + (current ? ", current" : empty ? ", empty" : ", has windows")
             // A selector with a detent: the pill holds, then snaps over with a click (a plain slide under Calm).
             Behavior on markWidth {
+                enabled: !Theme.tui
                 NumberAnimation {
                     duration: Theme.reduced ? 0 : Motion.calm ? (Theme.lowPower ? 140 : 220) : Motion.ms(pages.testAt >= 0 ? 120 : 280)
                     easing.type: Easing.BezierSpline
@@ -188,7 +191,7 @@ Rectangle {
         // page is shifted aside while it fades in. Qt then leaves it at the opacity it had when its fade was cut
         // off, often 0: an invisible page. Finishing the fade here keeps it.
         displaced: Transition {
-            NumberAnimation { property: "x"; duration: Theme.reduced ? 0 : Theme.lowPower ? 120 : 200; easing.type: Easing.OutCubic }
+            NumberAnimation { property: "x"; duration: Theme.tui || Theme.reduced ? 0 : Theme.lowPower ? 120 : 200; easing.type: Easing.OutCubic }
             NumberAnimation { property: "opacity"; to: 1; duration: Theme.fast }
         }
     }

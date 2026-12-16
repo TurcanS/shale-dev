@@ -105,7 +105,7 @@ RowLayout {
             enabled: Motion.tuiFull && !slider.pressed
         }
         readonly property real tuiDrawn: {
-            if (slider.pressed || Math.abs(ticked - visualPosition) < 0.001)
+            if (!Motion.tuiFull || slider.pressed || Math.abs(ticked - visualPosition) < 0.001)
                 return visualPosition;
             const cells = Math.max(1, availableWidth / Theme.cell);
             return Math.round(ticked * cells) / cells;
@@ -179,7 +179,7 @@ RowLayout {
             // TUI: a round light knob with a soft shadow, always on a glow row, else while the level is handled.
             Loader {
                 anchors.fill: tuiKnob
-                active: tuiKnob.visible
+                active: tuiKnob.visible && !Theme.lowPower
                 sourceComponent: RectangularShadow {
                     offset.y: 1
                     radius: tuiKnob.radius

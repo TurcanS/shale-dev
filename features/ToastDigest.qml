@@ -26,23 +26,23 @@ PanelWindow {
     implicitWidth: !screen ? 1 : Math.min(380, screen.width - 24)
     readonly property real inset: Theme.tui ? Theme.cells(1.25) : Theme.gapM
     implicitHeight: digestColumn.implicitHeight + 2 * inset
-    visible: reveal > 0
+    visible: target && !ShellState.locked && reveal > 0
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "shale-digest"
     WlrLayershell.layer: WlrLayer.Overlay
     Rectangle {
         anchors.fill: parent
-        // TUI: a small solid case that fades in without moving.
+        // TUI: a small solid case that prints in place.
         radius: Theme.tui ? Theme.radiusCase : 18
         color: Theme.tui ? Theme.caseColor : Theme.module
         border.width: 1
         border.color: Theme.cardEdge
-        opacity: Motion.tuiFull ? 1 : digestWindow.reveal
+        opacity: wipe.shown
         transform: Translate { y: Theme.reduced || Theme.tui ? 0 : (1 - digestWindow.reveal) * -8 }
         C.Wipe {
+            id: wipe
             progress: digestWindow.reveal
-            edge: "top"
         }
         ColumnLayout {
             id: digestColumn

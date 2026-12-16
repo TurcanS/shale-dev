@@ -17,7 +17,6 @@ BarLiveChip {
         spacing: Theme.tui ? Theme.cell : 6
         C.Icon {
             id: dot
-            spinning: recordingChip.shown && recordingChip.bar.onScreen
             name: "record"
             size: 12
             color: Theme.accentText

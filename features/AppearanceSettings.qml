@@ -45,9 +45,9 @@ ColumnLayout {
             settingKey: "motion"
             label: "Motion"
             // Reduce motion and trimmed effects win over the choice; say so rather than look ignored.
-            description: Theme.reduced ? "Reduce motion is on" : Theme.lowPower ? "Calm while effects are reduced" : "How much panels and controls move"
-            model: [{key: "calm", text: "Calm", hint: "Short rises and fades"}, {key: "lively", text: "Lively", hint: "Drawers, flips and scope lines"},
-                    {key: "playful", text: "Playful", hint: "The same, turned up"}]
+            description: Theme.reduced ? "Reduce motion is on" : Theme.lowPower ? (Theme.tui ? "Motion is off while effects are reduced" : "Calm while effects are reduced") : "How much panels and controls move"
+            model: [{key: "calm", text: "Calm", hint: Theme.tui ? "Short fades" : "Short rises and fades"}, {key: "lively", text: "Lively", hint: Theme.tui ? "Print text and step between rows" : "Drawers, flips and scope lines"},
+                    {key: "playful", text: "Playful", hint: Theme.tui ? "Slower printing and counting" : "The same, turned up"}]
             current: ShellState.setting("motion")
             onActivated: key => ShellState.setSetting("motion", key)
         }
@@ -114,8 +114,8 @@ ColumnLayout {
         C.ChoiceRow {
             settingKey: "lockStyle"
             visible: ShellState.setting("lockScreen") === "builtin" || !Backend.has("hyprlock", true)
-            label: "Style"
-            description: ShellState.setting("lockStyle") === "classic" ? "A large clock over your wallpaper" : "The time drawn in points of light that gather, shift and burst"
+            label: Theme.tui ? "Rack lock style" : "Lock style"
+            description: Theme.tui ? "TUI always uses the Classic layout" : ShellState.setting("lockStyle") === "classic" ? "A large clock over your wallpaper" : "The time drawn in points of light that gather, shift and burst"
             model: [{key: "particles", text: "Particles"}, {key: "classic", text: "Classic"}]
             current: ShellState.setting("lockStyle")
             onActivated: key => ShellState.setSetting("lockStyle", key)

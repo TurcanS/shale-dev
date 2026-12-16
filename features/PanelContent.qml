@@ -22,12 +22,15 @@ Rectangle {
     property bool bare: false
     // The panel window's shared hint popup; icon-only Buttons in the page find it through their parents.
     property var panelTooltip: null
-    // TUI: a page switched in an open case prints in (C.Print), 0…1.
-    property real pagePrint: 1
     // Printed in: a block cursor after the title blinks twice and goes, like a prompt coming ready.
     function promptBlink() {
-        if (framed && Motion.tuiFull)
+        if (canBlink)
             blinkOnce.restart();
+    }
+    readonly property bool canBlink: active && enabled && !entering && framed && Motion.tuiFull
+    onCanBlinkChanged: if (!canBlink) {
+        blinkOnce.stop();
+        caret.visible = false;
     }
     readonly property var pageItem: loader.item
     function page(name, fallback) {
@@ -40,10 +43,6 @@ Rectangle {
     readonly property int preferredHeight: page("panelHeight", 520)
     readonly property bool headerShown: !chromeless && page("showHeader", true)
     readonly property bool framed: Theme.tui && !chromeless
-    // Where the case's fill starts and its edge runs, in the case's own coordinates (the host draws them there).
-    readonly property real edgeInset: 0
-    readonly property real edgeTop: 0
-    readonly property real edgeBottom: height - 1
     color: chromeless || bare ? "transparent" : Theme.tui ? Theme.panelFill : Theme.caseColor
     radius: Theme.radiusCase
     // A hairline edge keeps the case apart from dark wallpapers; TUI's is the accent-tinted frame.
@@ -243,10 +242,10 @@ Rectangle {
             id: loader
             property real entrance: 1
             // Lively and Playful TUI print the page in instead of fading it.
-            opacity: Motion.tuiFull ? 1 : entrance
-            layer.enabled: root.pagePrint < 1
-            layer.effect: C.Print {
-                progress: root.pagePrint
+            opacity: pageWipe.shown
+            readonly property C.Wipe pageWipe: C.Wipe {
+                parent: loader
+                progress: loader.entrance
                 keepShape: false
             }
             // Switching pages in an open case: the new page rises and fades in like the case itself.
@@ -259,17 +258,9 @@ Rectangle {
                 property: "entrance"
                 from: 0
                 to: 1
-                duration: Theme.panelEnter
-                easing.type: Easing.BezierSpline
+                duration: Motion.tuiFull ? Math.round(Motion.tuiT.open * 0.8) : Theme.panelEnter
+                easing.type: Motion.tuiFull ? Easing.Linear : Easing.BezierSpline
                 easing.bezierCurve: Theme.easeOut
-            }
-            NumberAnimation {
-                id: pagePrintIn
-                target: root
-                property: "pagePrint"
-                from: 0
-                to: 1
-                duration: Math.round(Motion.tuiT.open * 0.8)
             }
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -289,19 +280,15 @@ Rectangle {
                     system: "System.qml",
                     airdrop: "AirDropPanel.qml"
                 })[root.panel] || "Launcher.qml"
+            // The host already animates the whole case on open and close.
+            readonly property bool switching: root.active && root.enabled && !root.entering
+            onSwitchingChanged: if (!switching) {
+                pageEntrance.stop();
+                entrance = 1;
+            }
             onLoaded: {
-                if (root.entering) {
-                    pageEntrance.stop();
-                    entrance = 1;
-                } else {
+                if (switching)
                     pageEntrance.restart();
-                    // Only for a page switched in an open case: a case that is opening prints itself in.
-                    if (Motion.tuiFull)
-                        Qt.callLater(() => {
-                            if (!root.entering)
-                                pagePrintIn.restart();
-                        });
-                }
                 const loaded = item as Item;
                 if (loaded)
                     loaded.forceActiveFocus();

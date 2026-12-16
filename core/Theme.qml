@@ -62,9 +62,7 @@ QtObject {
     readonly property color edge: tui ? ruleColor : Qt.rgba(1, 1, 1, 0.08)
     // The edge of cards that float on their own: toasts, the OSD, popup notifications and desktop widgets.
     readonly property color cardEdge: tui ? frameColor : Qt.rgba(1, 1, 1, 0.07)
-    // Box lines: the outer frame of a case or a floating card, and the lighter line of inner frames and rules. Rack
-    // never draws frames on its own; Frame and Rule use these in either style. TUI keeps them quiet, a step or two
-    // above the case: the text carries the panel, the lines only hold it together.
+    // TUI frames and separators stay faint so the text stands out.
     readonly property color frameColor: tui ? tint(text, 0.11) : Qt.rgba(1, 1, 1, 0.06)
     readonly property color ruleColor: tui ? tint(text, 0.07) : Qt.rgba(1, 1, 1, 0.05)
     // TUI: the selected row's accent wash (with a 2 px accent edge on its left), and the empty part of tracks,
@@ -86,12 +84,6 @@ QtObject {
     // A dark shade from the backdrop for shadows under knobs, covers and the case.
     function shade(opacity) {
         return tint(mix(backdrop, Qt.rgba(0, 0, 0, 1), 0.6), opacity);
-    }
-    // TUI uses plain fills. Live meters run independently of glows.
-    readonly property bool glows: !tui && !reduced && !lowPower
-    // Per-app tags and other small series: the accent and its partner hue in turn.
-    function seriesColor(index) {
-        return index % 2 ? second : accent;
     }
     readonly property color textSecondary: surfaces.textSecondary
     readonly property color textMuted: surfaces.textMuted
@@ -181,25 +173,6 @@ QtObject {
     readonly property color dangerLine: tint(danger, 0.45)
     readonly property color success: "#a2c6ac"
     readonly property color warning: "#d6ba86"
-    // TUI: a terminal's 16 colours, tuned to the accent. The normal eight share the accent's lightness and a calm
-    // chroma at the usual ANSI hues, the bright eight are lighter; black and white come from the surfaces. For charts
-    // and states in TUI (the accent stays the highlight). Read by name: Theme.ansi.green, Theme.ansi.brightBlue.
-    readonly property var ansi: {
-        if (!tui)
-            return {};
-        const base = Palette.oklch(accent);
-        const grey = accent.hslSaturation < 0.05;
-        const l = Math.max(0.68, Math.min(0.78, base.l)), c = grey ? 0.09 : Math.max(0.09, Math.min(0.14, base.c));
-        const hue = degrees => degrees * Math.PI / 180;
-        const pick = (degrees, light) => Palette.inGamut(light ? Math.min(0.9, l + 0.1) : l, light ? c * 0.8 : c, hue(degrees));
-        const names = {red: 25, yellow: 95, green: 145, cyan: 200, blue: 255, magenta: 330};
-        const set = {black: caseColor, white: textSecondary, brightBlack: textFaint, brightWhite: text, accent: accent};
-        for (const name in names) {
-            set[name] = pick(names[name], false);
-            set["bright" + name.charAt(0).toUpperCase() + name.slice(1)] = pick(names[name], true);
-        }
-        return set;
-    }
     // Hanken Grotesk for everything, Martian Mono for rates, signal, hex values and commands; JetBrains Mono for
     // everything in TUI. One static file per weight: Qt reads weights from separate files, not from a variable font's
     // instances. When a file is missing, Adwaita when installed, otherwise fontconfig's own sans and monospace (keeps

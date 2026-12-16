@@ -22,6 +22,7 @@ BarKey {
     // TUI: a new minute decodes into place (C.Decode); not with seconds, which would never settle.
     C.Decode {
         id: timeText
+        active: clockKey.bar.onScreen && clockKey.visible && !clockKey.seconds
         text: clockKey.time
     }
     TextMetrics {
@@ -60,7 +61,7 @@ BarKey {
     contentItem: RowLayout {
         spacing: Theme.tui ? Theme.cell : 8
         C.Label {
-            text: Theme.tui && !clockKey.seconds ? timeText.shown : clockKey.time
+            text: timeText.shown
             color: Theme.tui && clockKey.selected ? Theme.accentInk : Theme.text
             font.pixelSize: clockKey.timeSize
             font.weight: Theme.tui ? Font.Bold : Theme.titleWeight

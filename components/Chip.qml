@@ -15,7 +15,6 @@ Button {
     labelSize: 12
     cornerRadius: Theme.tui ? Theme.radiusKey + 1 : Theme.round(height)
     bracketed: true
-    bracketPad: ""
     foreground: Theme.tui ? tuiForeground : !enabled ? Theme.textFaint : Theme.text
     background: Rectangle {
         radius: root.cornerRadius

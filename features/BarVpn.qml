@@ -7,7 +7,7 @@ BarStatusPart {
     shown: !!Network.activeVpn
     glyph: "shield"
     on: true
-    foreground: Theme.accentText
+    foreground: Theme.tui && selected ? Theme.accentInk : Theme.accentText
     hint: Network.activeVpn ? "VPN · " + Network.activeVpn.name : ""
     tooltip: bar.tooltip
     selected: bar.controlActive("wifi")

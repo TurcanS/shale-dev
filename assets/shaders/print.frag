@@ -8,7 +8,7 @@ layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
     float progress;
-    // 0 from the top, 1 from the bottom, 2 from the left, 3 from the right, 4 scattered.
+    // 0 from the top, 1 from the bottom.
     float edge;
     // 1: blocks keep to the item's own shape (a card); 0: a cell with ink fills whole (text on a clear page).
     float clipShape;
@@ -32,24 +32,12 @@ void main() {
     vec2 c = floor(px / cell);
     vec2 n = max(vec2(1.0), ceil(max(span, area) / cell));
     float h = hash(c);
-    // Reading order: line after line, each line left to right (columns for a side edge), a little uneven.
-    float order;
-    float lines;
-    if (edge < 1.5) {
-        float row = edge < 0.5 ? c.y : n.y - 1.0 - c.y;
-        order = (row + 0.85 * c.x / n.x) / n.y;
-        lines = n.y;
-    } else if (edge < 3.5) {
-        float col = edge < 2.5 ? c.x : n.x - 1.0 - c.x;
-        order = (col + 0.85 * c.y / n.y) / n.x;
-        lines = n.x;
-    } else {
-        order = h;
-        lines = 4.0;
-    }
+    // Keep the text on every row in reading order.
+    float row = edge < 0.5 ? c.y : n.y - 1.0 - c.y;
+    float order = (row + 0.85 * c.x / n.x) / n.y;
     order = clamp(order * 0.94 + h * 0.06, 0.0, 1.0);
     // About a line and a half on its way in at once, so each line types across behind a short run of blocks.
-    float band = clamp(1.5 / lines, 0.06, 0.5);
+    float band = clamp(1.5 / n.y, 0.06, 0.5);
     float local = (progress * (1.0 + band) - order) / band;
     if (local <= 0.0) {
         fragColor = vec4(0.0);

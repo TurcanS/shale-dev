@@ -57,7 +57,10 @@ Item {
         anchors.centerIn: parent
         width: root.size
         height: root.size
-        sourceComponent: Spinner { font.pixelSize: root.size }
+        sourceComponent: Spinner {
+            font.pixelSize: root.size
+            color: Qt.colorEqual(root.color, Theme.accentInk) ? Theme.accentInk : Theme.accent
+        }
     }
     Shape {
         anchors.fill: parent

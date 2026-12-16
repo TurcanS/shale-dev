@@ -51,7 +51,7 @@ PanelWindow {
     margins.top: ShellState.barBottomOn(trackWindow.screen ? trackWindow.screen.name : "") + 9
     implicitWidth: 340
     implicitHeight: 64
-    visible: reveal > 0
+    visible: allowed && reveal > 0
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "shale-track"
@@ -63,10 +63,10 @@ PanelWindow {
         color: Theme.tui ? Theme.caseColor : Theme.module
         border.width: 1
         border.color: Theme.cardEdge
-        opacity: Motion.tuiFull ? 1 : Math.min(1, trackWindow.reveal * (Motion.calm ? 1 : 3))
+        opacity: Theme.tui ? wipe.shown : Math.min(1, trackWindow.reveal * (Motion.calm ? 1 : 3))
         C.Wipe {
+            id: wipe
             progress: trackWindow.reveal
-            edge: "top"
         }
         transform: [
             Translate { y: Theme.reduced || Theme.tui || !Motion.calm ? 0 : (1 - trackWindow.reveal) * -8 },

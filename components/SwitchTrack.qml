@@ -58,6 +58,7 @@ Rectangle {
         radius: 8
         color: Theme.knob
         Detent on x {
+            enabled: !Theme.tui
             overshoot: 1.4
         }
     }

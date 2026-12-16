@@ -1,15 +1,14 @@
 import QtQuick
 import "../core"
 
-// TUI's text change: "C.Decode { id: title; text: source }", then a label shows title.shown. When the text changes in
-// Lively or Playful TUI, the new text resolves left to right out of terminal noise (░▒▓█/\|<>…) in a few short steps,
-// spaces and characters that didn't change kept, like a line being rewritten. Elsewhere (Rack, Calm, Reduce motion, power saver) shown is the text at
-// once. The timer runs only while a change resolves.
+// Resolve changed characters from left to right. Interrupting the effect always restores the actual label.
 Timer {
     id: root
     property string text: ""
-    property string shown: text
-    Component.onCompleted: old = text
+    property bool active: true
+    readonly property bool animate: active && Motion.tuiFull
+    readonly property string shown: running && animate ? line : text
+    property string line: ""
     property int step: 0
     property string old: ""
     property string from: ""
@@ -17,30 +16,33 @@ Timer {
     readonly property string noise: "░▒▓█/\\|-_<>*+=#%"
     interval: 28
     repeat: true
+    onAnimateChanged: if (!animate) stop()
     onTextChanged: {
         from = old;
         old = text;
-        if (!Motion.tuiFull || text === "") {
+        // Long titles are elided in the bar. Avoid rebuilding arbitrary amounts of text on every tick.
+        if (!animate || text === "" || text.length > 256) {
             stop();
-            shown = text;
             return;
         }
         step = 0;
-        restart();
         tick();
+        restart();
     }
     onTriggered: tick()
     function tick() {
-        step++;
-        if (step >= steps) {
+        if (++step >= steps) {
             stop();
-            shown = text;
             return;
         }
         const done = Math.floor(text.length * step / steps);
-        let line = text.substring(0, done);
-        for (let i = done; i < text.length; i++)
-            line += text[i] === " " || text[i] === from[i] ? text[i] : noise[Math.floor(Math.random() * noise.length)];
-        shown = line;
+        let result = "";
+        for (let i = 0; i < text.length; i++) {
+            // Keep surrogate pairs intact even when the decoding edge crosses an emoji.
+            const code = text.charCodeAt(i);
+            const keep = i < done || text[i] === " " || text[i] === from[i] || (code >= 0xd800 && code <= 0xdfff);
+            result += keep ? text[i] : noise[Math.floor(Math.random() * noise.length)];
+        }
+        line = result;
     }
 }

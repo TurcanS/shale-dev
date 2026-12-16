@@ -1,11 +1,8 @@
-pragma ComponentBehavior: Bound
 import QtQuick
-import QtQuick.Effects
 import "../core"
 
 // A bar counted in character cells: one text line tall, a 4 px rounded track (Theme.trackColor) with the filled part
-// over it in `color`, or a second → accent gradient with `gradient`, and a soft glow with `glow` (none when effects
-// are trimmed). A fixed bar is `cells` long, one without fills its width, and the fill is exact to the pixel.
+// over it in `color`. A fixed bar is `cells` long, one without fills its width, and the fill is exact to the pixel.
 // Horizontal by default (meters, rings and level bars in TUI); vertical fills a 4 px column from the bottom, for
 // level columns. Centred bars (a pan) fill from a tick in the middle, to the left for a negative value. It only
 // draws; a control that moves it sits on top. Works in either style; Rack only uses it when asked.
@@ -19,8 +16,7 @@ Item {
     property int cells: 0
     property color color: Theme.accent
     property color trackColor: Theme.trackColor
-    property bool gradient: false
-    property bool glow: false
+    property bool tracking: false
     property int textSize: Theme.body
     // The track's and fill's thickness.
     property real thickness: 4
@@ -36,9 +32,9 @@ Item {
     readonly property real level: Math.max(0, Math.min(1, Math.abs(value)))
     // TUI: a new value fills or empties cell by cell (C.Tick); at rest the fill is exact again. Rack draws the level.
     property real ticked: level
-    Tick on ticked {}
+    Tick on ticked { enabled: Motion.tuiFull && root.visible && !root.tracking }
     readonly property real drawnLevel: {
-        if (Math.abs(ticked - level) < 0.0005)
+        if (!Motion.tuiFull || tracking || Math.abs(ticked - level) < 0.0005)
             return level;
         const steps = Math.max(1, length / (vertical ? lineHeight : cell));
         return Math.max(0, Math.min(1, Math.round(ticked * steps) / steps));
@@ -64,17 +60,7 @@ Item {
             height: root.thickness + 6
             color: root.trackColor
         }
-        Loader {
-            anchors.fill: fill
-            active: root.glow && fill.visible && Theme.glows
-            sourceComponent: RectangularShadow {
-                radius: fill.radius
-                blur: 8
-                color: Theme.tint(root.color, 0.45)
-            }
-        }
         Rectangle {
-            id: fill
             readonly property real half: Math.round(parent.width / 2)
             readonly property real span: root.centered ? Math.round(root.drawnLevel * half) : Math.round(root.drawnLevel * parent.width)
             visible: span > 0
@@ -83,13 +69,6 @@ Item {
             height: root.thickness
             radius: height / 2
             color: root.color
-            gradient: root.gradient && !Theme.tui ? fillGradient : null
-            Gradient {
-                id: fillGradient
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0; color: Theme.second }
-                GradientStop { position: 1; color: root.color }
-            }
         }
     }
     // Vertical: a 4 px track up the middle of the cell, the fill from the bottom.

@@ -15,14 +15,21 @@ Item {
     property string screenName: ""
     property real reveal: 0
     readonly property Translate rise: Translate { y: Theme.reduced || Theme.tui ? 0 : (1 - root.reveal) * 14 }
+    readonly property bool canPrint: Motion.tuiFull && GraphicsInfo.api !== GraphicsInfo.Software
     Component.onCompleted: {
         reveal = 1;
-        if (Motion.tuiFull)
+        if (canPrint) {
+            printed = 0;
             printing.start();
+        }
     }
-    opacity: Motion.tuiFull ? 1 : context.unlocking ? 0 : reveal
-    property real printed: Motion.tuiFull ? 0 : 1
-    layer.enabled: Motion.tuiFull && printed < 1
+    opacity: canPrint ? 1 : context.unlocking ? 0 : reveal
+    property real printed: 1
+    onCanPrintChanged: if (!canPrint) {
+        printing.stop();
+        printed = 1;
+    }
+    layer.enabled: canPrint && printed < 1
     layer.effect: C.Print {
         progress: root.printed
         keepShape: false
@@ -32,20 +39,22 @@ Item {
         target: root
         property: "printed"
         to: root.context.unlocking ? 0 : 1
-        duration: root.context.unlocking ? Motion.tuiT.lockOut : Motion.tuiT.lockIn * 2
+        duration: root.context.unlocking ? Motion.tuiUnlock : Motion.tuiT.lockIn * 2
     }
     Connections {
         target: root.context
         function onUnlockingChanged() {
-            if (Motion.tuiFull) {
+            if (!root.context.unlocking) {
                 printing.stop();
-                printing.start();
+                root.printed = 1;
+            } else if (root.canPrint) {
+                printing.restart();
             }
         }
     }
     Behavior on opacity {
         NumberAnimation {
-            duration: Theme.enter
+            duration: Theme.tui ? Motion.tuiUnlock : Theme.enter
             easing.type: Easing.OutCubic
         }
     }

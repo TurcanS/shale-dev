@@ -2,7 +2,7 @@ import QtQuick
 import "../core"
 
 // The TUI highlight for a row or key a view draws itself (a table row, a bar key, a tile): fill its parent (or a
-// background) with it and colour the text with `ink` / `inkDim`. Chosen is the list cursor: an accent wash
+// background) with it and colour the text with `ink`. Chosen is the list cursor: an accent wash
 // (Theme.lineSelected) with a 2 px accent edge at the left under accent text; hovered a faint grey wash, else nothing.
 // Inverse is a primary key (a view-drawn key's Button.inverse): the accent behind accentInk text. Rows fill their
 // whole height; keys set line to light only one text line, centred, and get no edge. Draws nothing in Rack, where
@@ -17,7 +17,6 @@ Rectangle {
     property bool line: false
     property color text: Theme.text
     readonly property color ink: !Theme.tui ? text : inverse ? Theme.accentInk : chosen ? Theme.accentText : text
-    readonly property color inkDim: Theme.tui && inverse ? Theme.tint(Theme.accentInk, 0.72) : Theme.textDim
     anchors.left: parent ? parent.left : undefined
     anchors.right: parent ? parent.right : undefined
     anchors.verticalCenter: parent ? parent.verticalCenter : undefined

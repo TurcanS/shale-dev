@@ -27,10 +27,12 @@ BarKey {
     // TUI: the app name and title decode into place when the window changes (C.Decode).
     C.Decode {
         id: appText
+        active: titleKey.bar.onScreen && titleKey.visible && titleKey.shown
         text: titleKey.app
     }
     C.Decode {
         id: titleText
+        active: appText.active
         text: titleKey.app === "" ? (titleKey.title || "Shale") : titleKey.title && titleKey.title !== titleKey.app ? " · " + titleKey.title : ""
     }
     // TUI: the app name in bold and the title after it in grey, one line of text, no initial tile.

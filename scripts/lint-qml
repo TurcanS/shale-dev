@@ -38,7 +38,7 @@ if [[ -x "$qtpaths" ]] && qml=$("$qtpaths" -query QT_INSTALL_QML) && [[ -d "$qml
 fi
 # Singleton files and their qmldir entries must use the same path form.
 if (( $# == 0 )); then
-    set -- "$root"/shell.qml "$root"/{components,core,features,services}/*.qml
+    set -- "$root"/shell.qml "$root"/{components,components/tui,core,features,services}/*.qml
 fi
 for file in "$@"; do
     args+=("$(realpath "$file")")

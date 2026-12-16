@@ -95,7 +95,7 @@ ColumnLayout {
                 width: appSlider.width
                 value: appSlider.visualPosition
                 color: appRow.muted ? Theme.textFaint : Theme.accent
-                gradient: !appRow.muted
+                tracking: appSlider.pressed
             }
             handle: Rectangle {
                 x: appSlider.visualPosition * (appSlider.availableWidth - width)
@@ -411,7 +411,7 @@ ColumnLayout {
         visible: board.control.arrangement.sections.media
         title: "now playing"
         number: board.numberOf(playing)
-        note: player ? player.identity.toLowerCase() : ""
+        note: player ? board.lower(player.identity) : ""
         Layout.fillWidth: true
         RowLayout {
             Layout.fillWidth: true
@@ -535,7 +535,7 @@ ColumnLayout {
                     y: (seek.height - height) / 2
                     width: seek.width
                     value: seek.visualPosition
-                    gradient: true
+                    tracking: seek.pressed
                 }
                 handle: Rectangle {
                     x: seek.visualPosition * (seek.availableWidth - width)
@@ -563,8 +563,8 @@ ColumnLayout {
         Timer {
             interval: 1000
             repeat: true
-            running: playing.visible && playing.seekable && playing.player.isPlaying && !seek.pressed
-            onTriggered: playing.player.positionChanged()
+            running: playing.visible && playing.seekable && !!playing.player?.isPlaying && !seek.pressed
+            onTriggered: playing.player?.positionChanged()
         }
     }
 }

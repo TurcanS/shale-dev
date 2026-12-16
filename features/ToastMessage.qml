@@ -62,11 +62,12 @@ PanelWindow {
     Rectangle {
         anchors.fill: parent
         color: Theme.tui ? Theme.caseColor : Theme.module
-        opacity: Motion.tuiFull ? 1 : Math.min(1, messageWindow.reveal * (Motion.calm ? 1 : 2))
+        opacity: Theme.tui ? wipe.shown : Math.min(1, messageWindow.reveal * (Motion.calm ? 1 : 2))
         transform: Translate { y: Theme.reduced || Theme.tui ? 0 : (1 - messageWindow.reveal) * (Motion.calm ? 6 : 44 * Motion.travel) }
         C.Wipe {
+            id: wipe
             progress: messageWindow.reveal
-            edge: "bottom"
+            bottomUp: true
         }
         radius: Theme.tui ? Theme.radiusCase : 14
         border.width: 1

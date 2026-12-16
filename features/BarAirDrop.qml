@@ -32,7 +32,7 @@ BarLiveChip {
     shown: AirDrop.available && (AirDrop.active || !!AirDrop.error)
     rest: live ? Theme.raised : "transparent"
     raisedKey: live
-    foreground: trouble ? Theme.dangerText : Theme.tui ? (live ? Theme.accentText : tuiForeground) : Theme.text
+    foreground: Theme.tui && selected ? Theme.accentInk : trouble ? Theme.dangerText : Theme.tui ? (live ? Theme.accentText : tuiForeground) : Theme.text
     glyphColor: live && !(Theme.tui && selected) ? Theme.accentText : foreground
     leftPadding: label ? 9 : 0
     rightPadding: label ? 10 : 0
@@ -64,7 +64,7 @@ BarLiveChip {
             }
             C.Icon {
                 id: glyph
-                spinning: chip.live && chip.bar.onScreen
+                spinning: chip.bar.onScreen && (AirDrop.looking || AirDrop.progress >= 0 || AirDrop.receiverState === "waking")
                 anchors.centerIn: parent
                 visible: AirDrop.progress < 0 || Theme.tui
                 name: chip.trouble ? "alert" : "airdrop"

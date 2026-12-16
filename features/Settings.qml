@@ -33,8 +33,8 @@ FocusScope {
         property: "pageProgress"
         from: 0
         to: 1
-        duration: Theme.tui ? Theme.fast : Theme.panelEnter
-        easing.type: Easing.BezierSpline
+        duration: Motion.tuiFull ? Math.round(Motion.tuiT.open * 0.8) : Theme.tui ? Theme.fast : Theme.panelEnter
+        easing.type: Motion.tuiFull ? Easing.Linear : Easing.BezierSpline
         easing.bezierCurve: Theme.easeOut
     }
     // Aliases keep older names working: `shale settings control-center`, Find's "settings:Control center", and the
@@ -505,7 +505,13 @@ FocusScope {
                 anchors.topMargin: 12
                 contentWidth: availableWidth
                 clip: true
-                opacity: root.pageProgress
+                opacity: pageWipe.shown
+                // Keep the effect out of ScrollView.contentChildren so it measures the page alone.
+                readonly property C.Wipe pageWipe: C.Wipe {
+                    parent: settingsScroll
+                    progress: root.pageProgress
+                    keepShape: false
+                }
                 ScrollBar.vertical: C.ScrollBar {
                     parent: settingsScroll
                     x: settingsScroll.width - width - 8

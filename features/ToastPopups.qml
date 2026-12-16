@@ -51,15 +51,15 @@ PanelWindow {
             // Swiped to the right, the card follows the pointer; let go past a third of the way it flies off and is
             // dismissed, short of that it springs back into its slot.
             property real swipeX: 0
-            // TUI: wiped in from the right edge cell by cell as it arrives and back out as it goes (C.Wipe).
+            // TUI: printed in cell by cell as it arrives and back out as it goes (C.Wipe).
             property real wiped: 1
             opacity: Theme.tui ? 1 : 1 - Math.min(1, swipeX / width) * 0.6
             C.Wipe {
+                id: wipe
                 progress: popupItem.wiped
-                edge: "right"
             }
             transform: Translate {
-                x: Motion.tuiFull ? Motion.steps(popupItem.swipeX, Theme.cell) : Theme.tui ? 0 : popupItem.swipeX
+                x: Motion.tuiFull ? Math.round(popupItem.swipeX / Theme.cell) * Theme.cell : popupItem.swipeX
             }
             DragHandler {
                 id: swipe
@@ -87,7 +87,7 @@ PanelWindow {
             }
             SequentialAnimation {
                 id: flingAway
-                NumberAnimation { target: popupItem; property: "swipeX"; to: Theme.tui ? 0 : popupItem.width + 40; duration: Theme.tui ? 0 : Motion.ms(160); easing.type: Easing.InQuad }
+                NumberAnimation { target: popupItem; property: "swipeX"; to: Theme.tui ? popupItem.swipeX : popupItem.width + 40; duration: Theme.tui ? 0 : Motion.ms(160); easing.type: Easing.InQuad }
                 ScriptAction { script: popupCard.dismiss(false) }
             }
             ListView.onRemove: {
@@ -108,10 +108,12 @@ PanelWindow {
             }
             C.CardShadow {
                 anchors.fill: popupCard
+                shown: popupItem.wiped > 0
                 radius: popupCard.radius
             }
             NotificationCard {
                 id: popupCard
+                opacity: wipe.shown
                 notification: popupItem.notificationData
                 popup: true
                 width: parent.width
@@ -121,7 +123,7 @@ PanelWindow {
         add: Transition {
             ParallelAnimation {
                 NumberAnimation { property: "opacity"; from: Motion.tuiFull ? 1 : 0; to: 1; duration: Theme.panelEnter }
-                // TUI: wiped in from the right edge (Lively and Playful); no slide.
+                // TUI: printed in (Lively and Playful); no slide.
                 NumberAnimation { property: "wiped"; from: Motion.tuiFull ? 0 : 1; to: 1; duration: Motion.tuiFull ? Motion.tuiT.wipeIn : 0 }
                 // Pushed in from the screen's edge into its slot, where it seats (a short slide under Calm).
                 NumberAnimation {
@@ -135,6 +137,9 @@ PanelWindow {
             }
         }
         displaced: Transition {
+            // A second arrival can interrupt the first one's add transition halfway through printing.
+            PropertyAction { property: "wiped"; value: 1 }
+            PropertyAction { property: "opacity"; value: 1 }
             // The stack closes up, each card seating in its new slot.
             NumberAnimation {
                 property: "y"

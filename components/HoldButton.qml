@@ -100,8 +100,9 @@ C.Button {
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            width: Motion.tuiFull ? Math.min(parent.width, Motion.steps(parent.width * root.progress, Theme.cell))
-                 : Theme.tui ? (root.progress >= 1 ? parent.width : 0) : parent.width * root.progress
+            // Follow the actual hold even with motion off. Never round a partial hold up to a full key.
+            width: Motion.tuiFull && root.progress < 1 ? Math.floor(parent.width * root.progress / Theme.cell) * Theme.cell
+                 : parent.width * root.progress
             clip: true
 
             Rectangle {

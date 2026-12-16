@@ -70,19 +70,19 @@ PanelWindow {
     property real caseX: homeX
     property real caseY: homeY
     Behavior on caseWidth {
-        enabled: !Theme.reduced && host.settled
+        enabled: !Theme.tui && !Theme.reduced && host.settled
         NumberAnimation { duration: Theme.enter; easing.type: Easing.OutCubic }
     }
     Behavior on caseHeight {
-        enabled: !Theme.reduced && host.settled
+        enabled: !Theme.tui && !Theme.reduced && host.settled
         NumberAnimation { duration: Theme.enter; easing.type: Easing.OutCubic }
     }
     Behavior on caseX {
-        enabled: !Theme.reduced && host.settled
+        enabled: !Theme.tui && !Theme.reduced && host.settled
         NumberAnimation { duration: Theme.enter; easing.type: Easing.OutCubic }
     }
     Behavior on caseY {
-        enabled: !Theme.reduced && host.settled
+        enabled: !Theme.tui && !Theme.reduced && host.settled
         NumberAnimation { duration: Theme.enter; easing.type: Easing.OutCubic }
     }
 
@@ -221,12 +221,17 @@ PanelWindow {
         } while (stale_ && ++passes < 4);
         framing_ = false;
     }
-    // Switching Style with a panel open: it closes the new style's way.
+    // A style or TUI motion change can arrive halfway through a transition. Finish in place and
+    // release the old mask immediately, even when the user switches back before the next frame.
     Connections {
-        target: Theme
-        function onTuiChanged() {
-            if (!drive.running)
-                host.entrance = host.entranceFor(host.retainedPanel);
+        target: Motion
+        function onTuiLevelChanged() {
+            drive.stop();
+            rings.stop();
+            host.ringT = 1;
+            host.closing = !host.showing;
+            host.t = 1;
+            host.entrance = host.entranceFor(host.retainedPanel);
         }
     }
     function frameAt(name, leaving, t, X, Y, W, H, o, screenW, screenH) {
@@ -260,7 +265,7 @@ PanelWindow {
             } else {
                 f.print = clamp(1 - t / 0.6);
                 const p = M.bezier(0.5, 0, 0.75, 0, clamp((t - 0.4) / 0.6));
-                f.ch = f.bh = Math.max(row, M.steps(H * (1 - p), row));
+                f.ch = f.bh = Math.min(H, Math.max(row, M.steps(H * (1 - p), row)));
                 f.frame = clamp(t * 3);
                 if (t > 0.75)
                     f.o = 1 - (t - 0.75) / 0.25;
@@ -653,7 +658,9 @@ PanelWindow {
                 id: sweep
                 width: window_.width
                 height: window_.height
-                layer.enabled: host.f.print >= 0
+                readonly property bool printing: host.visible && Motion.tuiFull && host.f.print >= 0
+                layer.enabled: printing && GraphicsInfo.api !== GraphicsInfo.Software
+                opacity: printing && !layer.enabled ? host.f.print : 1
                 layer.effect: C.Print {
                     progress: Math.max(0, host.f.print)
                     keepShape: false
@@ -672,7 +679,7 @@ PanelWindow {
                     scale: host.zoom
                     transformOrigin: Item.TopLeft
                     opacity: host.f.co
-                    entering: drive.running && !host.closing
+                    entering: drive.running || host.t === 0
                     enabled: host.showing
                     visible: host.visible
                     active: host.visible

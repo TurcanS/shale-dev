@@ -53,11 +53,17 @@ Item {
             return false;
         };
         const outer = root.scope, inside = outer === root ? body : outer;
-        for (let item = outer.nextItemInFocusChain(true); item && item !== outer && within(item, outer); item = item.nextItemInFocusChain(true)) {
+        // The focus chain wraps. A block with just a note key has no focusable body to land on.
+        const first = outer.nextItemInFocusChain(true);
+        let item = first;
+        while (item && item !== outer && within(item, outer)) {
             if (within(item, inside) && item.visible && item.enabled) {
                 item.forceActiveFocus(Qt.TabFocusReason);
                 return true;
             }
+            item = item.nextItemInFocusChain(true);
+            if (item === first)
+                break;
         }
         return false;
     }

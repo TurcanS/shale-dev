@@ -31,7 +31,7 @@ PanelWindow {
     WlrLayershell.namespace: "shale-lock-transition"
     WlrLayershell.layer: WlrLayer.Overlay
     mask: Region {}
-    visible: armed && !Theme.reduced
+    visible: armed && !Theme.reduced && !Motion.tuiOff
     Connections {
         target: ShellState
         function onLockedChanged() {
@@ -126,7 +126,7 @@ PanelWindow {
         anchors.fill: parent
         visible: false
         // A full-screen texture: kept only while a fold or reveal can run.
-        layer.enabled: root.armed
+        layer.enabled: root.visible
         readonly property real cx: width / 2
         // The particle clock sits at 40% of the height; the classic one is the 168 px box under the date line,
         // placed as LockClassic places it.

@@ -36,7 +36,7 @@ Item {
     Accessible.role: Accessible.Grouping
     Accessible.name: label
     Accessible.description: description
-    transform: Translate { y: Theme.tui ? Motion.steps(root.dragOffset, Theme.line) : root.dragOffset }
+    transform: Translate { y: Motion.tuiFull ? Math.round(root.dragOffset / Theme.line) * Theme.line : root.dragOffset }
     Behavior on dragOffset {
         enabled: !Theme.tui && !root.dragging
         NumberAnimation {

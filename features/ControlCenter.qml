@@ -392,8 +392,8 @@ FocusScope {
         property: "pageProgress"
         from: 0
         to: 1
-        duration: Theme.tui ? Theme.fast : Theme.enter
-        easing.type: Easing.OutCubic
+        duration: Motion.tuiFull ? Math.round(Motion.tuiT.open * 0.8) : Theme.tui ? Theme.fast : Theme.enter
+        easing.type: Motion.tuiFull ? Easing.Linear : Easing.OutCubic
     }
     function perform(method, params, callback) {
         const generation = ++requestGeneration;
@@ -711,7 +711,13 @@ FocusScope {
                     y: controlScroll.topPadding
                     height: controlScroll.availableHeight
                 }
-                opacity: root.pageProgress
+                opacity: pageWipe.shown
+                // Keep the effect out of ScrollView.contentChildren so it measures the page alone.
+                readonly property C.Wipe pageWipe: C.Wipe {
+                    parent: controlScroll
+                    progress: root.pageProgress
+                    keepShape: false
+                }
                 transform: Translate {
                     x: Theme.reduced || Theme.tui ? 0 : (1 - root.pageProgress) * 6
                 }

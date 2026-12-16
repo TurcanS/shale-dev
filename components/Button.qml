@@ -29,14 +29,10 @@ AbstractButton {
     property int labelSize: Theme.label
     property real cornerRadius: height > 40 ? Theme.radiusCard : Theme.radiusKey
     readonly property bool iconOnly: text === "" && glyph !== ""
-    // TUI: an outlined key; flat keys and icon-only keys have no outline until hovered. bracketPad is kept for
-    // callers of the earlier bracket look and no longer drawn.
     property bool bracketed: !flat && !iconOnly
-    property string bracketPad: " "
     readonly property bool engaged: hovered || visualFocus || down
     // TUI: filled with the accent (the primary key).
     readonly property bool inverse: Theme.tui && enabled && accent
-    readonly property color inverseColor: Theme.accent
     readonly property color tuiForeground: !enabled ? Theme.textFaint : inverse ? Theme.accentInk
                                          : danger || tone === "danger" ? (engaged ? Theme.dangerText : Theme.danger)
                                          : tone === "warning" ? Theme.warning

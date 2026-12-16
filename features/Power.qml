@@ -275,6 +275,7 @@ FocusScope {
                         Layout.alignment: Qt.AlignHCenter
                         cells: 6
                         value: powerOff.progress
+                        tracking: true
                         color: Theme.danger
                     }
                     C.Label {

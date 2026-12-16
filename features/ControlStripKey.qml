@@ -10,7 +10,6 @@ C.Button {
     implicitWidth: Theme.tui ? Math.ceil(implicitContentWidth) : 26
     implicitHeight: 22
     padding: 0
-    bracketPad: ""
     labelSize: Theme.tui ? Theme.small : 11
     cornerRadius: Theme.tui ? 0 : 6
     foreground: selected ? onText : Theme.textMuted
