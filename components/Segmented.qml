@@ -2,13 +2,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "../core"
-import "tui" as T
+import QtQuick.Effects
 
 // A single choice among a few options: [{key, text, glyph?, hint?}]. Arrow keys move the choice. A module-coloured
 // track (set trackColor to Theme.well inside a module); the chosen option is a raised key that slides between options.
-// TUI writes it as a row of words, " Off   25   50 ", the chosen one in inverse video (accent fill, accentInk text)
-// with a cell of room either side; under the pointer the others brighten and underline. Options size to their words
-// in cells; short of room they give up that cell of room before a label elides.
+// TUI draws a tab track: a dark inset track (Theme.insetColor) with the options in dim text, the chosen one a filled
+// accent tab with bold accentInk text and a soft accent glow (none when effects are trimmed); it slides between
+// options. Under the pointer the others brighten.
 Rectangle {
     id: root
     property var model: []
@@ -41,11 +41,11 @@ Rectangle {
         }
         return widest;
     }
-    implicitWidth: row.implicitWidth + (Theme.tui ? 0 : 6)
-    implicitHeight: segmentHeight
+    implicitWidth: row.implicitWidth + 6
+    implicitHeight: Theme.tui ? Theme.line + 12 : segmentHeight
     Layout.fillWidth: fill
-    radius: Theme.tui ? 0 : segmentHeight > 30 ? Theme.radiusKey : Theme.radiusSegment + 1
-    color: Theme.tui ? "transparent" : trackColor
+    radius: Theme.tui ? Theme.radiusKey + 1 : segmentHeight > 30 ? Theme.radiusKey : Theme.radiusSegment + 1
+    color: Theme.tui ? Theme.insetColor : trackColor
     Accessible.role: Accessible.Grouping
     function step(index, delta) {
         const next = Math.max(0, Math.min(segments.count - 1, index + delta));
@@ -67,7 +67,7 @@ Rectangle {
         y: placed ? row.y + root.currentItem.y : 0
         width: placed ? root.currentItem.width : 0
         height: placed ? root.currentItem.height : 0
-        visible: placed && !Theme.tui
+        visible: placed
         onPlacedChanged: if (placed) Qt.callLater(() => indicator.settled = true)
         // A selector clicking over: it holds, snaps past the middle and settles (plain slide under Calm).
         Detent on slide {
@@ -78,18 +78,28 @@ Rectangle {
             enabled: indicator.settled
             overshoot: 0
         }
+        // Loaded only in TUI, so the Rack selector carries no extra item.
+        Loader {
+            anchors.fill: parent
+            active: Theme.tui && Theme.glows
+            sourceComponent: RectangularShadow {
+                radius: Theme.radiusSegment
+                blur: 10
+                color: Theme.tint(Theme.accent, 0.35)
+            }
+        }
         Rectangle {
             anchors.fill: parent
             radius: root.radius - 3
-            color: Theme.raised
+            color: Theme.tui ? Theme.accent : Theme.raised
             Raise {}
         }
     }
     RowLayout {
         id: row
         anchors.fill: parent
-        anchors.margins: Theme.tui ? 0 : 3
-        spacing: Theme.tui ? Theme.cell : 2
+        anchors.margins: 3
+        spacing: 2
         Repeater {
             id: segments
             model: root.model
@@ -104,12 +114,12 @@ Rectangle {
                 pressDepth: 0
                 selected: root.current === modelData.key
                 cornerRadius: root.radius - 3
-                implicitHeight: root.segmentHeight - (Theme.tui ? 0 : 6)
+                implicitHeight: root.implicitHeight - 6
                 // TUI: the room is in the width, so a short row narrows the room before it elides the word.
                 padding: Theme.tui ? 0 : root.segmentHeight > 30 ? 12 : 10
                 labelSize: root.segmentHeight > 36 ? Theme.label : Theme.small
                 // White on the chosen option, quiet on the others until hovered; TUI's chosen option is inverse video.
-                foreground: !enabled ? Theme.textFaint : selected ? (Theme.tui ? Theme.accentInk : Theme.text) : hovered || visualFocus ? Theme.text : Theme.textMuted
+                foreground: !enabled ? Theme.textFaint : selected ? (Theme.tui ? Theme.accentInk : Theme.text) : hovered || visualFocus ? Theme.text : Theme.tui ? Theme.textDim : Theme.textMuted
                 glyphColor: foreground
                 Layout.fillWidth: root.fill
                 Layout.preferredWidth: root.fill && !root.proportional ? root.widest : Theme.tui ? implicitContentWidth + root.room : implicitWidth
@@ -134,12 +144,6 @@ Rectangle {
                         color: Theme.rowWash(segment.down)
                         opacity: !segment.selected && (segment.hovered || segment.down) && !Theme.tui ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
-                    }
-                    // Round the word and its cell of room either side, however wide the option's slot is.
-                    T.InverseLine {
-                        shown: segment.selected
-                        width: Math.min(parent.width, Math.ceil(segment.implicitContentWidth) + root.room)
-                        anchors.horizontalCenter: parent.horizontalCenter
                     }
                 }
             }

@@ -4,9 +4,9 @@ import "../core"
 
 // One row of a list: glyph (or an app image), title, subtitle, a check when selected, and a trailing slot for
 // buttons. Children go below the main line (a password field, a confirmation). Rows that only hold buttons set
-// interactive: false so the row itself doesn't light up. TUI: no tiles; the chosen row is a terminal list's highlight,
-// a line a few percent lighter than the case (Theme.lineSelected) with an accent ▸ in its first cell and the title in
-// accent text; hover is a fainter wash.
+// interactive: false so the row itself doesn't light up. TUI: no tiles; the chosen row, and the row the keyboard is
+// on, take an accent wash (Theme.lineSelected) with a 2 px accent edge at the left and the title in accent text; hover
+// is a fainter grey wash. Compact rows are one 24 px line with a dim value and a `›` chevron at the right end.
 Button {
     id: root
     property string subtitle: ""
@@ -19,6 +19,12 @@ Button {
     property bool tileImage: false
     // A trailing check marks the current choice in single-choice lists.
     property bool checkmark: selected
+    // TUI: one short line (Control's connections), a dim value before the trailing slot (accent while lit), a `›`
+    // at the end for a row that opens a page, and lit for a thing that is on (glyph and value in the accent).
+    property bool compact: false
+    property string value: ""
+    property bool lit: false
+    property bool chevron: false
     property alias trailing: trailingRow.data
     default property alias details: detailColumn.data
     readonly property bool highlighted: interactive && (hovered || down || visualFocus)
@@ -30,11 +36,14 @@ Button {
     hoverEnabled: interactive
     focusPolicy: interactive ? Qt.StrongFocus : Qt.NoFocus
     implicitHeight: rowContent.implicitHeight + topPadding + bottomPadding
-    padding: Theme.tui ? Theme.cell : Theme.gapM - 2
-    topPadding: 7
-    bottomPadding: 7
-    cornerRadius: Theme.tui ? 0 : Theme.radiusKey + 2
+    readonly property bool tight: Theme.tui && compact
+    padding: tight ? Math.round(Theme.cell * 0.75) : Theme.tui ? Theme.cell : Theme.gapM - 2
+    topPadding: tight ? 0 : 7
+    bottomPadding: tight ? 0 : 7
+    cornerRadius: Theme.tui ? Theme.radiusKey : Theme.radiusKey + 2
     readonly property bool chosen: selected && interactive
+    // TUI: the keyboard's row reads like a chosen one, a list cursor.
+    readonly property bool cursor: Theme.tui && interactive && (chosen || visualFocus)
     readonly property color titleColor: Theme.tui && chosen ? Theme.accentText : Theme.text
     readonly property color subtitleColor: Theme.textDim
     // A whole row only gives a little under the pointer.
@@ -43,7 +52,7 @@ Button {
     // A module at rest; the chosen row is a raised neutral key.
     background: Rectangle {
         radius: root.cornerRadius
-        color: Theme.tui ? (root.chosen ? (root.highlighted ? Theme.mix(Theme.lineSelected, Theme.text, 0.03) : Theme.lineSelected)
+        color: Theme.tui ? (root.cursor ? (root.down ? Theme.tint(Theme.accent, 0.16) : Theme.lineSelected)
                             : root.highlighted ? Theme.rowWash(root.down) : "transparent")
              : root.quiet ? (root.highlighted && !root.selected ? root.wash : "transparent")
              : root.highlighted ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
@@ -59,6 +68,14 @@ Button {
         Raise {
             shown: root.selected && root.interactive
         }
+        // TUI: the cursor's edge, 2 px of accent inside the row's left end.
+        Rectangle {
+            visible: root.cursor
+            width: 2
+            height: parent.height
+            radius: 1
+            color: Theme.accent
+        }
     }
     contentItem: ColumnLayout {
         // Named: contentItem is created late, and a binding through it doesn't see later size changes.
@@ -67,19 +84,12 @@ Button {
         opacity: root.enabled ? 1 : Theme.disabledOpacity
         RowLayout {
             Layout.fillWidth: true
-            Layout.minimumHeight: 30
+            Layout.minimumHeight: root.tight ? Theme.lines(1.3) : 30
             spacing: Theme.tui ? Theme.cell : Theme.gapM
-            // TUI: the chosen row's marker, a blank cell on the others so titles line up.
-            Label {
-                visible: Theme.tui
-                text: root.chosen ? "▸" : " "
-                color: Theme.accentText
-                Layout.preferredWidth: Theme.cell
-            }
             GlyphTile {
                 size: Theme.tui ? Theme.cells(2) : 30
                 color: Theme.tui ? "transparent" : selected ? Theme.accent : Theme.keyTile
-                glyphColor: Theme.tui ? (root.chosen ? Theme.accentText : Theme.textSecondary) : selected ? Theme.accentInk : Theme.textSecondary
+                glyphColor: Theme.tui ? (root.chosen || root.lit ? Theme.accentText : root.tight ? Theme.textDim : Theme.textSecondary) : selected ? Theme.accentInk : Theme.textSecondary
                 visible: root.image === "" || root.tileImage
                 glyph: tileIcon.visible ? "" : root.glyph
                 selected: root.chosen && !Theme.tui
@@ -130,6 +140,13 @@ Button {
                     Layout.fillWidth: true
                 }
             }
+            Label {
+                visible: Theme.tui && root.value !== ""
+                text: root.value
+                color: root.lit ? Theme.accentText : Theme.textDim
+                font.pixelSize: Theme.label
+                elide: Text.ElideNone
+            }
             Icon {
                 visible: root.checkmark
                 name: "check"
@@ -140,6 +157,12 @@ Button {
                 id: trailingRow
                 visible: root.shows(trailingRow)
                 spacing: Theme.gapXs
+            }
+            Label {
+                visible: Theme.tui && root.chevron
+                text: "›"
+                color: root.cursor ? Theme.accentText : root.highlighted ? Theme.textDim : Theme.textFaint
+                elide: Text.ElideNone
             }
         }
         ColumnLayout {

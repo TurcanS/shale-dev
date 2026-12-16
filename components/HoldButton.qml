@@ -31,7 +31,7 @@ C.Button {
     glyph: "power"
     implicitHeight: Math.max(description !== "" ? 60 : Theme.controlLarge, holdContent.implicitHeight + topPadding + bottomPadding)
     implicitWidth: 240
-    padding: Theme.tui ? Theme.cells(2.5) : Theme.gapL
+    padding: Theme.tui ? Theme.cells(1.25) : Theme.gapL
     topPadding: Theme.gapM
     bottomPadding: Theme.gapM
     hoverEnabled: true
@@ -78,39 +78,24 @@ C.Button {
         }
     }
 
-    // A module, or for destructive actions the danger edge and wash; holding fills it from the left.
+    // A module, or for destructive actions the danger edge and wash; holding fills it from the left. TUI: a small
+    // rounded key, its edge the danger colour at 40 % over a 7 % danger wash (destructive) or the frame line; the hold
+    // fills it from the left in a stronger tint.
     background: Rectangle {
+        id: face
         readonly property bool lit: root.hovered || root.visualFocus || root.down
-        radius: Theme.radiusCard
-        // TUI: a key in brackets, "[ ⏻ Hold to power off ]", in the danger colour when destructive; the pointer lays a
-        // faint wash behind it and the hold fills it from the left.
-        color: Theme.tui ? (lit ? Theme.rowWash(root.down) : "transparent")
+        radius: Theme.tui ? Theme.radiusKey + 1 : Theme.radiusCard
+        color: Theme.tui ? (root.destructive ? Theme.tint(Theme.danger, lit ? 0.12 : 0.07) : lit ? Theme.keyWash(root.down) : "transparent")
              : root.destructive ? (lit ? Theme.dangerSoft : Theme.dangerWash) : lit ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
-        border.width: root.destructive && !Theme.tui ? 1 : 0
-        border.color: Theme.dangerLine
-        C.Label {
-            visible: Theme.tui
-            anchors.left: parent.left
-            anchors.leftMargin: Math.round(Theme.cell / 2)
-            anchors.verticalCenter: parent.verticalCenter
-            text: "["
-            color: root.destructive ? Theme.dangerText : parent.lit ? Theme.text : Theme.textMuted
-        }
-        C.Label {
-            visible: Theme.tui
-            anchors.right: parent.right
-            anchors.rightMargin: Math.round(Theme.cell / 2)
-            anchors.verticalCenter: parent.verticalCenter
-            text: "]"
-            color: root.destructive ? Theme.dangerText : parent.lit ? Theme.text : Theme.textMuted
-        }
+        border.width: root.destructive || Theme.tui ? 1 : 0
+        border.color: Theme.tui ? (root.destructive ? Theme.tint(Theme.danger, 0.4) : Theme.frameColor) : Theme.dangerLine
         C.Raise {
             shown: !root.destructive && root.enabled
             resting: true
             sunk: root.sunk
         }
 
-        // Clipped square on the right, so the fill keeps the key's rounded left end as it grows. TUI fills whole cells.
+        // Clipped square on the right, so the fill keeps the key's rounded left end as it grows.
         Item {
             anchors.left: parent.left
             anchors.top: parent.top
@@ -121,8 +106,8 @@ C.Button {
             Rectangle {
                 width: root.width
                 height: parent.height
-                radius: Theme.radiusCard
-                color: Theme.tui ? Theme.tint(root.destructive ? Theme.danger : Theme.accent, 0.22)
+                radius: face.radius
+                color: Theme.tui ? Theme.tint(root.destructive ? Theme.danger : Theme.accent, 0.18)
                      : root.destructive ? Theme.tint(Theme.danger, 0.28) : Theme.accentSoft
             }
 
@@ -157,8 +142,7 @@ C.Button {
             C.Label {
                 text: root.text
                 font.weight: Font.DemiBold
-                font.underline: Theme.tui && root.engaged && root.enabled
-                color: root.destructive ? Theme.dangerText : Theme.text
+                color: root.destructive ? (Theme.tui ? Theme.danger : Theme.dangerText) : Theme.text
                 Layout.fillWidth: true
             }
 

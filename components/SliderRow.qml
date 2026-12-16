@@ -7,8 +7,10 @@ import "." as C
 
 // One level on one line: a 32 px icon key (a mute button when muteable), the name, a 6 px track with a light knob,
 // and the value. The fill is the accent; glow draws the volume fill as an accent gradient with a soft glow. TUI draws
-// one quiet text line, "♪ ━━━━━━━━━━━━────── 62% ›": the glyph as a key, a thin cell bar (C.CellBar) with no knob
-// or glow, the value right-aligned in four cells; drag, wheel and keys work the same.
+// one 26 px line, "♪ volume ━━━━━━━━●─────── 40%": the glyph as a key (a muted one in danger red), the name in eight
+// cells, a 4 px track with a second → accent gradient fill and a soft accent glow, a round light knob (always on a
+// glow row, else under the pointer or keyboard), the value right-aligned in five cells; muted is a grey fill and
+// "muted". Drag, wheel and keys work the same.
 RowLayout {
     id: root
     property string title: ""
@@ -25,6 +27,8 @@ RowLayout {
     property bool alignDetail: false
     // The name beside the track; rows a glyph already names (volume, brightness) can hide it.
     property bool showTitle: title !== ""
+    // TUI: a shorter, lower-case name for the column ("bright" for Brightness); the title stays the accessible name.
+    property string shortTitle: ""
     property bool glow: false
     signal moved(real value)
     signal iconClicked()
@@ -41,7 +45,7 @@ RowLayout {
         C.Icon {
             anchors.centerIn: parent
             name: root.glyph
-            color: Theme.tui ? Theme.textSecondary : Theme.text
+            color: Theme.tui ? Theme.textDim : Theme.text
         }
     }
     C.Button {
@@ -52,10 +56,10 @@ RowLayout {
         implicitHeight: Theme.tui ? Theme.controlSmall : 32
         padding: Theme.tui ? 0 : 8
         // Muted reads as a soft danger key, whichever glyph it shows; TUI's glyph key lights up under the pointer.
-        foreground: root.muted ? Theme.dangerText : Theme.tui && !muteButton.engaged ? Theme.textSecondary : Theme.text
+        foreground: root.muted ? (Theme.tui ? Theme.danger : Theme.dangerText) : Theme.tui && !muteButton.engaged ? Theme.textDim : Theme.text
         background: Rectangle {
             radius: Theme.radiusKey
-            color: Theme.tui ? "transparent" : root.muted ? (muteButton.hovered ? Theme.tint(Theme.danger, 0.24) : Theme.dangerSoft) : muteButton.hovered || muteButton.down ? Theme.keyHover : Theme.key
+            color: Theme.tui ? (muteButton.engaged ? Theme.keyWash(muteButton.down) : "transparent") : root.muted ? (muteButton.hovered ? Theme.tint(Theme.danger, 0.24) : Theme.dangerSoft) : muteButton.hovered || muteButton.down ? Theme.keyHover : Theme.key
             Behavior on color { ColorAnimation { duration: Theme.fast } }
         }
         hint: (root.muted ? "Unmute " : "Mute ") + root.title.toLowerCase()
@@ -66,11 +70,11 @@ RowLayout {
     }
     C.Label {
         visible: root.showTitle
-        text: root.title
+        text: Theme.tui && root.shortTitle !== "" ? root.shortTitle : root.title
         color: root.muted ? Theme.textDim : Theme.textSecondary
         font.pixelSize: Theme.label
-        // One width for every row, so stacked tracks line up; ten cells in TUI.
-        Layout.preferredWidth: Theme.tui ? Theme.cells(10) : 84
+        // One width for every row, so stacked tracks line up; eight cells in TUI.
+        Layout.preferredWidth: Theme.tui ? Theme.cells(8) : 84
     }
     Slider {
         id: slider
@@ -80,7 +84,8 @@ RowLayout {
         value: root.value
         stepSize: 0.05
         wheelEnabled: true
-        implicitHeight: Theme.tui ? Theme.controlSmall : 32
+        implicitHeight: Theme.tui ? Theme.lines(1.4) : 32
+        hoverEnabled: true
         padding: 0
         leftPadding: 0
         rightPadding: 0
@@ -97,13 +102,34 @@ RowLayout {
             x: slider.leftPadding
             width: slider.availableWidth
             height: slider.height
-            C.CellBar {
+            // TUI: a 4 px track, the fill a second → accent gradient with a soft accent glow (grey and plain while
+            // muted; no glow when effects are trimmed).
+            Rectangle {
                 visible: Theme.tui
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                value: slider.drawn
-                color: root.muted ? Theme.textFaint : Theme.accent
+                y: (parent.height - height) / 2
+                width: parent.width
+                height: 4
+                radius: 2
+                color: Theme.trackColor
+                RectangularShadow {
+                    anchors.fill: tuiFill
+                    visible: tuiFill.visible && !root.muted && Theme.glows
+                    radius: 2
+                    blur: 8
+                    color: Theme.tint(Theme.accent, 0.45)
+                }
+                Rectangle {
+                    id: tuiFill
+                    visible: slider.drawn > 0.002
+                    width: Math.max(height, slider.drawn * parent.width)
+                    height: parent.height
+                    radius: 2
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0; color: root.muted ? Theme.textFaint : Theme.second }
+                        GradientStop { position: 1; color: root.muted ? Theme.textFaint : Theme.accent }
+                    }
+                }
             }
             Rectangle {
                 visible: !Theme.tui
@@ -150,6 +176,26 @@ RowLayout {
             y: (slider.height - height) / 2
             width: 18
             height: 18
+            // TUI: a round light knob with a soft shadow, always on a glow row, else while the level is handled.
+            Loader {
+                anchors.fill: tuiKnob
+                active: tuiKnob.visible
+                sourceComponent: RectangularShadow {
+                    offset.y: 1
+                    radius: tuiKnob.radius
+                    blur: 4
+                    color: Theme.shade(0.6)
+                }
+            }
+            Rectangle {
+                id: tuiKnob
+                visible: Theme.tui && !root.muted && (root.glow || slider.hovered || slider.pressed || slider.visualFocus)
+                anchors.centerIn: parent
+                width: slider.pressed ? 12 : 10
+                height: width
+                radius: width / 2
+                color: Theme.knob
+            }
             // A soft shadow under the knob, drawn as a darker disc a pixel lower.
             Rectangle {
                 visible: !Theme.tui
@@ -181,13 +227,13 @@ RowLayout {
         }
     }
     C.Label {
-        text: root.muted ? (Theme.tui ? "off" : "Off") : String(Math.round((slider.pressed ? slider.value : root.value) * 100)) + (Theme.tui ? "%" : "")
+        text: root.muted ? (Theme.tui ? "muted" : "Off") : String(Math.round((slider.pressed ? slider.value : root.value) * 100)) + (Theme.tui ? "%" : "")
         color: root.muted ? Theme.textDim : Theme.textSecondary
         font.family: Theme.mono
         font.pixelSize: Theme.small
         font.features: {"tnum": 1}
         horizontalAlignment: Text.AlignRight
-        Layout.preferredWidth: Theme.tui ? Math.ceil(Theme.cell * 4) : 34
+        Layout.preferredWidth: Theme.tui ? Theme.cells(5) : 34
     }
     C.Button {
         visible: root.detailHint !== ""

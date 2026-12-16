@@ -96,3 +96,26 @@ function accentFrom(colors) {
     }
     return hex(color);
 }
+
+// Mixes two colours in OKLab, as CSS color-mix(in oklab, …) does: `fraction` of `second` into `first`. Perceived
+// lightness moves evenly, so a little accent in a grey stays a tinted grey instead of turning muddy.
+function mixOklab(first, second, fraction) {
+    const lab = color => {
+        const r = linear(color.r), g = linear(color.g), b = linear(color.b);
+        const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+        const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+        const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+        return [0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s,
+                1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s,
+                0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s];
+    };
+    const a = lab(first), b = lab(second);
+    const L = a[0] + (b[0] - a[0]) * fraction, A = a[1] + (b[1] - a[1]) * fraction, B = a[2] + (b[2] - a[2]) * fraction;
+    const l = Math.pow(L + 0.3963377774 * A + 0.2158037573 * B, 3);
+    const m = Math.pow(L - 0.1055613458 * A - 0.0638541728 * B, 3);
+    const s = Math.pow(L - 0.0894841775 * A - 1.2914855480 * B, 3);
+    const channels = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+                      -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+                      -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s].map(value => gamma(Math.max(0, Math.min(1, value))));
+    return Qt.rgba(channels[0], channels[1], channels[2], 1);
+}

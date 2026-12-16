@@ -1,9 +1,11 @@
 import QtQuick
+import QtQuick.Effects
 import "../core"
 
 // The 40×22 switch: a key-coloured track that turns accent, with a light knob. The knob clicks over past a detent,
-// and the track warms up like a lamp as it turns on. Used by Switch (module headers) and Toggle (rows). TUI writes it
-// as "[x]" or "[ ]" in the same box: the mark in the accent, the brackets brightening under the pointer.
+// and the track warms up like a lamp as it turns on. Used by Switch (module headers) and Toggle (rows). TUI draws a
+// smaller 26×14 sliding switch centred in the same box: a track on trackColor (accent at 30 % while on), a 10 px knob
+// in textDim that slides over and turns accent with a soft glow (no glow when effects are trimmed or motion reduced).
 Rectangle {
     id: root
     property bool on: false
@@ -21,25 +23,45 @@ Rectangle {
     onOnChanged: if (on) lamp.flash()
     WarmUp {
         id: lamp
+        visible: !Theme.tui && opacity > 0
         anchors.fill: parent
         radius: parent.radius
         peak: 0.3
     }
-    Row {
+    Rectangle {
+        id: track
         visible: Theme.tui
         anchors.centerIn: parent
-        Label {
-            text: "["
-            color: root.hot ? Theme.text : Theme.textSecondary
+        width: 26
+        height: 14
+        radius: 7
+        color: root.on ? Theme.switchOn : root.hot ? Theme.mix(Theme.trackColor, Theme.text, 0.06) : Theme.trackColor
+        Behavior on color {
+            ColorAnimation {
+                duration: Theme.fast
+            }
         }
-        Label {
-            text: root.on ? "x" : " "
-            color: Theme.accentText
-            font.weight: Font.DemiBold
+        RectangularShadow {
+            anchors.fill: tuiKnob
+            visible: root.on && Theme.glows
+            radius: tuiKnob.radius
+            blur: 6
+            color: Theme.accentGlow
         }
-        Label {
-            text: "]"
-            color: root.hot ? Theme.text : Theme.textSecondary
+        Rectangle {
+            id: tuiKnob
+            x: root.on ? 14 : 2
+            y: 2
+            width: 10
+            height: 10
+            radius: 5
+            color: root.on ? Theme.accent : root.hot ? Theme.textSecondary : Theme.textDim
+            Behavior on x {
+                NumberAnimation {
+                    duration: Theme.slide
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
     }
     Rectangle {

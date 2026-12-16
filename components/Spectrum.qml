@@ -4,8 +4,8 @@ import "../core"
 import "../services"
 
 // Live output spectrum. Levels come from the shared cava process in NowPlaying, which runs only
-// while some visualizer is active; with fewer bars each bar shows the peak of its cava bands. TUI draws each bar as a
-// column of block characters: square, one colour, its height in eighths of a text line (▁▂▃▄▅▆▇█).
+// while some visualizer is active; with fewer bars each bar shows the peak of its cava bands. TUI draws thin bars with
+// a 1 px radius in a second → accent gradient from the bottom up; they jump to each level (no easing).
 Item {
     id: root
     property bool active: false
@@ -73,20 +73,25 @@ Item {
             Rectangle {
                 required property int index
                 readonly property real level: Math.pow(Math.min(1, (root.levels[index] || 0) / 1000), root.curve)
-                readonly property real eighth: Theme.line / 8
                 anchors.bottom: parent.bottom
                 width: (root.width - root.spacing * (root.bars - 1)) / root.bars
                 // A small floor keeps a resting baseline visible while audio fades in.
-                height: !root.active ? 0 : Theme.tui ? Math.max(eighth, Math.round(level * root.height / eighth) * eighth)
-                      : Math.max(root.floor, level * root.height)
-                topLeftRadius: Theme.tui ? 0 : Math.min(width / 2, root.maxRadius)
+                height: !root.active ? 0 : Math.max(root.floor, level * root.height)
+                topLeftRadius: Theme.tui ? 1 : Math.min(width / 2, root.maxRadius)
                 topRightRadius: topLeftRadius
+                bottomLeftRadius: Theme.tui ? 1 : 0
+                bottomRightRadius: bottomLeftRadius
                 color: root.color
-                gradient: Theme.tui ? null : barGradient
+                gradient: Theme.tui ? tuiGradient : barGradient
                 Gradient {
                     id: barGradient
                     GradientStop { position: 0; color: root.color }
                     GradientStop { position: 1; color: Theme.tint(root.secondary, 0.45) }
+                }
+                Gradient {
+                    id: tuiGradient
+                    GradientStop { position: 0; color: root.color }
+                    GradientStop { position: 1; color: Theme.second }
                 }
                 Behavior on height {
                     NumberAnimation {

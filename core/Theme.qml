@@ -18,20 +18,28 @@ QtObject {
     // Settings → Appearance → Style: Rack (the default) or TUI, the shell drawn like a terminal program. Every token
     // below keeps its Rack value unless tui; in TUI it returns the terminal look (see docs/design/TUI.md).
     readonly property bool tui: ShellState.setting("uiStyle") === "tui"
-    // TUI surfaces per tone: a solid near-black case, a dimmer backdrop and one well for fields and tracks. Everything
-    // that is a fill step in Rack (module, group, keys) is the case itself, so modules read as frames, not cards.
+    // TUI: every colour is drawn from the accent (the chosen one or the wallpaper's, cross-fading with it). Each tone
+    // gives a dark base and five neutral greys; the case is the base with 9 % of the accent mixed in (OKLab, as CSS
+    // color-mix), the greys take 6–12 %, and lines, washes and tracks are the accent or the text at low opacity. Only
+    // the danger red and accentInk on a filled accent are fixed. See docs/design/TUI.md.
     readonly property var tuiTones: ({
-        charcoal: {backdrop: "#060607", caseColor: "#0c0c0d", well: "#161618", lift: "#1d1e21"},
-        midnight: {backdrop: "#05070a", caseColor: "#0a0d11", well: "#131820", lift: "#1a212b"},
-        warm: {backdrop: "#080706", caseColor: "#0e0c0a", well: "#191613", lift: "#221e1a"}
+        charcoal: {base: "#121116", backdrop: "#0d0c10", legend: "#17161c", greys: ["#ebe9ef", "#b4b1bd", "#a29fa9", "#8a8893", "#4a4852"]},
+        midnight: {base: "#0f1219", backdrop: "#0b0d12", legend: "#151922", greys: ["#e8ecf2", "#b0b7c2", "#9da4af", "#828994", "#474d57"]},
+        warm: {base: "#15120f", backdrop: "#0f0d0b", legend: "#1b1714", greys: ["#efebe6", "#bbb4ab", "#a8a198", "#8d867e", "#4e4842"]}
     })
     readonly property var rackSurfaces: surfaceTones[ShellState.setting("surfaceTone")] || surfaceTones.charcoal
-    readonly property var tuiSurfaces: tuiTones[ShellState.setting("surfaceTone")] || tuiTones.charcoal
+    readonly property var tuiTone: tuiTones[ShellState.setting("surfaceTone")] || tuiTones.charcoal
+    function tuiMix(color, fraction) {
+        return Palette.mixOklab(Qt.color(color), accent, fraction);
+    }
+    readonly property color tuiBase: tuiMix(tuiTone.base, 0.09)
+    readonly property color tuiText: tuiMix(tuiTone.greys[0], 0.06)
     readonly property var surfaces: tui ? ({
-        backdrop: tuiSurfaces.backdrop, caseColor: tuiSurfaces.caseColor, module: tuiSurfaces.caseColor, moduleAlt: tuiSurfaces.caseColor,
-        group: tuiSurfaces.caseColor, well: tuiSurfaces.well, key: tuiSurfaces.well, keyTile: tuiSurfaces.caseColor,
-        keySelected: tuiSurfaces.lift, keyHover: tuiSurfaces.lift, text: rackSurfaces.text, textSecondary: rackSurfaces.textSecondary,
-        textMuted: rackSurfaces.textMuted, textDim: rackSurfaces.textDim, textFaint: rackSurfaces.textFaint
+        backdrop: tuiMix(tuiTone.backdrop, 0.06), caseColor: tuiBase, module: tuiBase, moduleAlt: tuiBase, group: tuiBase,
+        well: mix(tuiBase, tuiText, 0.05), key: mix(tuiBase, tuiText, 0.05), keyTile: tuiBase,
+        keySelected: mix(tuiBase, tuiText, 0.09), keyHover: mix(tuiBase, tuiText, 0.09), text: tuiText,
+        textSecondary: tuiMix(tuiTone.greys[1], 0.10), textMuted: tuiMix(tuiTone.greys[2], 0.11),
+        textDim: tuiMix(tuiTone.greys[3], 0.12), textFaint: tuiMix(tuiTone.greys[4], 0.12)
     }) : rackSurfaces
     // Behind panels and lock dimming; the panel box ("case" is reserved in QML); cards and groups inside a panel;
     // strips, stat tiles and zebra rows; grouped settings rows; slider, graph and field backgrounds.
@@ -56,37 +64,61 @@ QtObject {
     // Box lines: the outer frame of a case or a floating card, and the lighter line of inner frames and rules. Rack
     // never draws frames on its own; Frame and Rule use these in either style. TUI keeps them quiet, a step or two
     // above the case: the text carries the panel, the lines only hold it together.
-    readonly property color frameColor: tui ? mix(textFaint, caseColor, 0.42) : Qt.rgba(1, 1, 1, 0.06)
-    readonly property color ruleColor: tui ? mix(textFaint, caseColor, 0.64) : Qt.rgba(1, 1, 1, 0.05)
-    // TUI: the line under the chosen row or key, a few percent lighter than the case (a terminal list's highlight),
-    // and the empty part of bars and meters.
-    readonly property color lineSelected: tui ? mix(caseColor, text, 0.075) : raised
-    readonly property color trackColor: tui ? mix(textFaint, caseColor, 0.5) : key
+    readonly property color frameColor: tui ? tint(accent, 0.17) : Qt.rgba(1, 1, 1, 0.06)
+    readonly property color ruleColor: tui ? tint(accent, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+    // TUI: the selected row's accent wash (with a 2 px accent edge on its left), and the empty part of tracks,
+    // switches and meters.
+    readonly property color lineSelected: tui ? tint(accent, 0.12) : raised
+    readonly property color trackColor: tui ? tint(text, 0.08) : key
+    // TUI only (Rack never draws these): the panel case and bar fill, see-through over the compositor's blur (solid
+    // when effects are trimmed); a block's fill, its frame and fill while it holds the keyboard, and the patch its
+    // title sits on; a switch's track while on; the dark inset track of tabs; the light knob of sliders and switches;
+    // the light line along the inside of a case's top edge.
+    readonly property color panelFill: tui && !lowPower ? tint(caseColor, 0.88) : caseColor
+    readonly property color blockFill: tui ? tint(text, 0.025) : "transparent"
+    readonly property color blockFocusFill: tint(accent, 0.06)
+    readonly property color frameFocused: tui ? tint(accent, 0.55) : focusColor
+    readonly property color legendColor: tui ? tuiMix(tuiTone.legend, 0.10) : caseColor
+    readonly property color switchOn: tint(accent, 0.30)
+    readonly property color insetColor: tui ? tint(backdrop, 0.7) : well
+    readonly property color caseSheen: tint(text, 0.05)
+    // A dark shade from the backdrop for shadows under knobs, covers and the case.
+    function shade(opacity) {
+        return tint(mix(backdrop, Qt.rgba(0, 0, 0, 1), 0.6), opacity);
+    }
+    // Glows and live meters in TUI: off when motion is reduced or effects are trimmed.
+    readonly property bool glows: !reduced && !lowPower
+    // Per-app tags and other small series: the accent and its partner hue in turn.
+    function seriesColor(index) {
+        return index % 2 ? second : accent;
+    }
     readonly property color textSecondary: surfaces.textSecondary
     readonly property color textMuted: surfaces.textMuted
     readonly property color textDim: surfaces.textDim
     readonly property color textFaint: surfaces.textFaint
     // Slider and switch thumbs; text and icons on a filled accent (onAccent in the design; QML reads "on…" as a handler).
-    readonly property color knob: "#f4f2ee"
+    readonly property color knob: tui ? mix(text, Qt.rgba(1, 1, 1, 1), 0.35) : "#f4f2ee"
     readonly property color accentInk: "#17181a"
     readonly property string defaultAccent: "#9ad6c6"
-    // Rack shape: case, module, inner card or row group, key / button / field, segment option, icon tile. TUI is
-    // square everywhere.
-    readonly property int radiusCase: tui ? 0 : 22
-    readonly property int radiusModule: tui ? 0 : 16
-    readonly property int radiusCard: tui ? 0 : 12
-    readonly property int radiusKey: tui ? 0 : 10
-    readonly property int radiusSegment: tui ? 0 : 7
+    // Shape: case, module (a TUI block), inner card or row group, key / button / field, segment option, icon tile.
+    // TUI is a little tighter: case 12, block 8, keys and rows 5, tab options 4.
+    readonly property int radiusCase: tui ? 12 : 22
+    readonly property int radiusModule: tui ? 8 : 16
+    readonly property int radiusCard: tui ? 8 : 12
+    readonly property int radiusKey: tui ? 5 : 10
+    readonly property int radiusSegment: tui ? 4 : 7
     // Quick tiles, setting groups and other large rounded keys.
-    readonly property int radiusTile: tui ? 0 : 14
-    // Fully round things (chips, switches, dots, the OSD pill) in Rack; square in TUI. For a radius of half a height.
+    readonly property int radiusTile: tui ? 8 : 14
+    // The floating bar's strip.
+    readonly property int radiusBar: tui ? 9 : 12
+    // Fully round things (chips, switches, dots, the OSD pill). For a radius of half a height.
     function round(height) {
-        return tui ? 0 : height / 2;
+        return height / 2;
     }
     readonly property int casePadding: 14
     readonly property int modulePadding: 12
     // The case's drop shadow under its hairline edge.
-    readonly property var caseShadow: tui ? ({x: 0, y: 0, blur: 0, color: Qt.rgba(0, 0, 0, 0)}) : ({x: 0, y: 30, blur: 60, color: Qt.rgba(0, 0, 0, 0.35)})
+    readonly property var caseShadow: tui ? ({x: 0, y: 24, blur: 60, color: shade(0.5)}) : ({x: 0, y: 30, blur: 60, color: Qt.rgba(0, 0, 0, 0.35)})
     // Spacing steps; everything between controls and sections uses one of these.
     readonly property int gapXs: 4
     readonly property int gapS: 8
@@ -137,7 +169,7 @@ QtObject {
     // volume fill. Not for "on" states any more (see raised).
     readonly property color accentSoft: tint(accent, 0.14)
     readonly property color accentLine: tint(accent, 0.40)
-    readonly property color accentGlow: tui ? "transparent" : tint(accent, 0.45)
+    readonly property color accentGlow: tint(accent, 0.45)
     // Only ever a second chart line: a quiet partner hue across the wheel from the accent, grey for a grey accent.
     readonly property color second: accent.hslSaturation < 0.05 ? textSecondary : Palette.inGamut(0.75, 0.06, Palette.oklch(accent).h + 2.6)
     // Power off and destructive actions: the colour, its text, a muted icon's chip, a danger button's fill, its edge.
@@ -225,7 +257,7 @@ QtObject {
     // Power saver always trims effects; the setting keeps them trimmed in every mode.
     readonly property bool lowPower: PowerModes.powerSaver || ShellState.setting("batterySaving")
     // TUI timings are a terminal's: hover and state changes are short, panels draw in within 120 ms (instantly when
-    // effects are trimmed), nothing slides, rises or scales.
+    // effects are trimmed), nothing rises or scales; only switch knobs and the chosen tab slide, briefly.
     readonly property int fast: reduced ? 0 : tui ? (lowPower ? 0 : 60) : (lowPower ? 90 : 120)
     readonly property int enter: reduced ? 0 : tui ? (lowPower ? 0 : 120) : (lowPower ? 160 : 220)
     readonly property int leave: reduced ? 0 : tui ? (lowPower ? 0 : 80) : (lowPower ? 100 : 160)
@@ -233,7 +265,7 @@ QtObject {
     readonly property int panelRise: reduced || tui ? 0 : 8
     readonly property int panelEnter: reduced ? 0 : tui ? (lowPower ? 0 : 110) : (lowPower ? 120 : 180)
     readonly property int panelLeave: reduced ? 0 : tui ? (lowPower ? 0 : 80) : (lowPower ? 90 : 130)
-    readonly property int slide: reduced || tui ? 0 : (lowPower ? 100 : 160)
+    readonly property int slide: reduced ? 0 : tui ? (lowPower ? 0 : 110) : (lowPower ? 100 : 160)
     readonly property int press: reduced || lowPower || tui ? 0 : 80
     readonly property real pressScale: tui ? 1 : 0.97
     // A whole row (a setting, a list entry) gives only a little under the pointer; a key gives more.
@@ -244,10 +276,10 @@ QtObject {
     // Keys take the stronger one; whole rows the lighter, so a long list doesn't flash. TUI keeps both faint: its
     // hover is brighter, underlined text.
     function keyWash(down) {
-        return tui ? Qt.rgba(1, 1, 1, down ? 0.07 : 0.035) : Qt.rgba(1, 1, 1, down ? 0.1 : 0.06);
+        return tui ? tint(text, down ? 0.1 : 0.06) : Qt.rgba(1, 1, 1, down ? 0.1 : 0.06);
     }
     function rowWash(down) {
-        return Qt.rgba(1, 1, 1, down ? 0.06 : 0.035);
+        return tui ? tint(text, down ? 0.06 : 0.035) : Qt.rgba(1, 1, 1, down ? 0.06 : 0.035);
     }
     // cubic-bezier(.2, .8, .2, 1) for Easing.BezierSpline.
     readonly property var easeOut: [0.2, 0.8, 0.2, 1, 1, 1]

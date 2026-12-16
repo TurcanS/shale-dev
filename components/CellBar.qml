@@ -1,13 +1,14 @@
 pragma ComponentBehavior: Bound
 import QtQuick
+import QtQuick.Effects
 import "../core"
 
-// A bar counted in character cells, drawn the quiet way a terminal tool draws it: one text line tall, a thin accent
-// line for the filled part over a 1 px dim line for the rest, "━━━━━━━━━━──────". No block textures, no ends; a
-// fixed bar is `cells` long, one without fills its width, and the fill is exact to the pixel. Horizontal by default (meters, sliders, rings and level bars
-// in TUI); vertical fills one cell wide from the bottom, the shape ▁▂▃▄▅▆▇█ make, for level columns. Centred bars (a
-// pan) fill from a tick in the middle, to the left for a negative value. It only draws; a control that moves it sits
-// on top (SliderRow's Slider). Works in either style; Rack only uses it when asked.
+// A bar counted in character cells: one text line tall, a 4 px rounded track (Theme.trackColor) with the filled part
+// over it in `color`, or a second → accent gradient with `gradient`, and a soft glow with `glow` (none when effects
+// are trimmed). A fixed bar is `cells` long, one without fills its width, and the fill is exact to the pixel.
+// Horizontal by default (meters, rings and level bars in TUI); vertical fills a 4 px column from the bottom, for
+// level columns. Centred bars (a pan) fill from a tick in the middle, to the left for a negative value. It only
+// draws; a control that moves it sits on top. Works in either style; Rack only uses it when asked.
 Item {
     id: root
     // 0 … 1, or −1 … 1 when centred.
@@ -18,9 +19,11 @@ Item {
     property int cells: 0
     property color color: Theme.accent
     property color trackColor: Theme.trackColor
+    property bool gradient: false
+    property bool glow: false
     property int textSize: Theme.body
-    // The filled line's thickness; the track is always 1 px.
-    property real thickness: Math.max(2, Math.round(lineHeight * 0.16))
+    // The track's and fill's thickness.
+    property real thickness: 4
     readonly property FontMetrics metrics: FontMetrics {
         font.family: Theme.terminal
         font.pixelSize: root.textSize
@@ -37,12 +40,11 @@ Item {
     Item {
         visible: !root.vertical
         width: root.length
-        height: Math.max(root.thickness, 1)
+        height: root.thickness
         anchors.verticalCenter: parent.verticalCenter
         Rectangle {
-            anchors.verticalCenter: parent.verticalCenter
-            width: parent.width
-            height: 1
+            anchors.fill: parent
+            radius: height / 2
             color: root.trackColor
         }
         Rectangle {
@@ -50,35 +52,54 @@ Item {
             x: Math.round(parent.width / 2)
             anchors.verticalCenter: parent.verticalCenter
             width: 1
-            height: root.thickness + 4
+            height: root.thickness + 6
             color: root.trackColor
         }
+        Loader {
+            anchors.fill: fill
+            active: root.glow && fill.visible && Theme.glows
+            sourceComponent: RectangularShadow {
+                radius: fill.radius
+                blur: 8
+                color: Theme.tint(root.color, 0.45)
+            }
+        }
         Rectangle {
+            id: fill
             readonly property real half: Math.round(parent.width / 2)
             readonly property real span: root.centered ? Math.round(root.level * half) : Math.round(root.level * parent.width)
             visible: span > 0
             x: !root.centered ? 0 : root.value < 0 ? half - span : half
-            width: span
+            width: Math.max(span, root.centered ? 1 : root.thickness)
             height: root.thickness
-            anchors.verticalCenter: parent.verticalCenter
+            radius: height / 2
             color: root.color
+            gradient: root.gradient ? fillGradient : null
+            Gradient {
+                id: fillGradient
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Theme.second }
+                GradientStop { position: 1; color: root.color }
+            }
         }
     }
-    // Vertical: a 1 px track up the middle of the cell, the fill a cell-wide block from the bottom.
+    // Vertical: a 4 px track up the middle of the cell, the fill from the bottom.
     Rectangle {
         visible: root.vertical
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        width: 1
+        width: root.thickness
         height: root.length
+        radius: width / 2
         color: root.trackColor
     }
     Rectangle {
         visible: root.vertical && height > 0
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        width: Math.round(root.cell * 0.7)
+        width: root.thickness
         height: Math.round(root.level * root.length)
+        radius: width / 2
         color: root.color
     }
 }

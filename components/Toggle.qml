@@ -10,12 +10,17 @@ Button {
     property bool positive: false
     // The setting this switch changes, for the reset key beside its name while it differs from how Shale comes.
     property string settingKey: ""
+    // TUI: the switch first and the name after it, on one short line ("● Night light"), as Control's toggles block
+    // lists them. Rack ignores it.
+    property bool switchFirst: false
+    readonly property bool compact: Theme.tui && switchFirst
     // Flat inside a Group: no card of its own, only a hover highlight.
-    implicitHeight: Math.max(glyph !== "" ? 60 : description !== "" ? 58 : Theme.controlLarge + 4, toggleContent.implicitHeight + topPadding + bottomPadding)
-    padding: Theme.gapL
-    leftPadding: glyph !== "" ? Theme.gapM : Theme.gapL
-    topPadding: Theme.gapS + 2
-    bottomPadding: Theme.gapS + 2
+    implicitHeight: compact ? Math.max(Theme.lines(1.3), toggleContent.implicitHeight + topPadding + bottomPadding)
+                  : Math.max(glyph !== "" ? 60 : description !== "" ? 58 : Theme.controlLarge + 4, toggleContent.implicitHeight + topPadding + bottomPadding)
+    padding: compact ? Math.round(Theme.cell * 0.75) : Theme.gapL
+    leftPadding: compact ? Math.round(Theme.cell * 0.75) : glyph !== "" ? Theme.gapM : Theme.gapL
+    topPadding: compact ? 0 : Theme.gapS + 2
+    bottomPadding: compact ? 0 : Theme.gapS + 2
     Accessible.role: Accessible.CheckBox
     Accessible.checkable: true
     Accessible.checked: selected
@@ -24,7 +29,7 @@ Button {
     scale: down && !Theme.reduced ? Theme.rowPressScale : 1
     pressDepth: 0
     background: Rectangle {
-        radius: root.flat ? Theme.radiusTile : Theme.radiusCard
+        radius: root.compact ? Theme.radiusKey : root.flat ? Theme.radiusTile : Theme.radiusCard
         color: root.flat ? (root.hovered || root.visualFocus || root.down ? Theme.rowWash(root.down) : "transparent")
              : root.hovered || root.visualFocus || root.down ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
         Behavior on color { ColorAnimation { duration: Theme.fast } }
@@ -32,7 +37,15 @@ Button {
     contentItem: RowLayout {
         // Named: contentItem is created late, and a binding through it doesn't see later size changes.
         id: toggleContent
-        spacing: Theme.gapL
+        spacing: root.compact ? Theme.cell : Theme.gapL
+        SwitchTrack {
+            visible: root.compact
+            on: root.selected
+            hot: root.hovered || root.visualFocus || root.down
+            opacity: root.enabled ? 1 : Theme.disabledOpacity
+            Layout.preferredWidth: 26
+            Layout.preferredHeight: 14
+        }
         GlyphTile {
             visible: root.glyph !== ""
             size: 36
@@ -53,9 +66,10 @@ Button {
                     id: caption
                     width: Math.min(implicitWidth, parent.width - (rowReset.visible ? rowReset.width + Theme.gapXs : 0))
                     text: root.text
-                    wrapMode: Text.WordWrap
+                    wrapMode: root.compact ? Text.NoWrap : Text.WordWrap
                     font.weight: root.glyph !== "" ? Font.DemiBold : Font.Normal
-                    color: root.enabled ? Theme.text : Theme.textFaint
+                    // TUI: the name is grey while off and lights up while on.
+                    color: !root.enabled ? Theme.textFaint : Theme.tui && !root.selected && !root.hovered && !root.visualFocus ? Theme.textSecondary : Theme.text
                 }
                 RowReset {
                     id: rowReset
@@ -78,10 +92,11 @@ Button {
             }
         }
         SwitchTrack {
+            visible: !root.compact
             on: root.selected
             hot: root.hovered || root.visualFocus || root.down
             opacity: root.enabled ? 1 : Theme.disabledOpacity
-            Layout.preferredWidth: 40
+            Layout.preferredWidth: Theme.tui ? 30 : 40
             Layout.preferredHeight: 22
         }
     }

@@ -206,8 +206,8 @@ PanelWindow {
             f.o = leaving ? 1 - p : p;
             f.ty = (leaving ? p : 1 - p) * Theme.panelRise;
         } else if (name === "draw") {
-            // TUI: the frame is drawn down row by row (whole text lines), then the page comes up inside it and the
-            // frame hands over to the page's own; leaving, all of it goes out at once.
+            // TUI: the case is drawn down row by row (whole text lines) with its frame lit, then the page comes up
+            // inside it as the frame settles; leaving, all of it goes out at once.
             if (!leaving) {
                 const row = Theme.line * zoom, p = M.clamp(t / 0.5, 0, 1);
                 f.ch = f.bh = Math.min(H, Math.max(2 * row, Math.ceil(H * p / row) * row));
@@ -545,7 +545,7 @@ PanelWindow {
             y: shownTop
             width: Math.max(0, Math.min(host.f.bx + host.f.bw, host.f.cx + host.f.cw) - x)
             height: Math.max(0, Math.min(host.f.by + host.f.bh, host.f.cy + host.f.ch) - shownTop)
-            visible: !content.chromeless && !Theme.lowPower && !Theme.tui && width > 0 && height > 0
+            visible: !content.chromeless && !Theme.lowPower && width > 0 && height > 0
             radius: Math.min(host.f.r, height / 2)
             blur: Theme.caseShadow.blur
             offset.x: Theme.caseShadow.x
@@ -559,11 +559,11 @@ PanelWindow {
             y: host.f.by - 1
             width: host.f.bw + 2
             height: host.f.bh + 2
-            visible: !content.chromeless && Theme.lowPower && !Theme.tui
+            visible: !content.chromeless && Theme.lowPower
             radius: host.f.r + 1
             color: "transparent"
             border.width: 1
-            border.color: Qt.rgba(0, 0, 0, 0.55)
+            border.color: Theme.tui ? Theme.shade(0.55) : Qt.rgba(0, 0, 0, 0.55)
         }
         // The window the case shows through; the case itself and the page sit inside at their own places.
         Item {
@@ -573,34 +573,31 @@ PanelWindow {
             width: Math.max(0, host.f.cw)
             height: Math.max(0, host.f.ch)
             clip: true
-            // A hairline edge keeps the case apart from dark wallpapers.
+            // A hairline edge keeps the case apart from dark wallpapers. TUI: the see-through accent-tinted fill (the
+            // compositor blurs what is behind it) with its accent-tinted frame.
             Rectangle {
-                // TUI: the fill starts at the frame's top line, which runs through the header; above it only the
-                // header's words show, on their own patches (PanelContent).
-                readonly property real below: Theme.tui ? content.edgeTop * host.zoom : 0
                 x: host.f.bx - window_.x
-                y: host.f.by - window_.y + below
+                y: host.f.by - window_.y
                 width: host.f.bw
-                height: Math.max(0, host.f.bh - below)
+                height: host.f.bh
                 visible: !content.chromeless
                 radius: host.f.r
-                color: Theme.caseColor
-                // TUI: the frame is the page's own (PanelContent); no hairline round the fill.
-                border.width: Theme.tui ? 0 : 1
-                border.color: Theme.hairline
+                color: Theme.tui ? Theme.panelFill : Theme.caseColor
+                border.width: 1
+                border.color: Theme.tui ? Theme.frameColor : Theme.hairline
             }
-            // TUI's draw-in: the frame alone, growing row by row, before the page and its own frame come up.
+            // TUI's draw-in: the frame drawn brighter while it grows row by row, before the page comes up inside it.
             Rectangle {
-                readonly property real inset: content.edgeInset * host.zoom
                 visible: host.f.frame > 0 && !content.chromeless
-                x: host.f.bx - window_.x + inset
-                y: host.f.by - window_.y + content.edgeTop * host.zoom
-                width: Math.max(0, host.f.bw - 2 * inset)
-                height: Math.max(0, host.f.bh - (content.edgeTop + content.height - 1 - content.edgeBottom) * host.zoom)
+                x: host.f.bx - window_.x
+                y: host.f.by - window_.y
+                width: host.f.bw
+                height: host.f.bh
+                radius: host.f.r
                 opacity: host.f.frame
                 color: "transparent"
                 border.width: 1
-                border.color: Theme.frameColor
+                border.color: Theme.frameFocused
             }
             PanelContent {
                 id: content

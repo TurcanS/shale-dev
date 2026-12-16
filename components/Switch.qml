@@ -4,7 +4,8 @@ import "../core"
 // The 40×22 switch on its own, for module headers (see SwitchTrack). Name it with `hint`.
 Button {
     id: root
-    implicitWidth: 40
+    // TUI: the 26×14 switch with a little room for the focus ring.
+    implicitWidth: Theme.tui ? 30 : 40
     implicitHeight: 22
     padding: 0
     cornerRadius: Theme.round(22)
