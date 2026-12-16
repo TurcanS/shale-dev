@@ -44,7 +44,7 @@ ColumnLayout {
     readonly property var bluetoothConnected: Services.bluetoothDevices.filter(device => device.connected)
     readonly property var wifiCurrent: (Network.wifi.networks || []).find(network => network.connected) || null
 
-    // An app's level: a letter tag in the accent or its partner, the name, a slim level and the value.
+    // An app's level: a neutral letter tag, the name, a slim level and the value.
     component AppRow: RowLayout {
         id: appRow
         required property var modelData
@@ -60,11 +60,11 @@ ColumnLayout {
             Layout.preferredWidth: Theme.icon
             Layout.preferredHeight: Theme.icon
             radius: Theme.radiusSegment
-            color: Theme.seriesColor(appRow.index)
+            color: Theme.raised
             C.Label {
                 anchors.centerIn: parent
                 text: appRow.name.charAt(0).toUpperCase()
-                color: Theme.accentInk
+                color: Theme.textSecondary
                 font.pixelSize: Theme.caption
                 font.weight: Font.Bold
                 elide: Text.ElideNone
@@ -457,7 +457,7 @@ ColumnLayout {
                 }
             }
             C.Spectrum {
-                active: playing.visible && NowPlaying.playing && ShellState.setting("visualizer") && Theme.glows
+                active: playing.visible && NowPlaying.playing && ShellState.setting("visualizer") && !Theme.reduced && !Theme.lowPower
                 visible: available && active
                 bars: 7
                 spacing: 2

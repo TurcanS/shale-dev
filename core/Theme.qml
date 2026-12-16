@@ -18,10 +18,10 @@ QtObject {
     // Settings → Appearance → Style: Rack (the default) or TUI, the shell drawn like a terminal program. Every token
     // below keeps its Rack value unless tui; in TUI it returns the terminal look (see docs/design/TUI.md).
     readonly property bool tui: ShellState.setting("uiStyle") === "tui"
-    // TUI: every colour is drawn from the accent (the chosen one or the wallpaper's, cross-fading with it). Each tone
-    // gives a dark base and five neutral greys; the case is the base with 9 % of the accent mixed in (OKLab, as CSS
-    // color-mix), the greys take 6–12 %, and lines, washes and tracks are the accent or the text at low opacity. Only
-    // the danger red and accentInk on a filled accent are fixed. See docs/design/TUI.md.
+    // TUI: near-monochrome. Each tone gives a dark base and five neutral greys with only a trace (2 %, OKLab, as CSS
+    // color-mix) of the accent, so surfaces and text lean toward the wallpaper without turning its colour; frames, rules
+    // and washes are the text at low opacity. The accent itself is kept for what is on, live or chosen. Only the danger
+    // red and accentInk on a filled accent are fixed. See docs/design/TUI.md.
     readonly property var tuiTones: ({
         charcoal: {base: "#121116", backdrop: "#0d0c10", legend: "#17161c", greys: ["#ebe9ef", "#b4b1bd", "#a29fa9", "#8a8893", "#4a4852"]},
         midnight: {base: "#0f1219", backdrop: "#0b0d12", legend: "#151922", greys: ["#e8ecf2", "#b0b7c2", "#9da4af", "#828994", "#474d57"]},
@@ -32,14 +32,15 @@ QtObject {
     function tuiMix(color, fraction) {
         return Palette.mixOklab(Qt.color(color), accent, fraction);
     }
-    readonly property color tuiBase: tuiMix(tuiTone.base, 0.09)
-    readonly property color tuiText: tuiMix(tuiTone.greys[0], 0.06)
+    readonly property real tuiTint: 0.02
+    readonly property color tuiBase: tuiMix(tuiTone.base, tuiTint)
+    readonly property color tuiText: tuiMix(tuiTone.greys[0], tuiTint)
     readonly property var surfaces: tui ? ({
-        backdrop: tuiMix(tuiTone.backdrop, 0.06), caseColor: tuiBase, module: tuiBase, moduleAlt: tuiBase, group: tuiBase,
+        backdrop: tuiMix(tuiTone.backdrop, tuiTint), caseColor: tuiBase, module: tuiBase, moduleAlt: tuiBase, group: tuiBase,
         well: mix(tuiBase, tuiText, 0.05), key: mix(tuiBase, tuiText, 0.05), keyTile: tuiBase,
         keySelected: mix(tuiBase, tuiText, 0.09), keyHover: mix(tuiBase, tuiText, 0.09), text: tuiText,
-        textSecondary: tuiMix(tuiTone.greys[1], 0.10), textMuted: tuiMix(tuiTone.greys[2], 0.11),
-        textDim: tuiMix(tuiTone.greys[3], 0.12), textFaint: tuiMix(tuiTone.greys[4], 0.12)
+        textSecondary: tuiMix(tuiTone.greys[1], tuiTint), textMuted: tuiMix(tuiTone.greys[2], tuiTint),
+        textDim: tuiMix(tuiTone.greys[3], tuiTint), textFaint: tuiMix(tuiTone.greys[4], tuiTint)
     }) : rackSurfaces
     // Behind panels and lock dimming; the panel box ("case" is reserved in QML); cards and groups inside a panel;
     // strips, stat tiles and zebra rows; grouped settings rows; slider, graph and field backgrounds.
@@ -64,11 +65,11 @@ QtObject {
     // Box lines: the outer frame of a case or a floating card, and the lighter line of inner frames and rules. Rack
     // never draws frames on its own; Frame and Rule use these in either style. TUI keeps them quiet, a step or two
     // above the case: the text carries the panel, the lines only hold it together.
-    readonly property color frameColor: tui ? tint(accent, 0.17) : Qt.rgba(1, 1, 1, 0.06)
-    readonly property color ruleColor: tui ? tint(accent, 0.12) : Qt.rgba(1, 1, 1, 0.05)
+    readonly property color frameColor: tui ? tint(text, 0.11) : Qt.rgba(1, 1, 1, 0.06)
+    readonly property color ruleColor: tui ? tint(text, 0.07) : Qt.rgba(1, 1, 1, 0.05)
     // TUI: the selected row's accent wash (with a 2 px accent edge on its left), and the empty part of tracks,
     // switches and meters.
-    readonly property color lineSelected: tui ? tint(accent, 0.12) : raised
+    readonly property color lineSelected: tui ? tint(text, 0.07) : raised
     readonly property color trackColor: tui ? tint(text, 0.08) : key
     // TUI only (Rack never draws these): the panel case and bar fill, see-through over the compositor's blur (solid
     // when effects are trimmed); a block's fill, its frame and fill while it holds the keyboard, and the patch its
@@ -76,9 +77,9 @@ QtObject {
     // the light line along the inside of a case's top edge.
     readonly property color panelFill: tui && !lowPower ? tint(caseColor, 0.88) : caseColor
     readonly property color blockFill: tui ? tint(text, 0.025) : "transparent"
-    readonly property color blockFocusFill: tint(accent, 0.06)
-    readonly property color frameFocused: tui ? tint(accent, 0.55) : focusColor
-    readonly property color legendColor: tui ? tuiMix(tuiTone.legend, 0.10) : caseColor
+    readonly property color blockFocusFill: tint(text, 0.035)
+    readonly property color frameFocused: tui ? tint(accent, 0.45) : focusColor
+    readonly property color legendColor: tui ? tuiMix(tuiTone.legend, tuiTint) : caseColor
     readonly property color switchOn: tint(accent, 0.30)
     readonly property color insetColor: tui ? tint(backdrop, 0.7) : well
     readonly property color caseSheen: tint(text, 0.05)
@@ -87,7 +88,7 @@ QtObject {
         return tint(mix(backdrop, Qt.rgba(0, 0, 0, 1), 0.6), opacity);
     }
     // Glows and live meters in TUI: off when motion is reduced or effects are trimmed.
-    readonly property bool glows: !reduced && !lowPower
+    readonly property bool glows: !tui && !reduced && !lowPower
     // Per-app tags and other small series: the accent and its partner hue in turn.
     function seriesColor(index) {
         return index % 2 ? second : accent;
@@ -159,8 +160,8 @@ QtObject {
     // purpose: it should read as a finish, not as a shadow.
     // TUI has no raise: "on" is inverse video (accent fill, accentInk text) drawn by the components; a view that
     // fills with raised gets the accent-tinted selection line instead, which keeps its text readable.
-    readonly property color raised: tui ? selection : keySelected
-    readonly property color raisedOnKey: tui ? selection : keyHover
+    readonly property color raised: tui ? mix(tuiBase, tuiText, 0.10) : keySelected
+    readonly property color raisedOnKey: tui ? mix(tuiBase, tuiText, 0.13) : keyHover
     readonly property color raisedLip: tui ? "transparent" : Qt.rgba(0, 0, 0, 0.26)
     readonly property color raisedSheen: tui ? "transparent" : Qt.rgba(1, 1, 1, 0.05)
     readonly property color restLip: tui ? "transparent" : Qt.rgba(0, 0, 0, 0.16)

@@ -74,7 +74,7 @@ Item {
             height: root.thickness
             radius: height / 2
             color: root.color
-            gradient: root.gradient ? fillGradient : null
+            gradient: root.gradient && !Theme.tui ? fillGradient : null
             Gradient {
                 id: fillGradient
                 orientation: Gradient.Horizontal

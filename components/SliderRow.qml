@@ -125,11 +125,7 @@ RowLayout {
                     width: Math.max(height, slider.drawn * parent.width)
                     height: parent.height
                     radius: 2
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0; color: root.muted ? Theme.textFaint : Theme.second }
-                        GradientStop { position: 1; color: root.muted ? Theme.textFaint : Theme.accent }
-                    }
+                    color: root.muted ? Theme.textFaint : Theme.accent
                 }
             }
             Rectangle {

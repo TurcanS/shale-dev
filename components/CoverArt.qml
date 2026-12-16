@@ -14,28 +14,11 @@ ClippingRectangle {
     Rectangle {
         anchors.fill: parent
         visible: Theme.tui && !root.ready
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Theme.mix(Theme.accent, Theme.caseColor, 0.4) }
-            GradientStop { position: 1; color: Theme.mix(Theme.second, Theme.caseColor, 0.45) }
-        }
-    }
-    // The placeholder's light spot, up and to the left.
-    Rectangle {
-        visible: Theme.tui && !root.ready
-        x: -width * 0.2
-        y: -height * 0.2
-        width: root.width
-        height: root.height
-        radius: width / 2
-        gradient: Gradient {
-            GradientStop { position: 0; color: Theme.tint(Theme.mix(Theme.accent, Theme.knob, 0.2), 0.7) }
-            GradientStop { position: 0.7; color: Theme.tint(Theme.accent, 0) }
-        }
+        color: Theme.raised
     }
     Icon {
         anchors.centerIn: parent
-        visible: !root.ready && !Theme.tui
+        visible: !root.ready
         name: "music"
         size: root.glyphSize
         color: Theme.textDim

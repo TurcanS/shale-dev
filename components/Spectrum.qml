@@ -5,7 +5,7 @@ import "../services"
 
 // Live output spectrum. Levels come from the shared cava process in NowPlaying, which runs only
 // while some visualizer is active; with fewer bars each bar shows the peak of its cava bands. TUI draws thin bars with
-// a 1 px radius in a second → accent gradient from the bottom up; they jump to each level (no easing).
+// a 1 px radius in plain accent; they jump to each level (no easing).
 Item {
     id: root
     property bool active: false
@@ -82,16 +82,11 @@ Item {
                 bottomLeftRadius: Theme.tui ? 1 : 0
                 bottomRightRadius: bottomLeftRadius
                 color: root.color
-                gradient: Theme.tui ? tuiGradient : barGradient
+                gradient: Theme.tui ? null : barGradient
                 Gradient {
                     id: barGradient
                     GradientStop { position: 0; color: root.color }
                     GradientStop { position: 1; color: Theme.tint(root.secondary, 0.45) }
-                }
-                Gradient {
-                    id: tuiGradient
-                    GradientStop { position: 0; color: root.color }
-                    GradientStop { position: 1; color: Theme.second }
                 }
                 Behavior on height {
                     NumberAnimation {

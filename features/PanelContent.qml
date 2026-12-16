@@ -9,8 +9,8 @@ import "../components" as C
 // the title; a page with noteClicked() makes it a button), headerGauge (TUI: 0…1 drawn as a ten-cell gauge before the
 // note, as Control's battery; below 0 none), titleSize, panelWidth, panelHeight, showHeader, chromeless,
 // canGoBack/back() and headerTools (a Component shown beside the close button). In TUI the case is the see-through
-// accent-tinted panel (Theme.panelFill) with a 1 px accent-tinted frame, radius 12, a light line along the inside of
-// its top edge and a short accent → second gradient line on the edge itself; the header is "❯ title" in bold, the
+// near-neutral panel (Theme.panelFill) with a 1 px quiet frame, radius 12 and a light line along the inside of its
+// top edge; the header is "❯ title" in bold, the
 // note after it, and the tools and close as small keys that light up under the pointer.
 Rectangle {
     id: root
@@ -51,20 +51,6 @@ Rectangle {
         width: Math.max(0, root.width - 2 * root.radius)
         height: 1
         color: Theme.caseSheen
-    }
-    Rectangle {
-        visible: root.framed
-        x: 18
-        width: Math.max(0, root.width - 36)
-        height: 1
-        opacity: 0.8
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0; color: Theme.tint(Theme.accent, 0) }
-            GradientStop { position: 0.33; color: Theme.accent }
-            GradientStop { position: 0.67; color: Theme.second }
-            GradientStop { position: 1; color: Theme.tint(Theme.second, 0) }
-        }
     }
     clip: true
     // Consume pointer presses inside the surface instead of dismissing its backdrop.
