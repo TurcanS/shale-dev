@@ -132,6 +132,7 @@ ColumnLayout {
                         }
                         ControlSmallKey {
                             text: "Disconnect"
+                            spinning: root.control.pendingMethod === "wifi.disconnect"
                             rest: Theme.keyHover
                             enabled: !root.control.acting
                             onClicked: root.control.perform("wifi.disconnect", {}, () => root.control.refresh())
@@ -311,7 +312,14 @@ ColumnLayout {
                             }
                             contentItem: RowLayout {
                                 spacing: Theme.tui ? Theme.cell : Theme.gapM
+                                Loader {
+                                    id: connecting
+                                    active: Theme.tui && !networkRow.asking && root.control.pendingMethod === "wifi.connect" && root.control.joiningPath === networkRow.modelData.path
+                                    visible: active
+                                    sourceComponent: C.Spinner {}
+                                }
                                 ControlSignalIcon {
+                                    visible: !connecting.active
                                     bars: root.control.signalBars(networkRow.modelData.signal)
                                 }
                                 C.Label {
@@ -558,7 +566,7 @@ ColumnLayout {
             C.Button {
                 accent: true
                 text: root.control.busy ? "Joining…" : "Join"
-                spinning: root.control.busy
+                spinning: root.control.pendingMethod === "wifi.connect"
                 implicitHeight: 34
                 cornerRadius: 9
                 labelSize: Theme.label

@@ -146,7 +146,8 @@ FocusScope {
             implicitHeight: Theme.tui ? 22 : 32
             padding: Theme.tui ? 0 : 8
             enabled: !root.busy && !Updates.checking
-            spinning: ShellState.detail === "update" ? Updates.checking : root.busy
+            spinning: ShellState.detail === "update" ? Updates.checking
+                    : ["wifi.list", "wifi.power", "wifi.forget", "power.profiles"].indexOf(root.pendingMethod) >= 0
             onClicked: root.refresh(true)
         }
     }
@@ -161,6 +162,7 @@ FocusScope {
     // The VPN profile being connected or disconnected, while that request runs.
     property string pendingVpn: ""
     property string pendingMethod: ""
+    property string joiningPath: ""
     property int requestGeneration: 0
     property var selectedNetwork: null
     // Kept outside the network rows: refreshes recreate them while you type.
@@ -396,6 +398,8 @@ FocusScope {
     function perform(method, params, callback) {
         const generation = ++requestGeneration;
         const page = ShellState.detail;
+        if (Theme.tui)
+            joiningPath = method === "wifi.connect" ? params.path : "";
         pendingMethod = method;
         error = "";
         Backend.request(method, params, (r, e) => {

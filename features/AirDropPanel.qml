@@ -143,7 +143,7 @@ FocusScope {
                 visible: !root.browsing
                 size: 32
                 rings: false
-                live: AirDrop.looking || AirDrop.mode === "visible" || AirDrop.receiverState === "waking" || root.busy
+                live: (Theme.tui && AirDrop.recovering) || AirDrop.looking || AirDrop.mode === "visible" || AirDrop.receiverState === "waking" || root.busy
             }
             C.Label {
                 text: root.browsing ? "Choose files" : root.title
@@ -243,6 +243,7 @@ FocusScope {
                         C.Button {
                             visible: !!AirDrop.error && ["link", "exit", "wifi"].indexOf(AirDrop.error.code) >= 0
                             text: AirDrop.recovering ? "Giving Wi-Fi back…" : "Give Wi-Fi back"
+                            spinning: AirDrop.recovering
                             glyph: "wifi"
                             accent: !!AirDrop.error && AirDrop.error.code === "wifi"
                             enabled: !AirDrop.recovering && !AirDrop.looking

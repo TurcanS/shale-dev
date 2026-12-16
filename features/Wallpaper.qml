@@ -379,6 +379,7 @@ FocusScope {
             }
             C.Button {
                 glyph: root.online ? "search" : "refresh"
+                spinning: root.loading && !!root.current
                 flat: true
                 implicitWidth: 32
                 implicitHeight: 32
@@ -750,7 +751,7 @@ FocusScope {
             }
             C.Button {
                 visible: !inUse.visible
-                spinning: root.applying || root.loading
+                spinning: root.applying
                 text: Wallpapers.downloading ? "Saving…" : Wallpapers.busy ? "Applying…" : root.isCurrent ? "In use" : root.current && root.current.remote && !root.current.path ? "Save and use" : "Use"
                 accent: !!root.current && !root.isCurrent
                 implicitHeight: 40
