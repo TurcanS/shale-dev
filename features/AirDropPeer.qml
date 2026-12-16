@@ -71,7 +71,7 @@ AbstractButton {
                 target: root
                 property: "opacity"
                 to: root.lost ? 0.4 : 1
-                duration: Theme.enter
+                duration: Theme.tui ? Theme.fast : Theme.enter
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Theme.easeOut
             }
@@ -90,7 +90,7 @@ AbstractButton {
     Behavior on opacity {
         enabled: !entrance.running
         NumberAnimation {
-            duration: Theme.leave
+            duration: Theme.tui ? Theme.fast : Theme.leave
         }
     }
     // Declined or failed: a short shake, as a password field does.
@@ -152,7 +152,7 @@ AbstractButton {
                 Behavior on shown {
                     enabled: root.phase === "sending" || root.phase === "done"
                     NumberAnimation {
-                        duration: Theme.tui ? Theme.slide : Theme.reduced ? 0 : 240
+                        duration: Theme.tui || Theme.reduced ? 0 : 240
                         easing.type: Easing.OutCubic
                     }
                 }
@@ -223,7 +223,7 @@ AbstractButton {
                 visible: scale > 0
                 Behavior on scale {
                     NumberAnimation {
-                        duration: Theme.tui ? Theme.fast : Theme.reduced ? 0 : 260
+                        duration: Theme.tui || Theme.reduced ? 0 : 260
                         easing.type: Easing.OutBack
                         easing.overshoot: 2
                     }

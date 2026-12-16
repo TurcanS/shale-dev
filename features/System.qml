@@ -979,10 +979,10 @@ FocusScope {
                         }
                         // Rows slide to their new places; the ones that leave or arrive fade.
                         move: Transition {
-                            NumberAnimation { properties: "y"; duration: Theme.tui ? Theme.slide : Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
+                            NumberAnimation { properties: "y"; duration: Theme.tui || Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
                         }
                         displaced: Transition {
-                            NumberAnimation { properties: "y"; duration: Theme.tui ? Theme.slide : Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
+                            NumberAnimation { properties: "y"; duration: Theme.tui || Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
                         }
                         add: Transition {
                             NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.reduced ? 0 : Theme.fast }

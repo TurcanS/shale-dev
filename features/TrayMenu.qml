@@ -14,7 +14,7 @@ PopupWindow {
     property real reveal: shown ? 1 : 0
     Behavior on reveal {
         NumberAnimation {
-            duration: root.shown ? Theme.enter : Theme.leave
+            duration: Theme.tui ? Theme.fast : root.shown ? Theme.enter : Theme.leave
             easing.type: Easing.OutCubic
         }
     }
@@ -112,7 +112,7 @@ PopupWindow {
         // Folding, the case grows down behind the rows as they unfold.
         anchors.bottomMargin: root.folding ? (1 - Motion.out(Motion.clamp(root.foldAt / Math.max(1, root.foldTotal - root.foldSpan * 0.5), 0, 1))) * Math.max(0, root.height - 44) : 0
         opacity: root.folding ? Math.min(1, root.reveal * 3) : root.reveal
-        transform: Translate { y: Theme.reduced || root.folding ? 0 : (1 - root.reveal) * -6 }
+        transform: Translate { y: Theme.tui || Theme.reduced || root.folding ? 0 : (1 - root.reveal) * -6 }
         TrayMenuList {
             id: list
             anchors.fill: parent

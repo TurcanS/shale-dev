@@ -263,7 +263,7 @@ FocusScope {
     }
     onAppsRangeChanged: loadApps()
     onTrackingChanged: refresh()
-    NumberAnimation { id: modeEntrance; target: root; property: "contentProgress"; to: 1; duration: Theme.enter; easing.type: Easing.OutCubic }
+    NumberAnimation { id: modeEntrance; target: root; property: "contentProgress"; to: 1; duration: Theme.tui ? Theme.fast : Theme.enter; easing.type: Easing.OutCubic }
     function pause() {
         if (busy) return;
         busy = true;
@@ -389,7 +389,7 @@ FocusScope {
                         color: column.index === chart.highlight ? Theme.accent : chart.color
                         Behavior on height {
                             enabled: column.plotted === 1
-                            NumberAnimation { duration: Theme.enter; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Theme.tui ? 0 : Theme.enter; easing.type: Easing.OutCubic }
                         }
                     }
                     Rectangle {
@@ -402,7 +402,7 @@ FocusScope {
                         color: Theme.second
                         Behavior on height {
                             enabled: column.plotted === 1
-                            NumberAnimation { duration: Theme.enter; easing.type: Easing.OutCubic }
+                            NumberAnimation { duration: Theme.tui ? 0 : Theme.enter; easing.type: Easing.OutCubic }
                         }
                     }
                     MouseArea { anchors.fill: parent; onClicked: chart.picked(column.index) }
@@ -461,7 +461,7 @@ FocusScope {
                 height: parent.height
                 radius: Theme.round(height)
                 color: bar.color
-                Behavior on width { NumberAnimation { duration: Theme.enter; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: Theme.tui ? 0 : Theme.enter; easing.type: Easing.OutCubic } }
             }
             Rectangle {
                 id: watchingPart
@@ -469,7 +469,7 @@ FocusScope {
                 width: bar.width * Math.min(1, bar.watching / Math.max(1, bar.maximum))
                 height: parent.height
                 color: Theme.second
-                Behavior on width { NumberAnimation { duration: Theme.enter; easing.type: Easing.OutCubic } }
+                Behavior on width { NumberAnimation { duration: Theme.tui ? 0 : Theme.enter; easing.type: Easing.OutCubic } }
             }
         }
     }
@@ -629,7 +629,7 @@ FocusScope {
             Layout.fillHeight: true
             clip: true
             opacity: root.contentProgress
-            transform: Translate { y: Theme.reduced ? 0 : (1 - root.contentProgress) * 6 }
+            transform: Translate { y: Theme.tui || Theme.reduced ? 0 : (1 - root.contentProgress) * 6 }
 
             // Overview ---------------------------------------------------------
             Loader {

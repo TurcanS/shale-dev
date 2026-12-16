@@ -15,12 +15,12 @@ Item {
     property color secondary: Theme.tint(color, 0.15)
     Behavior on color {
         ColorAnimation {
-            duration: Theme.reduced ? 0 : Theme.lowPower ? 250 : 600
+            duration: Theme.tui ? Theme.fast : Theme.reduced ? 0 : Theme.lowPower ? 250 : 600
         }
     }
     Behavior on secondary {
         ColorAnimation {
-            duration: Theme.reduced ? 0 : Theme.lowPower ? 250 : 600
+            duration: Theme.tui ? Theme.fast : Theme.reduced ? 0 : Theme.lowPower ? 250 : 600
         }
     }
     property real spacing: 3

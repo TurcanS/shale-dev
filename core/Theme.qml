@@ -142,7 +142,7 @@ QtObject {
     // Accent changes (for example from a new wallpaper) cross-fade instead of snapping.
     Behavior on accent {
         ColorAnimation {
-            duration: Theme.reduced || Theme.lowPower ? 0 : 450
+            duration: Theme.tui ? Theme.fast : Theme.reduced || Theme.lowPower ? 0 : 450
             easing.type: Easing.InOutQuad
         }
     }

@@ -347,10 +347,10 @@ FocusScope {
                         id: tableHover
                     }
                     move: Transition {
-                        NumberAnimation { properties: "y"; duration: Theme.tui ? Theme.slide : Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
+                        NumberAnimation { properties: "y"; duration: Theme.tui || Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
                     }
                     displaced: Transition {
-                        NumberAnimation { properties: "y"; duration: Theme.tui ? Theme.slide : Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
+                        NumberAnimation { properties: "y"; duration: Theme.tui || Theme.reduced ? 0 : Theme.lowPower ? 140 : 240; easing.type: Easing.OutCubic }
                     }
                     add: Transition {
                         NumberAnimation { property: "opacity"; from: 0; to: 1; duration: Theme.reduced ? 0 : Theme.fast }
@@ -451,7 +451,10 @@ FocusScope {
                                     radius: Theme.tui ? Theme.radiusKey : 1
                                     width: parent.width * Math.min(1, row.entry.cpu / table.cpuTop)
                                     color: Theme.accentLine
-                                    Behavior on width { NumberAnimation { duration: Theme.reduced ? 0 : Theme.fast } }
+                                    Behavior on width {
+                                        enabled: !Theme.tui
+                                        NumberAnimation { duration: Theme.reduced ? 0 : Theme.fast }
+                                    }
                                 }
                                 C.Label {
                                     anchors.right: parent.right

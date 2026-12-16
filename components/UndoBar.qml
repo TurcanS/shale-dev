@@ -31,7 +31,7 @@ Item {
     property real reveal: open ? 1 : 0
     Behavior on reveal {
         NumberAnimation {
-            duration: root.open ? Theme.panelEnter : Theme.panelLeave
+            duration: Theme.tui ? Theme.fast : root.open ? Theme.panelEnter : Theme.panelLeave
             easing.type: Easing.BezierSpline
             easing.bezierCurve: Theme.easeOut
         }

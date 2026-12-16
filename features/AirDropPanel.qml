@@ -452,7 +452,7 @@ FocusScope {
                                     y: drop.containsDrag && !Theme.reduced && !Theme.tui ? -4 : 0
                                     Behavior on y {
                                         NumberAnimation {
-                                            duration: Theme.reduced ? 0 : Theme.enter
+                                            duration: Theme.tui ? Theme.fast : Theme.reduced ? 0 : Theme.enter
                                             easing.type: Easing.OutBack
                                         }
                                     }
@@ -520,7 +520,7 @@ FocusScope {
                                 Component.onCompleted: opacity = 1
                                 Behavior on opacity {
                                     NumberAnimation {
-                                        duration: Theme.reduced ? 0 : Theme.enter
+                                        duration: Theme.tui ? Theme.fast : Theme.reduced ? 0 : Theme.enter
                                     }
                                 }
                                 C.GlyphTile {

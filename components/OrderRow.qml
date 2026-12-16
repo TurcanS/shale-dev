@@ -36,9 +36,9 @@ Item {
     Accessible.role: Accessible.Grouping
     Accessible.name: label
     Accessible.description: description
-    transform: Translate { y: root.dragOffset }
+    transform: Translate { y: Theme.tui ? Motion.steps(root.dragOffset, Theme.line) : root.dragOffset }
     Behavior on dragOffset {
-        enabled: !root.dragging
+        enabled: !Theme.tui && !root.dragging
         NumberAnimation {
             duration: Theme.fast
             easing.type: Easing.OutCubic

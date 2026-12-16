@@ -73,7 +73,7 @@ Rectangle {
         draft = null;
         ShellState.setSetting("eqBands", values.slice());
         ShellState.setSetting("eqPreset", key);
-        if (!Theme.reduced) {
+        if (!Theme.tui && !Theme.reduced) {
             glide = 0;
             glideAnimation.restart();
         }
@@ -322,6 +322,7 @@ Rectangle {
                                     inset: 3
                                 }
                                 Behavior on width {
+                                    enabled: !Theme.tui
                                     NumberAnimation {
                                         duration: Theme.fast
                                     }

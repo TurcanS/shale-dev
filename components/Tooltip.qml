@@ -17,7 +17,7 @@ PopupWindow {
     // Slides a few pixels out of its key and seats (a plain fade and drop under Calm).
     Behavior on reveal {
         NumberAnimation {
-            duration: root.live ? (Motion.calm ? Theme.fast : Motion.ms(170)) : Theme.leave
+            duration: Theme.tui ? Theme.fast : root.live ? (Motion.calm ? Theme.fast : Motion.ms(170)) : Theme.leave
             easing.type: root.live && !Motion.calm ? Easing.BezierSpline : Easing.OutCubic
             easing.bezierCurve: Motion.seatCurve(Motion.ov(1.2))
         }

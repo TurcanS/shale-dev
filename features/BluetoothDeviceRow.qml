@@ -70,7 +70,7 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: Theme.fast } }
     clip: true
     Behavior on implicitHeight {
-        NumberAnimation { duration: Theme.enter; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: Theme.tui ? 0 : Theme.enter; easing.type: Easing.OutCubic }
     }
 
     Rectangle {

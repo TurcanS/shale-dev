@@ -390,7 +390,7 @@ FocusScope {
         property: "pageProgress"
         from: 0
         to: 1
-        duration: Theme.enter
+        duration: Theme.tui ? Theme.fast : Theme.enter
         easing.type: Easing.OutCubic
     }
     function perform(method, params, callback) {

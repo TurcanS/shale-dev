@@ -21,7 +21,7 @@ PopupWindow {
     property real reveal: shown ? 1 : 0
     Behavior on reveal {
         NumberAnimation {
-            duration: root.shown ? Theme.enter : Theme.leave
+            duration: Theme.tui ? Theme.fast : root.shown ? Theme.enter : Theme.leave
             easing.type: Easing.OutCubic
         }
     }

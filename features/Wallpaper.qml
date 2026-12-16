@@ -53,7 +53,7 @@ FocusScope {
     IpcHandler {
         target: "wallpaper-picker"
         function status(): string {
-            return JSON.stringify({count: root.filtered.length, selected: root.selected, path: root.current ? root.current.path : "", activePath: root.activePath, monitor: root.monitor, busy: root.applying, transitionMs: Theme.enter, loading: root.loading, error: Wallpapers.error || root.error});
+            return JSON.stringify({count: root.filtered.length, selected: root.selected, path: root.current ? root.current.path : "", activePath: root.activePath, monitor: root.monitor, busy: root.applying, transitionMs: Theme.tui ? Theme.fast : Theme.enter, loading: root.loading, error: Wallpapers.error || root.error});
         }
         function select(index: int): void {
             if (!root.applying) root.selected = Math.max(0, Math.min(root.filtered.length - 1, index));
@@ -225,7 +225,7 @@ FocusScope {
     property real position: 0
     property bool sliding: true
     Behavior on position {
-        enabled: root.sliding && !Theme.reduced
+        enabled: !Theme.tui && root.sliding && !Theme.reduced
         SmoothedAnimation {
             duration: Theme.slide
             velocity: -1

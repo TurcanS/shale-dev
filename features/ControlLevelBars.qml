@@ -3,7 +3,7 @@ import QtQuick
 import "../core"
 
 // Small bars beside the chosen output; they move while something plays, and rest under reduced motion or power
-// saving. Rack draws three, TUI four thin rounded ones, as a live meter.
+// saving. Rack draws three, TUI four steady ones.
 Row {
     id: levelBars
     property bool live: false
@@ -23,7 +23,7 @@ Row {
             color: Theme.accent
             opacity: Theme.tui ? 0.9 : 1
             SequentialAnimation on level {
-                running: levelBars.live && levelBars.visible && !Theme.reduced && !Theme.lowPower
+                running: !Theme.tui && levelBars.live && levelBars.visible && !Theme.reduced && !Theme.lowPower
                 loops: Animation.Infinite
                 onRunningChanged: if (!running) levelBar.level = levelBar.modelData
                 NumberAnimation { to: 0.25; duration: 240 + levelBar.index * 60; easing.type: Easing.InOutSine }

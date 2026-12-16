@@ -101,7 +101,7 @@ ColumnLayout {
                     opacity: artwork.status === Image.Ready ? 1 : 0
                     Behavior on opacity {
                         NumberAnimation {
-                            duration: Theme.enter
+                            duration: Theme.tui ? Theme.fast : Theme.enter
                         }
                     }
                 }
@@ -119,7 +119,7 @@ ColumnLayout {
                     opacity: status === Image.Ready ? 1 : 0
                     Behavior on opacity {
                         NumberAnimation {
-                            duration: Theme.enter
+                            duration: Theme.tui ? Theme.fast : Theme.enter
                         }
                     }
                 }
