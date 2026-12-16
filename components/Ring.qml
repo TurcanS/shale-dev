@@ -3,8 +3,8 @@ import QtQuick.Shapes
 import "../core"
 
 // A ring meter: a track and an arc from the top, clockwise for a positive value and anticlockwise for a negative one
-// (a pan control). Shares at 36 px with a 4 px stroke; larger for hold progress. TUI draws it as a bracketed cell bar,
-// "[███░░]" (from the middle for a pan), one text line tall and `cells` long; the view writes the number beside it.
+// (a pan control). Shares at 36 px with a 4 px stroke; larger for hold progress. TUI draws it as a short cell bar,
+// "━━━──" (from a middle tick for a pan), one text line tall and `cells` long; the view writes the number beside it.
 Item {
     id: root
     property int cells: 5
@@ -22,7 +22,6 @@ Item {
         visible: Theme.tui
         anchors.centerIn: parent
         cells: root.cells
-        ends: "[]"
         centered: root.span < 360
         value: Math.max(-1, Math.min(1, root.value))
         color: root.color

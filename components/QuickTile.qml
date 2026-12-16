@@ -2,31 +2,31 @@ import QtQuick
 import QtQuick.Layouts
 import "../core"
 
-// A 60 px quick tile: a module at rest; "on" is a raised neutral key and fills the glyph tile with the accent. TUI: a
-// box of rule lines; "on" is the glyph's cell in inverse video, and the title underlines under the pointer.
+// A 60 px quick tile: a module at rest; "on" is a raised neutral key and fills the glyph tile with the accent. TUI: no
+// box, two lines of text on the case, "≋ Wi-Fi / MOLDTELECOM  ›"; "on" turns the glyph and title to accent text, and
+// the pointer lays a faint wash behind the tile and underlines the title.
 Button {
     id: root
     property string subtitle: ""
     // Split tiles: the body toggles, a trailing chevron segment opens details.
     property string detailHint: ""
     readonly property bool split: detailHint !== ""
-    readonly property int detailWidth: 40
+    readonly property int detailWidth: Theme.tui ? Theme.cells(3) : 40
     signal detailRequested()
     // Turning on, the glyph tile warms up like an indicator lamp.
     onSelectedChanged: if (selected) lamp.flash()
     // Hovering the chevron segment must not also light up the body it doesn't act on.
     readonly property bool bodyActive: root.down || root.visualFocus || (root.hovered && !(split && detailButton.hovered))
-    implicitHeight: Math.max(60, tileContent.implicitHeight + topPadding + bottomPadding)
+    implicitHeight: Math.max(Theme.tui ? 0 : 60, tileContent.implicitHeight + topPadding + bottomPadding)
     cornerRadius: Theme.radiusTile
-    padding: Theme.gapM
-    topPadding: Theme.gapS
-    bottomPadding: Theme.gapS
-    rightPadding: split ? detailWidth + Theme.gapS : Theme.gapM
+    padding: Theme.tui ? Theme.cell : Theme.gapM
+    topPadding: Theme.tui ? Theme.lines(0.25) : Theme.gapS
+    bottomPadding: Theme.tui ? Theme.lines(0.25) : Theme.gapS
+    rightPadding: split ? detailWidth + (Theme.tui ? 0 : Theme.gapS) : Theme.tui ? Theme.cell : Theme.gapM
     background: Rectangle {
         radius: root.cornerRadius
-        color: Theme.tui ? "transparent" : root.selected ? Theme.raised : root.bodyActive ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
-        border.width: Theme.tui ? 1 : 0
-        border.color: root.bodyActive ? Theme.frameColor : Theme.ruleColor
+        color: Theme.tui ? (root.bodyActive ? Theme.rowWash(root.down) : "transparent")
+             : root.selected ? Theme.raised : root.bodyActive ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
         Behavior on color { ColorAnimation { duration: Theme.fast } }
         Raise {
             resting: !root.selected
@@ -46,9 +46,10 @@ Button {
         // Named: contentItem is created late, and a binding through it doesn't see later size changes.
         id: tileContent
         opacity: root.enabled ? 1 : Theme.disabledOpacity
-        spacing: Theme.gapM
+        spacing: Theme.tui ? Theme.cell : Theme.gapM
         GlyphTile {
-            size: 36
+            size: Theme.tui ? Theme.cells(2) : 36
+            Layout.alignment: Theme.tui ? Qt.AlignTop : Qt.AlignVCenter
             glyph: root.glyph
             selected: root.selected
             WarmUp {
@@ -63,15 +64,16 @@ Button {
             spacing: 1
             Label {
                 text: root.text
+                color: Theme.tui && root.selected ? Theme.accentText : Theme.text
                 font.pixelSize: Theme.body
-                font.weight: Font.DemiBold
+                font.weight: Theme.tui && !root.selected ? Font.Normal : Font.DemiBold
                 font.underline: Theme.tui && root.bodyActive && root.enabled
                 Layout.fillWidth: true
             }
             Label {
                 visible: root.subtitle !== ""
                 text: root.subtitle
-                color: root.selected ? Theme.mix(Theme.textSecondary, Theme.text, 0.4) : Theme.textDim
+                color: root.selected && !Theme.tui ? Theme.mix(Theme.textSecondary, Theme.text, 0.4) : Theme.textDim
                 font.pixelSize: Theme.small
                 Layout.fillWidth: true
             }
@@ -79,7 +81,7 @@ Button {
     }
     // Hairline between the two targets; hidden while either side is highlighted.
     Rectangle {
-        visible: root.split
+        visible: root.split && !Theme.tui
         x: root.width - root.detailWidth
         anchors.verticalCenter: parent.verticalCenter
         width: 1
@@ -108,7 +110,7 @@ Button {
             topLeftRadius: 0
             bottomLeftRadius: 0
             color: Theme.text
-            opacity: detailButton.down ? 0.12 : detailButton.hovered || detailButton.visualFocus ? 0.06 : 0
+            opacity: detailButton.down ? (Theme.tui ? 0.06 : 0.12) : detailButton.hovered || detailButton.visualFocus ? (Theme.tui ? 0.035 : 0.06) : 0
             Behavior on opacity { NumberAnimation { duration: Theme.fast } }
         }
         contentItem: Item {
@@ -116,8 +118,8 @@ Button {
                 anchors.centerIn: parent
                 name: "chevron"
                 size: 16
-                color: root.selected ? Theme.accentText : Theme.text
-                opacity: detailButton.hovered || detailButton.visualFocus ? 1 : 0.7
+                color: Theme.tui ? (detailButton.hovered || detailButton.visualFocus ? Theme.text : Theme.textDim) : root.selected ? Theme.accentText : Theme.text
+                opacity: Theme.tui || detailButton.hovered || detailButton.visualFocus ? 1 : 0.7
                 Behavior on opacity { NumberAnimation { duration: Theme.fast } }
             }
         }

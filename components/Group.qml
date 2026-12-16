@@ -26,7 +26,8 @@ Card {
         Rectangle {
             required property int index
             readonly property Item above: root.shown[index] || null
-            visible: !!above
+            // TUI: rows stack without rules between them.
+            visible: !!above && !Theme.tui
             x: 0
             width: root.width
             height: 1

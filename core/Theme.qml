@@ -54,9 +54,14 @@ QtObject {
     // The edge of cards that float on their own: toasts, the OSD, popup notifications and desktop widgets.
     readonly property color cardEdge: tui ? frameColor : Qt.rgba(1, 1, 1, 0.07)
     // Box lines: the outer frame of a case or a floating card, and the lighter line of inner frames and rules. Rack
-    // never draws frames on its own; Frame and Rule use these in either style.
-    readonly property color frameColor: tui ? textFaint : Qt.rgba(1, 1, 1, 0.06)
-    readonly property color ruleColor: tui ? mix(textFaint, caseColor, 0.45) : Qt.rgba(1, 1, 1, 0.05)
+    // never draws frames on its own; Frame and Rule use these in either style. TUI keeps them quiet, a step or two
+    // above the case: the text carries the panel, the lines only hold it together.
+    readonly property color frameColor: tui ? mix(textFaint, caseColor, 0.42) : Qt.rgba(1, 1, 1, 0.06)
+    readonly property color ruleColor: tui ? mix(textFaint, caseColor, 0.64) : Qt.rgba(1, 1, 1, 0.05)
+    // TUI: the line under the chosen row or key, a few percent lighter than the case (a terminal list's highlight),
+    // and the empty part of bars and meters.
+    readonly property color lineSelected: tui ? mix(caseColor, text, 0.075) : raised
+    readonly property color trackColor: tui ? mix(textFaint, caseColor, 0.5) : key
     readonly property color textSecondary: surfaces.textSecondary
     readonly property color textMuted: surfaces.textMuted
     readonly property color textDim: surfaces.textDim

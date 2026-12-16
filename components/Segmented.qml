@@ -6,7 +6,9 @@ import "tui" as T
 
 // A single choice among a few options: [{key, text, glyph?, hint?}]. Arrow keys move the choice. A module-coloured
 // track (set trackColor to Theme.well inside a module); the chosen option is a raised key that slides between options.
-// TUI writes it as text, "< Off | 25 | 50 >", the chosen option in inverse video.
+// TUI writes it as a row of words, " Off   25   50 ", the chosen one in inverse video (accent fill, accentInk text)
+// with a cell of room either side; under the pointer the others brighten and underline. Options size to their words
+// in cells; short of room they give up that cell of room before a label elides.
 Rectangle {
     id: root
     property var model: []
@@ -27,19 +29,19 @@ Rectangle {
         return -1;
     }
     readonly property Item currentItem: currentIndex >= 0 && segments.count === (root.model || []).length ? segments.itemAt(currentIndex) : null
+    // TUI: a cell of room either side of each word, inside its inverse line.
+    readonly property real room: Theme.tui ? Theme.cells(2) : 12
     // Equal segments share the widest label's width (with a little room), so none of them elides.
     readonly property real widest: {
         let widest = 0;
         for (let i = 0; i < segments.count; i++) {
             const item = segments.itemAt(i) as Button;
             if (item)
-                widest = Math.max(widest, item.implicitContentWidth + 12);
+                widest = Math.max(widest, item.implicitContentWidth + room);
         }
         return widest;
     }
-    // TUI: room for "< " and " >" at the ends, and " | " between options.
-    readonly property real tuiEnd: Theme.cell * 2
-    implicitWidth: row.implicitWidth + (Theme.tui ? 2 * tuiEnd : 6)
+    implicitWidth: row.implicitWidth + (Theme.tui ? 0 : 6)
     implicitHeight: segmentHeight
     Layout.fillWidth: fill
     radius: Theme.tui ? 0 : segmentHeight > 30 ? Theme.radiusKey : Theme.radiusSegment + 1
@@ -83,29 +85,11 @@ Rectangle {
             Raise {}
         }
     }
-    Label {
-        visible: Theme.tui
-        anchors.left: parent.left
-        anchors.verticalCenter: parent.verticalCenter
-        text: "<"
-        color: Theme.textDim
-        font.pixelSize: root.segmentHeight > 36 ? Theme.label : Theme.small
-    }
-    Label {
-        visible: Theme.tui
-        anchors.right: parent.right
-        anchors.verticalCenter: parent.verticalCenter
-        text: ">"
-        color: Theme.textDim
-        font.pixelSize: root.segmentHeight > 36 ? Theme.label : Theme.small
-    }
     RowLayout {
         id: row
         anchors.fill: parent
-        anchors.margins: 3
-        anchors.leftMargin: Theme.tui ? root.tuiEnd : 3
-        anchors.rightMargin: Theme.tui ? root.tuiEnd : 3
-        spacing: Theme.tui ? Theme.cell * 3 : 2
+        anchors.margins: Theme.tui ? 0 : 3
+        spacing: Theme.tui ? Theme.cell : 2
         Repeater {
             id: segments
             model: root.model
@@ -120,16 +104,18 @@ Rectangle {
                 pressDepth: 0
                 selected: root.current === modelData.key
                 cornerRadius: root.radius - 3
-                implicitHeight: root.segmentHeight - 6
-                padding: root.segmentHeight > 30 ? 12 : 10
+                implicitHeight: root.segmentHeight - (Theme.tui ? 0 : 6)
+                // TUI: the room is in the width, so a short row narrows the room before it elides the word.
+                padding: Theme.tui ? 0 : root.segmentHeight > 30 ? 12 : 10
                 labelSize: root.segmentHeight > 36 ? Theme.label : Theme.small
                 // White on the chosen option, quiet on the others until hovered; TUI's chosen option is inverse video.
                 foreground: !enabled ? Theme.textFaint : selected ? (Theme.tui ? Theme.accentInk : Theme.text) : hovered || visualFocus ? Theme.text : Theme.textMuted
                 glyphColor: foreground
                 Layout.fillWidth: root.fill
-                Layout.preferredWidth: root.fill && !root.proportional ? root.widest : implicitWidth
-                // Never narrower than the label, so a large text size widens the control instead of eliding it.
-                Layout.minimumWidth: root.fill && !root.proportional ? root.widest : implicitContentWidth + 12
+                Layout.preferredWidth: root.fill && !root.proportional ? root.widest : Theme.tui ? implicitContentWidth + root.room : implicitWidth
+                // Never narrower than the label, so a large text size widens the control instead of eliding it. TUI
+                // gives up the room around the word first.
+                Layout.minimumWidth: Theme.tui ? Math.ceil(implicitContentWidth) : root.fill && !root.proportional ? root.widest : implicitContentWidth + 12
                 Layout.fillHeight: true
                 Accessible.name: modelData.accessibleName || text || hint
                 Accessible.role: Accessible.RadioButton
@@ -149,18 +135,12 @@ Rectangle {
                         opacity: !segment.selected && (segment.hovered || segment.down) && !Theme.tui ? 1 : 0
                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                     }
+                    // Round the word and its cell of room either side, however wide the option's slot is.
                     T.InverseLine {
                         shown: segment.selected
+                        width: Math.min(parent.width, Math.ceil(segment.implicitContentWidth) + root.room)
+                        anchors.horizontalCenter: parent.horizontalCenter
                     }
-                }
-                // TUI: the bar between this option and the one before it, centred in the gap.
-                Label {
-                    visible: Theme.tui && segment.index > 0
-                    x: -Math.round((row.spacing + width) / 2)
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "|"
-                    color: Theme.textFaint
-                    font.pixelSize: segment.labelSize
                 }
             }
         }

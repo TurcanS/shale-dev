@@ -3,7 +3,8 @@
 // The TUI style's icons: one plain Unicode glyph for every name in icons.js, drawn as text by components/Icon.qml. No
 // Nerd Font and no private-use characters: each one is in JetBrains Mono or in a common fallback (Adwaita Mono,
 // DejaVu Sans, Noto Sans Symbols). A name left out here, or mapped to "", keeps its line icon in TUI as well.
-// U+FE0E after a character asks for its text form where an emoji font would otherwise take it.
+// U+FE0E after a character asks for its text form where an emoji font would otherwise take it: the bell, lock, camera
+// and gear come from Noto Sans Symbols 2 or Adwaita Mono as plain one-colour outlines, never as colour emoji.
 
 var glyphs = {
     "activity": "∷",
@@ -14,11 +15,11 @@ var glyphs = {
     "bar": "▔",
     "battery": "▮",
     "bell-off": "∅",
-    "bell": "!",
+    "bell": "🔔︎",
     "bluetooth": "β",
     "bolt": "ϟ",
     "calendar": "⌸",
-    "camera": "◙",
+    "camera": "📷︎",
     "cast": "⇗",
     "check": "✓",
     "chevron": "›",
@@ -53,7 +54,7 @@ var glyphs = {
     "laptop": "▭",
     "leaf": "❦",
     "link": "∞",
-    "lock": "⌂",
+    "lock": "🔒︎",
     "logout": "⇥",
     "mic-off": "⍉",
     "mic": "⍜",
@@ -84,10 +85,10 @@ var glyphs = {
     "repeat": "⟳",
     "search": "/",
     "send": "↗",
-    "settings": "≡",
+    "settings": "⚙︎",
     "shield": "▽",
     "shuffle": "⤨",
-    "sliders": "╪",
+    "sliders": "☰",
     "snow": "✻",
     "speaker": "◖",
     "spinner": "◜",

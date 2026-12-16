@@ -575,10 +575,13 @@ PanelWindow {
             clip: true
             // A hairline edge keeps the case apart from dark wallpapers.
             Rectangle {
+                // TUI: the fill starts at the frame's top line, which runs through the header; above it only the
+                // header's words show, on their own patches (PanelContent).
+                readonly property real below: Theme.tui ? content.edgeTop * host.zoom : 0
                 x: host.f.bx - window_.x
-                y: host.f.by - window_.y
+                y: host.f.by - window_.y + below
                 width: host.f.bw
-                height: host.f.bh
+                height: Math.max(0, host.f.bh - below)
                 visible: !content.chromeless
                 radius: host.f.r
                 color: Theme.caseColor
@@ -593,7 +596,7 @@ PanelWindow {
                 x: host.f.bx - window_.x + inset
                 y: host.f.by - window_.y + content.edgeTop * host.zoom
                 width: Math.max(0, host.f.bw - 2 * inset)
-                height: Math.max(0, host.f.bh - (content.edgeTop + Math.round(Theme.line / 2)) * host.zoom)
+                height: Math.max(0, host.f.bh - (content.edgeTop + content.height - 1 - content.edgeBottom) * host.zoom)
                 opacity: host.f.frame
                 color: "transparent"
                 border.width: 1

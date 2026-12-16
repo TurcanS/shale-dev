@@ -2,12 +2,12 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../core"
 
-// A bar counted in character cells, as a terminal draws it: "▕██████▌░░░░▏". The fill is whole blocks with an eighth
-// block for the part cell; the rest is the track character. Horizontal by default (meters, sliders, rings and level
-// bars in TUI); vertical fills one cell wide from the bottom in eighths of a line, the shape ▁▂▃▄▅▆▇█ make, for level
-// columns. Centred bars
-// (a pan) fill from the middle in whole cells, to the left for a negative value. It only draws; a control that moves
-// it sits on top (SliderRow's Slider). Works in either style; Rack only uses it when asked.
+// A bar counted in character cells, drawn the quiet way a terminal tool draws it: one text line tall, a thin accent
+// line for the filled part over a 1 px dim line for the rest, "━━━━━━━━━━──────". No block textures, no ends; a
+// fixed bar is `cells` long, one without fills its width, and the fill is exact to the pixel. Horizontal by default (meters, sliders, rings and level bars
+// in TUI); vertical fills one cell wide from the bottom, the shape ▁▂▃▄▅▆▇█ make, for level columns. Centred bars (a
+// pan) fill from a tick in the middle, to the left for a negative value. It only draws; a control that moves it sits
+// on top (SliderRow's Slider). Works in either style; Rack only uses it when asked.
 Item {
     id: root
     // 0 … 1, or −1 … 1 when centred.
@@ -17,12 +17,10 @@ Item {
     // How many cells long; 0 fits as many as the width (the height when vertical) allows.
     property int cells: 0
     property color color: Theme.accent
-    property color trackColor: Theme.textFaint
-    // The empty part: "░" by default, " " for none.
-    property string track: "░"
-    // The ends around a horizontal bar: "▕▏" (slim, for sliders), "[]" (for rings and shares) or "" for none.
-    property string ends: ""
+    property color trackColor: Theme.trackColor
     property int textSize: Theme.body
+    // The filled line's thickness; the track is always 1 px.
+    property real thickness: Math.max(2, Math.round(lineHeight * 0.16))
     readonly property FontMetrics metrics: FontMetrics {
         font.family: Theme.terminal
         font.pixelSize: root.textSize
@@ -30,62 +28,57 @@ Item {
     // Read through height: advanceWidth() is a call, and a binding only follows the font through a property.
     readonly property real cell: metrics.height > 0 ? Math.max(1, metrics.advanceWidth("0")) : Theme.cell
     readonly property real lineHeight: Math.max(1, Math.ceil(metrics.height))
-    readonly property real endWidth: ends.length === 2 ? 2 * cell : 0
-    readonly property int count: cells > 0 ? cells
-                               : Math.max(1, Math.floor(vertical ? height / lineHeight : (width - endWidth) / cell))
-    // Eighths of the length that are filled.
-    readonly property int eighths: Math.round(Math.max(0, Math.min(1, Math.abs(value))) * count * 8)
-    implicitWidth: vertical ? cell : (cells > 0 ? cells : 10) * cell + endWidth
+    // A bar given a size by its layout runs its whole length, so a slider's pointer and fill stay in step.
+    readonly property real length: cells > 0 ? Math.round(cells * (vertical ? lineHeight : cell)) : vertical ? height : width
+    readonly property real level: Math.max(0, Math.min(1, Math.abs(value)))
+    implicitWidth: vertical ? cell : (cells > 0 ? cells : 10) * cell
     implicitHeight: vertical ? (cells > 0 ? cells : 4) * lineHeight : lineHeight
-    function repeat(character, times) {
-        return times > 0 ? character.repeat(times) : "";
-    }
-    // [before (track), fill, after (track)] along the bar.
-    readonly property var parts: {
-        if (vertical) {
-            const full = Math.floor(eighths / 8), part = eighths % 8;
-            return [Array(Math.max(0, count - full - (part > 0 ? 1 : 0))).fill(track).join("\n"), "", ""];
-        }
-        if (centered) {
-            const half = Math.floor(count / 2), filled = Math.min(half, Math.round(Math.abs(value) * half));
-            return value < 0 ? [repeat(track, half - filled), repeat("█", filled), repeat(track, count - half)]
-                             : [repeat(track, count - half), repeat("█", filled), repeat(track, half - filled)];
-        }
-        const full = Math.floor(eighths / 8), part = eighths % 8;
-        const partial = part > 0 ? "▏▎▍▌▋▊▉".charAt(part - 1) : "";
-        return ["", repeat("█", full) + partial, repeat(track, count - full - (part > 0 ? 1 : 0))];
-    }
-    component Cells: Text {
-        color: root.trackColor
-        font.family: Theme.terminal
-        font.pixelSize: root.textSize
-        textFormat: Text.PlainText
-        lineHeightMode: Text.FixedHeight
-        lineHeight: root.lineHeight
-    }
-    Row {
+    // Horizontal: the track across the whole length, the fill over it from the start (or from the middle).
+    Item {
         visible: !root.vertical
+        width: root.length
+        height: Math.max(root.thickness, 1)
         anchors.verticalCenter: parent.verticalCenter
-        Cells { text: root.ends.charAt(0) }
-        Cells { text: root.parts[0] }
-        Cells { text: root.parts[1]; color: root.color }
-        Cells { text: root.parts[2] }
-        Cells { text: root.ends.charAt(1) }
+        Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
+            width: parent.width
+            height: 1
+            color: root.trackColor
+        }
+        Rectangle {
+            visible: root.centered
+            x: Math.round(parent.width / 2)
+            anchors.verticalCenter: parent.verticalCenter
+            width: 1
+            height: root.thickness + 4
+            color: root.trackColor
+        }
+        Rectangle {
+            readonly property real half: Math.round(parent.width / 2)
+            readonly property real span: root.centered ? Math.round(root.level * half) : Math.round(root.level * parent.width)
+            visible: span > 0
+            x: !root.centered ? 0 : root.value < 0 ? half - span : half
+            width: span
+            height: root.thickness
+            anchors.verticalCenter: parent.verticalCenter
+            color: root.color
+        }
     }
-    // Vertical: the track as text above, the fill as one block from the bottom in eighths of a line (the same shape
-    // the ▁…█ characters make, without the font's gaps between stacked lines).
-    Cells {
+    // Vertical: a 1 px track up the middle of the cell, the fill a cell-wide block from the bottom.
+    Rectangle {
         visible: root.vertical
-        anchors.top: parent.top
         anchors.horizontalCenter: parent.horizontalCenter
-        text: root.parts[0]
+        anchors.bottom: parent.bottom
+        width: 1
+        height: root.length
+        color: root.trackColor
     }
     Rectangle {
-        visible: root.vertical && root.eighths > 0
+        visible: root.vertical && height > 0
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
-        width: root.cell
-        height: root.eighths / 8 * root.lineHeight
+        width: Math.round(root.cell * 0.7)
+        height: Math.round(root.level * root.length)
         color: root.color
     }
 }

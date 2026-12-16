@@ -31,7 +31,7 @@ C.Button {
     glyph: "power"
     implicitHeight: Math.max(description !== "" ? 60 : Theme.controlLarge, holdContent.implicitHeight + topPadding + bottomPadding)
     implicitWidth: 240
-    padding: Theme.gapL
+    padding: Theme.tui ? Theme.cells(2.5) : Theme.gapL
     topPadding: Theme.gapM
     bottomPadding: Theme.gapM
     hoverEnabled: true
@@ -82,10 +82,28 @@ C.Button {
     background: Rectangle {
         readonly property bool lit: root.hovered || root.visualFocus || root.down
         radius: Theme.radiusCard
-        // TUI: a box of rule lines (danger lines when destructive) that brightens under the pointer.
-        color: Theme.tui ? "transparent" : root.destructive ? (lit ? Theme.dangerSoft : Theme.dangerWash) : lit ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
-        border.width: root.destructive || Theme.tui ? 1 : 0
-        border.color: !Theme.tui || root.destructive ? Theme.dangerLine : lit ? Theme.frameColor : Theme.ruleColor
+        // TUI: a key in brackets, "[ ⏻ Hold to power off ]", in the danger colour when destructive; the pointer lays a
+        // faint wash behind it and the hold fills it from the left.
+        color: Theme.tui ? (lit ? Theme.rowWash(root.down) : "transparent")
+             : root.destructive ? (lit ? Theme.dangerSoft : Theme.dangerWash) : lit ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
+        border.width: root.destructive && !Theme.tui ? 1 : 0
+        border.color: Theme.dangerLine
+        C.Label {
+            visible: Theme.tui
+            anchors.left: parent.left
+            anchors.leftMargin: Math.round(Theme.cell / 2)
+            anchors.verticalCenter: parent.verticalCenter
+            text: "["
+            color: root.destructive ? Theme.dangerText : parent.lit ? Theme.text : Theme.textMuted
+        }
+        C.Label {
+            visible: Theme.tui
+            anchors.right: parent.right
+            anchors.rightMargin: Math.round(Theme.cell / 2)
+            anchors.verticalCenter: parent.verticalCenter
+            text: "]"
+            color: root.destructive ? Theme.dangerText : parent.lit ? Theme.text : Theme.textMuted
+        }
         C.Raise {
             shown: !root.destructive && root.enabled
             resting: true
@@ -97,14 +115,14 @@ C.Button {
             anchors.left: parent.left
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            width: Theme.tui ? Math.floor(parent.width * root.progress / Theme.cell) * Theme.cell : parent.width * root.progress
+            width: parent.width * root.progress
             clip: true
 
             Rectangle {
                 width: root.width
                 height: parent.height
                 radius: Theme.radiusCard
-                color: Theme.tui ? Theme.tint(root.destructive ? Theme.danger : Theme.accent, 0.32)
+                color: Theme.tui ? Theme.tint(root.destructive ? Theme.danger : Theme.accent, 0.22)
                      : root.destructive ? Theme.tint(Theme.danger, 0.28) : Theme.accentSoft
             }
 

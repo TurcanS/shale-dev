@@ -8,8 +8,10 @@ import "tui" as T
 
 // Secondary keys by default; accent is the primary action (accent fill, dark ink), danger is destructive (danger
 // edge, wash and text), selected is "on" (a raised neutral key with an accent glyph), flat has no key until hovered.
-// TUI draws the same key as text: "[ Lock ]" (flat and icon-only keys bare), hover brightens and underlines it, and
-// "on" (or a lit primary or danger key) is inverse video: an accent line behind accentInk text.
+// TUI draws the same key as quiet text: "[ Lock ]" in a dim grey (flat and icon-only keys bare) that brightens and
+// underlines under the pointer or with focus. "On" (selected) is accent text, never a filled block; the primary key
+// (accent) is accent text that turns to inverse video (accent fill, accentInk text) while engaged; danger keys keep
+// the danger colour.
 AbstractButton {
     id: root
     property string glyph: ""
@@ -30,12 +32,14 @@ AbstractButton {
     property bool bracketed: !flat && !iconOnly
     property string bracketPad: " "
     readonly property bool engaged: hovered || visualFocus || down
-    // TUI: drawn in inverse video.
-    readonly property bool inverse: Theme.tui && enabled && (selected || (accent || danger) && engaged)
-    readonly property color inverseColor: danger || tone === "danger" ? Theme.danger : Theme.accent
+    // TUI: drawn in inverse video (only the primary key, while engaged).
+    readonly property bool inverse: Theme.tui && enabled && accent && engaged
+    readonly property color inverseColor: Theme.accent
     readonly property color tuiForeground: !enabled ? Theme.textFaint : inverse ? Theme.accentInk
-                                         : danger || tone === "danger" ? Theme.dangerText : tone === "warning" ? Theme.warning
-                                         : accent ? Theme.accentText : engaged ? Theme.text : Theme.textSecondary
+                                         : danger || tone === "danger" ? (engaged ? Theme.danger : Theme.dangerText)
+                                         : tone === "warning" ? Theme.warning
+                                         : accent || selected ? Theme.accentText : engaged ? Theme.text
+                                         : bracketed ? Theme.textMuted : Theme.textSecondary
     // Label and glyph share one colour, except that an "on" key keeps the accent on its glyph only. Controls built on
     // Button may set their own.
     property color foreground: Theme.tui ? tuiForeground : !enabled ? Theme.textFaint : danger || tone === "danger" ? Theme.dangerText : tone === "warning" ? Theme.warning : accent ? Theme.accentInk : Theme.text
@@ -48,7 +52,8 @@ AbstractButton {
                             : Math.max(28, implicitContentWidth + leftPadding + rightPadding)
     implicitHeight: Theme.controlHeight
     Layout.minimumWidth: 0
-    padding: iconOnly ? 8 : height > 32 ? 16 : 12
+    // TUI: half a cell either side; the brackets are the key's edge.
+    padding: Theme.tui ? Math.round(Theme.cell / 2) : iconOnly ? 8 : height > 32 ? 16 : 12
     topPadding: 4
     bottomPadding: 4
     hoverEnabled: true
@@ -204,7 +209,7 @@ AbstractButton {
                 visible: root.text !== ""
                 text: root.text
                 font.pixelSize: root.labelSize
-                font.weight: Theme.tui ? (root.accent || root.inverse ? Font.DemiBold : Font.Normal) : root.accent ? 650 : Font.DemiBold
+                font.weight: Theme.tui ? (root.accent || root.selected ? Font.DemiBold : Font.Normal) : root.accent ? 650 : Font.DemiBold
                 // TUI hover: the text brightens and takes an underline, like a terminal's cursor line.
                 font.underline: Theme.tui && root.engaged && !root.inverse && root.enabled
                 color: root.foreground

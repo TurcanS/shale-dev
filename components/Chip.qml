@@ -1,9 +1,8 @@
 import QtQuick
 import "../core"
-import "tui" as T
 
 // A 28 px round chip for a quick choice or a small toggle: a hairline edge at rest (or a `rest` fill), and when
-// selected ("on") a raised neutral key with an accent glyph. TUI: "[label]", inverse video when on.
+// selected ("on") a raised neutral key with an accent glyph. TUI: "[label]", in accent text when on.
 Button {
     id: root
     property color rest: "transparent"
@@ -40,10 +39,6 @@ Button {
                     duration: Theme.fast
                 }
             }
-        }
-        T.InverseLine {
-            shown: root.inverse
-            color: root.inverseColor
         }
     }
 }
