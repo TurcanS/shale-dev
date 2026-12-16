@@ -179,7 +179,7 @@ FocusScope {
                 // Opening the panel, the cards are fed down one after another like paper, flattening as they land.
                 transform: [
                     Translate {
-                        y: (1 - historyCard.rise) * -6
+                        y: Theme.tui ? 0 : (1 - historyCard.rise) * -6
                     },
                     C.Cascade {
                         id: feed
@@ -201,7 +201,7 @@ FocusScope {
                     property: "rise"
                     from: 0
                     to: 1
-                    duration: Theme.panelEnter
+                    duration: Theme.tui ? Theme.fast : Theme.panelEnter
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: Theme.easeOut
                 }
@@ -212,13 +212,13 @@ FocusScope {
                 NumberAnimation {
                     property: "opacity"
                     to: 0
-                    duration: Theme.panelLeave
+                    duration: Theme.tui ? Theme.fast : Theme.panelLeave
                 }
             }
             displaced: Transition {
                 NumberAnimation {
                     properties: "x,y"
-                    duration: Theme.reduced ? 0 : Theme.enter
+                    duration: Theme.tui || Theme.reduced ? 0 : Theme.enter
                     easing.type: Easing.OutCubic
                 }
             }

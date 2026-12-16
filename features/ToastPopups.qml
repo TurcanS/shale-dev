@@ -53,13 +53,13 @@ PanelWindow {
             property real swipeX: 0
             // TUI: wiped in from the right edge cell by cell as it arrives and back out as it goes (C.Wipe).
             property real wiped: 1
-            opacity: 1 - Math.min(1, swipeX / width) * 0.6
+            opacity: Theme.tui ? 1 : 1 - Math.min(1, swipeX / width) * 0.6
             C.Wipe {
                 progress: popupItem.wiped
                 edge: "right"
             }
             transform: Translate {
-                x: popupItem.swipeX
+                x: Motion.tuiFull ? Motion.steps(popupItem.swipeX, Theme.cell) : Theme.tui ? 0 : popupItem.swipeX
             }
             DragHandler {
                 id: swipe
@@ -81,13 +81,13 @@ PanelWindow {
                 target: popupItem
                 property: "swipeX"
                 to: 0
-                duration: Motion.ms(260)
+                duration: Theme.tui ? 0 : Motion.ms(260)
                 easing.type: Easing.BezierSpline
                 easing.bezierCurve: Motion.seatCurve(Motion.ov(0.6))
             }
             SequentialAnimation {
                 id: flingAway
-                NumberAnimation { target: popupItem; property: "swipeX"; to: popupItem.width + 40; duration: Motion.ms(160); easing.type: Easing.InQuad }
+                NumberAnimation { target: popupItem; property: "swipeX"; to: Theme.tui ? 0 : popupItem.width + 40; duration: Theme.tui ? 0 : Motion.ms(160); easing.type: Easing.InQuad }
                 ScriptAction { script: popupCard.dismiss(false) }
             }
             ListView.onRemove: {
@@ -128,7 +128,7 @@ PanelWindow {
                     property: "x"
                     from: Theme.reduced || Theme.tui ? 0 : Motion.calm ? 24 : 90 * Motion.travel
                     to: 0
-                    duration: Theme.reduced ? 0 : Motion.calm ? (Theme.lowPower ? 120 : 200) : Motion.ms(380)
+                    duration: Theme.tui || Theme.reduced ? 0 : Motion.calm ? (Theme.lowPower ? 120 : 200) : Motion.ms(380)
                     easing.type: Easing.BezierSpline
                     easing.bezierCurve: Motion.calm ? Theme.easeOut : Motion.seatCurve(Motion.ov(0.8))
                 }
@@ -138,7 +138,7 @@ PanelWindow {
             // The stack closes up, each card seating in its new slot.
             NumberAnimation {
                 property: "y"
-                duration: Theme.reduced ? 0 : Motion.calm ? Theme.enter : Motion.ms(300)
+                duration: Theme.tui || Theme.reduced ? 0 : Motion.calm ? Theme.enter : Motion.ms(300)
                 easing.type: Motion.calm ? Easing.OutCubic : Easing.BezierSpline
                 easing.bezierCurve: Motion.seatCurve(Motion.ov(0.6))
             }
