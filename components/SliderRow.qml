@@ -96,9 +96,21 @@ RowLayout {
         // the OSD, another app) swings there like a VU needle and stops at the ends.
         property real shown: visualPosition
         C.Ballistic on shown {
-            enabled: !slider.pressed && !Motion.reduced
+            enabled: !slider.pressed && !Motion.reduced && !Theme.tui
         }
-        readonly property real drawn: Math.max(0, Math.min(1, shown))
+        // TUI: no needle; a level changed elsewhere ticks over (C.Tick), its fill and knob moving in whole cells and
+        // its number counting, and lands exact.
+        property real ticked: visualPosition
+        C.Tick on ticked {
+            enabled: Motion.tuiFull && !slider.pressed
+        }
+        readonly property real tuiDrawn: {
+            if (slider.pressed || Math.abs(ticked - visualPosition) < 0.001)
+                return visualPosition;
+            const cells = Math.max(1, availableWidth / Theme.cell);
+            return Math.round(ticked * cells) / cells;
+        }
+        readonly property real drawn: Math.max(0, Math.min(1, Theme.tui ? tuiDrawn : shown))
         background: Item {
             x: slider.leftPadding
             width: slider.availableWidth
@@ -224,7 +236,7 @@ RowLayout {
         }
     }
     C.Label {
-        text: root.muted ? (Theme.tui ? "muted" : "Off") : String(Math.round((slider.pressed ? slider.value : root.value) * 100)) + (Theme.tui ? "%" : "")
+        text: root.muted ? (Theme.tui ? "muted" : "Off") : String(Math.round((slider.pressed ? slider.value : Theme.tui ? slider.ticked * root.maximum : root.value) * 100)) + (Theme.tui ? "%" : "")
         color: root.muted ? Theme.textDim : Theme.textSecondary
         font.family: Theme.mono
         font.pixelSize: Theme.small

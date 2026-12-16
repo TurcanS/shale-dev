@@ -34,6 +34,15 @@ Item {
     // A bar given a size by its layout runs its whole length, so a slider's pointer and fill stay in step.
     readonly property real length: cells > 0 ? Math.round(cells * (vertical ? lineHeight : cell)) : vertical ? height : width
     readonly property real level: Math.max(0, Math.min(1, Math.abs(value)))
+    // TUI: a new value fills or empties cell by cell (C.Tick); at rest the fill is exact again. Rack draws the level.
+    property real ticked: level
+    Tick on ticked {}
+    readonly property real drawnLevel: {
+        if (Math.abs(ticked - level) < 0.0005)
+            return level;
+        const steps = Math.max(1, length / (vertical ? lineHeight : cell));
+        return Math.max(0, Math.min(1, Math.round(ticked * steps) / steps));
+    }
     implicitWidth: vertical ? cell : (cells > 0 ? cells : 10) * cell
     implicitHeight: vertical ? (cells > 0 ? cells : 4) * lineHeight : lineHeight
     // Horizontal: the track across the whole length, the fill over it from the start (or from the middle).
@@ -67,7 +76,7 @@ Item {
         Rectangle {
             id: fill
             readonly property real half: Math.round(parent.width / 2)
-            readonly property real span: root.centered ? Math.round(root.level * half) : Math.round(root.level * parent.width)
+            readonly property real span: root.centered ? Math.round(root.drawnLevel * half) : Math.round(root.drawnLevel * parent.width)
             visible: span > 0
             x: !root.centered ? 0 : root.value < 0 ? half - span : half
             width: Math.max(span, root.centered ? 1 : root.thickness)
@@ -98,7 +107,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
         width: root.thickness
-        height: Math.round(root.level * root.length)
+        height: Math.round(root.drawnLevel * root.length)
         radius: width / 2
         color: root.color
     }
