@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "../core"
@@ -7,7 +8,8 @@ import "../components" as C
 // above 0), headerChip ({text, on}: a status chip beside the title, accent when on), headerNote (a short status beside
 // the title; a page with noteClicked() makes it a button), titleSize,
 // panelWidth, panelHeight, showHeader, chromeless, canGoBack/back() and headerTools (a Component shown beside the
-// close button).
+// close button). In TUI the case is a frame: 1 px lines half a cell in from its edges, the header set into the top
+// line ("┌─ Title ─── note ─[×]┐"), square corners and no shadow.
 Rectangle {
     id: root
     property string panel: "launcher"
@@ -27,26 +29,89 @@ Rectangle {
     objectName: "panel-" + panel
     readonly property int preferredWidth: page("panelWidth", 580)
     readonly property int preferredHeight: page("panelHeight", 520)
+    readonly property bool headerShown: !chromeless && page("showHeader", true)
+    // TUI: where the frame's lines run, in the case's own coordinates. The sides and bottom are drawn here, the top
+    // line by the header around its own items (or straight across when there is no header).
+    readonly property bool framed: Theme.tui && !chromeless
+    readonly property real edgeInset: Math.round(Theme.cell / 2)
+    readonly property real edgeTop: headerShown ? Math.round(header.y + header.height / 2) : Math.round(Theme.line / 2)
+    readonly property real edgeBottom: height - Math.round(Theme.line / 2) - 1
     color: chromeless || bare ? "transparent" : Theme.caseColor
     radius: Theme.radiusCase
     // A hairline edge keeps the case apart from dark wallpapers.
-    border.width: chromeless || bare ? 0 : 1
+    border.width: chromeless || bare || Theme.tui ? 0 : 1
     border.color: Theme.hairline
+    Rectangle {
+        visible: root.framed
+        x: root.edgeInset
+        y: root.edgeTop
+        width: 1
+        height: Math.max(0, root.edgeBottom - root.edgeTop + 1)
+        color: Theme.frameColor
+    }
+    Rectangle {
+        visible: root.framed
+        x: root.width - root.edgeInset - 1
+        y: root.edgeTop
+        width: 1
+        height: Math.max(0, root.edgeBottom - root.edgeTop + 1)
+        color: Theme.frameColor
+    }
+    Rectangle {
+        visible: root.framed
+        x: root.edgeInset
+        y: root.edgeBottom
+        width: Math.max(0, root.width - 2 * root.edgeInset)
+        height: 1
+        color: Theme.frameColor
+    }
+    Rectangle {
+        visible: root.framed && !root.headerShown
+        x: root.edgeInset
+        y: root.edgeTop
+        width: Math.max(0, root.width - 2 * root.edgeInset)
+        height: 1
+        color: Theme.frameColor
+    }
     clip: true
     // Consume pointer presses inside the surface instead of dismissing its backdrop.
     MouseArea {
         anchors.fill: parent
     }
+    // A piece of the TUI frame's top line, filling its item; the gaps between items are the spaces around the title.
+    component EdgeLine: Item {
+        visible: root.framed
+        implicitHeight: 1
+        Layout.alignment: Qt.AlignVCenter
+        Rectangle {
+            width: parent.width
+            height: 1
+            color: Theme.frameColor
+        }
+    }
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.chromeless ? 0 : Theme.casePadding
+        // TUI: the header sits on the top line; the page keeps two cells from the side lines and one line from the
+        // bottom one.
+        anchors.topMargin: root.framed ? (root.headerShown ? 0 : Theme.line) : root.chromeless ? 0 : Theme.casePadding
+        anchors.leftMargin: root.framed ? Math.round(Theme.cell * 2) : root.chromeless ? 0 : Theme.casePadding
+        anchors.rightMargin: root.framed ? Math.round(Theme.cell * 2) : root.chromeless ? 0 : Theme.casePadding
+        anchors.bottomMargin: root.framed ? Theme.line : root.chromeless ? 0 : Theme.casePadding
         spacing: 10
         // Title 17/650, a short status in textDim, then the page's tools and close.
         RowLayout {
-            visible: !root.chromeless && root.page("showHeader", true)
+            id: header
+            visible: root.headerShown
             Layout.fillWidth: true
             Layout.preferredHeight: 32
-            spacing: 10
+            // TUI: from the left line to the right one, so its line pieces meet the corners.
+            Layout.leftMargin: root.framed ? root.edgeInset - Math.round(Theme.cell * 2) : 0
+            Layout.rightMargin: root.framed ? root.edgeInset - Math.round(Theme.cell * 2) : 0
+            spacing: root.framed ? Theme.cell : 10
+            EdgeLine {
+                implicitWidth: Theme.cell
+            }
             C.Button {
                 visible: root.canGoBack
                 glyph: "back"
@@ -59,38 +124,25 @@ Rectangle {
             C.Label {
                 text: root.page("title", "Shale")
                 font.pixelSize: root.page("titleSize", Theme.title)
-                font.weight: 650
+                font.weight: Theme.titleWeight
                 elide: Text.ElideNone
-                Layout.leftMargin: root.canGoBack ? -2 : 2
+                Layout.leftMargin: root.framed ? 0 : root.canGoBack ? -2 : 2
                 Layout.preferredHeight: 32
             }
-            Rectangle {
-                readonly property int count: root.page("headerCount", 0)
-                visible: count > 0
-                implicitWidth: Math.max(22, countLabel.implicitWidth + 12)
-                implicitHeight: 20
-                radius: 10
-                color: Theme.key
-                Layout.leftMargin: -2
-                C.Label {
-                    id: countLabel
-                    anchors.centerIn: parent
-                    text: parent.count
-                    color: Theme.textSecondary
-                    font.pixelSize: Theme.small
-                    font.weight: 650
-                    font.features: ({"tnum": 1})
-                }
+            C.Count {
+                count: root.page("headerCount", 0)
+                Layout.leftMargin: root.framed ? 0 : -2
             }
             Rectangle {
                 id: headerChip
                 readonly property var chip: root.page("headerChip", null)
+                readonly property bool on: !!chip && chip.on
                 visible: !!chip
-                implicitWidth: chipRow.implicitWidth + 18
+                implicitWidth: chipRow.implicitWidth + (Theme.tui ? 0 : 18)
                 implicitHeight: 24
-                radius: 12
-                color: chip && chip.on ? Theme.raisedOnKey : Theme.key
-                Layout.leftMargin: -2
+                radius: Theme.round(24)
+                color: Theme.tui ? "transparent" : chip && chip.on ? Theme.raisedOnKey : Theme.key
+                Layout.leftMargin: root.framed ? 0 : -2
                 Behavior on color {
                     ColorAnimation {
                         duration: Theme.fast
@@ -99,11 +151,26 @@ Rectangle {
                 C.Raise {
                     shown: !!headerChip.chip && headerChip.chip.on
                 }
+                // TUI: "[live]", in inverse video while on.
+                Rectangle {
+                    anchors.fill: parent
+                    visible: Theme.tui && headerChip.on
+                    anchors.topMargin: Math.max(0, (parent.height - Theme.line) / 2)
+                    anchors.bottomMargin: anchors.topMargin
+                    color: Theme.accent
+                }
                 RowLayout {
                     id: chipRow
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: Theme.tui ? 0 : 6
+                    C.Label {
+                        visible: Theme.tui
+                        text: "["
+                        color: chipText.color
+                        font.pixelSize: Theme.small
+                    }
                     Rectangle {
+                        visible: !Theme.tui
                         implicitWidth: 6
                         implicitHeight: 6
                         radius: 3
@@ -112,12 +179,22 @@ Rectangle {
                     C.Label {
                         id: chipText
                         text: headerChip.chip ? headerChip.chip.text : ""
-                        color: headerChip.chip && headerChip.chip.on ? Theme.text : Theme.textMuted
+                        color: Theme.tui ? (headerChip.on ? Theme.accentInk : Theme.textMuted) : headerChip.chip && headerChip.chip.on ? Theme.text : Theme.textMuted
                         font.pixelSize: Theme.small
                         font.weight: Font.DemiBold
                         elide: Text.ElideNone
                     }
+                    C.Label {
+                        visible: Theme.tui
+                        text: "]"
+                        color: chipText.color
+                        font.pixelSize: Theme.small
+                    }
                 }
+            }
+            // TUI: the line runs on between the title and the note, which sits at the right end.
+            EdgeLine {
+                Layout.fillWidth: true
             }
             C.Label {
                 readonly property string note: root.page("headerNote", "")
@@ -125,7 +202,7 @@ Rectangle {
                 text: note
                 color: Theme.textDim
                 font.pixelSize: Theme.label
-                Layout.fillWidth: true
+                Layout.fillWidth: !root.framed
                 Layout.minimumWidth: 0
             }
             C.Button {
@@ -144,8 +221,12 @@ Rectangle {
                 onClicked: root.pageItem.noteClicked()
             }
             Item {
-                visible: root.page("headerNote", "") === "" || noteButton.visible
+                visible: !root.framed && (root.page("headerNote", "") === "" || noteButton.visible)
                 Layout.fillWidth: true
+            }
+            EdgeLine {
+                visible: root.framed && root.page("headerNote", "") !== ""
+                implicitWidth: Theme.cell
             }
             Loader {
                 sourceComponent: root.page("headerTools", null)
@@ -153,11 +234,20 @@ Rectangle {
             }
             C.Button {
                 glyph: "close"
-                implicitWidth: 32
+                implicitWidth: root.framed ? Math.ceil(Theme.cell * 3) : 32
                 implicitHeight: 32
                 flat: true
+                // TUI: "[×]", tight against the corner.
+                bracketed: true
+                bracketPad: ""
+                padding: root.framed ? 0 : 8
                 hint: "Close · Escape"
+                Layout.leftMargin: root.framed ? -Theme.cell : 0
+                Layout.rightMargin: root.framed ? -Theme.cell : 0
                 onClicked: ShellState.close()
+            }
+            EdgeLine {
+                implicitWidth: Math.max(1, Math.round(Theme.cell / 2))
             }
         }
         Loader {

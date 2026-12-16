@@ -12,7 +12,9 @@ import "../components" as C
 // and sky flips down like a desk calendar, Capture is framed by brackets from the screen corners, and so on
 // (entranceFor). One clock, t, runs 0 → 1 through an opening or a closing; frameAt() turns it into the shape of the
 // case and of the few things drawn around it. The page lays out at its full size the whole time and is only
-// revealed, never squashed. Calm and Reduce motion keep the plain rise and fade, as do chromeless pages.
+// revealed, never squashed. Calm and Reduce motion keep the plain rise and fade, as do chromeless pages. The TUI style
+// draws every case in the same way instead ("draw"): its frame comes first, row by row, then the page within 120 ms;
+// instantly when effects are trimmed or motion reduced.
 PanelWindow {
     id: host
     required property string outputName
@@ -91,6 +93,8 @@ PanelWindow {
     // The bar key the panel came out of, in this window's coordinates, with the key itself for the catch.
     property var origin: null
     function entranceFor(panel) {
+        if (Theme.tui && !content.chromeless)
+            return "draw";
         if (Motion.calm || content.chromeless)
             return "rise";
         const own = content.page("entrance", "");
@@ -114,7 +118,7 @@ PanelWindow {
         power: 220, plot: 540, iris: 200, settings: 220, zoom: 90
     })
     function span(name, leaving) {
-        if (name === "rise")
+        if (name === "rise" || name === "draw")
             return leaving ? Theme.panelLeave : Theme.panelEnter;
         return Motion.ms(spans[name][leaving ? 1 : 0]);
     }
@@ -192,7 +196,8 @@ PanelWindow {
         const M = Motion, R = Theme.radiusCase * zoom;
         const clamp = v => M.clamp(v, 0, 1);
         const f = {bx: X, by: Y, bw: W, bh: H, cx: X, cy: Y, cw: W, ch: H, r: R, o: 1, co: 1, dx: 0, dy: 0, tx: 0, ty: 0,
-                   sc: 1, rot: 0, shade: 0, flash: 0, vig: 0, line: null, roll: null, brk: null, dim: -1, plot: null, iris: null};
+                   sc: 1, rot: 0, shade: 0, flash: 0, vig: 0, line: null, roll: null, brk: null, dim: -1, plot: null, iris: null,
+                   frame: 0};
         // With no key to come from (a shortcut), a key-sized place at the top of the case.
         const k = o || {x: X + W / 2 - 30, y: Math.max(0, barBottom - 33), w: 60, h: 28};
         const cy = Y + H / 2;
@@ -200,6 +205,18 @@ PanelWindow {
             const p = M.rack(t);
             f.o = leaving ? 1 - p : p;
             f.ty = (leaving ? p : 1 - p) * Theme.panelRise;
+        } else if (name === "draw") {
+            // TUI: the frame is drawn down row by row (whole text lines), then the page comes up inside it and the
+            // frame hands over to the page's own; leaving, all of it goes out at once.
+            if (!leaving) {
+                const row = Theme.line * zoom, p = M.clamp(t / 0.5, 0, 1);
+                f.ch = f.bh = Math.min(H, Math.max(2 * row, Math.ceil(H * p / row) * row));
+                const u = clamp((t - 0.5) / 0.5);
+                f.co = u;
+                f.frame = 1 - u;
+            } else {
+                f.o = 1 - t;
+            }
         } else if (name === "drawer") {
             // Pulled out from under its key: widens from the key's width, then pulls down and seats.
             const l0 = M.clamp(k.x - X, 0, W - 24), r0 = M.clamp(X + W - (k.x + k.w), 0, W - 24), gap = Y - (k.y + k.h);
@@ -528,7 +545,7 @@ PanelWindow {
             y: shownTop
             width: Math.max(0, Math.min(host.f.bx + host.f.bw, host.f.cx + host.f.cw) - x)
             height: Math.max(0, Math.min(host.f.by + host.f.bh, host.f.cy + host.f.ch) - shownTop)
-            visible: !content.chromeless && !Theme.lowPower && width > 0 && height > 0
+            visible: !content.chromeless && !Theme.lowPower && !Theme.tui && width > 0 && height > 0
             radius: Math.min(host.f.r, height / 2)
             blur: Theme.caseShadow.blur
             offset.x: Theme.caseShadow.x
@@ -542,7 +559,7 @@ PanelWindow {
             y: host.f.by - 1
             width: host.f.bw + 2
             height: host.f.bh + 2
-            visible: !content.chromeless && Theme.lowPower
+            visible: !content.chromeless && Theme.lowPower && !Theme.tui
             radius: host.f.r + 1
             color: "transparent"
             border.width: 1
@@ -565,8 +582,22 @@ PanelWindow {
                 visible: !content.chromeless
                 radius: host.f.r
                 color: Theme.caseColor
-                border.width: 1
+                // TUI: the frame is the page's own (PanelContent); no hairline round the fill.
+                border.width: Theme.tui ? 0 : 1
                 border.color: Theme.hairline
+            }
+            // TUI's draw-in: the frame alone, growing row by row, before the page and its own frame come up.
+            Rectangle {
+                readonly property real inset: content.edgeInset * host.zoom
+                visible: host.f.frame > 0 && !content.chromeless
+                x: host.f.bx - window_.x + inset
+                y: host.f.by - window_.y + content.edgeTop * host.zoom
+                width: Math.max(0, host.f.bw - 2 * inset)
+                height: Math.max(0, host.f.bh - (content.edgeTop + Math.round(Theme.line / 2)) * host.zoom)
+                opacity: host.f.frame
+                color: "transparent"
+                border.width: 1
+                border.color: Theme.frameColor
             }
             PanelContent {
                 id: content
