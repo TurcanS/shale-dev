@@ -256,21 +256,22 @@ FocusScope {
                 anchors.leftMargin: 2
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: -Theme.casePadding / 2
-                name: "search"
+                // TUI: the query is typed at the panel's prompt.
+                name: Theme.tui ? "terminal" : "search"
                 size: 18
-                color: Theme.textDim
+                color: Theme.tui ? Theme.accent : Theme.textDim
             }
             C.Field {
                 id: search
                 anchors.left: searchIcon.right
-                anchors.leftMargin: Theme.gapM
+                anchors.leftMargin: Theme.tui ? Theme.cell : Theme.gapM
                 anchors.right: countLabel.left
                 anchors.rightMargin: Theme.gapS
                 anchors.verticalCenter: searchIcon.verticalCenter
                 focus: true
                 leftPadding: 0
                 rightPadding: 0
-                font.pixelSize: 16
+                font.pixelSize: Theme.tui ? Theme.lead : 16
                 placeholderText: "Search clipboard history…"
                 background: Item {}
                 onTextChanged: {
@@ -402,8 +403,8 @@ FocusScope {
                             limit: 12
                         }
                     ]
-                    topPadding: 9
-                    bottomPadding: 9
+                    topPadding: Theme.tui ? 5 : 9
+                    bottomPadding: Theme.tui ? 5 : 9
                     leftPadding: 8
                     rightPadding: 8
                     quiet: true
@@ -428,7 +429,7 @@ FocusScope {
                             visible: row.type === "color"
                             implicitWidth: 12
                             implicitHeight: 12
-                            radius: 6
+                            radius: Theme.round(12)
                             color: row.modelData.color || "transparent"
                             border.width: 1
                             border.color: Theme.edge
@@ -463,12 +464,22 @@ FocusScope {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 14
-                    color: Theme.module
+                    // TUI: a block titled with the entry's kind.
+                    color: Theme.tui ? "transparent" : Theme.module
                     clip: true
                     readonly property string type: root.current ? root.typeOf(root.current) : ""
+                    readonly property real legendRoom: Theme.tui ? previewFrame.overhang : 0
+                    C.Block {
+                        id: previewFrame
+                        visible: Theme.tui
+                        anchors.fill: parent
+                        z: -1
+                        title: previewBox.type ? String(root.typeNames[previewBox.type] || "").toLowerCase() : ""
+                    }
                     ScrollView {
                         id: textScroll
                         anchors.fill: parent
+                        anchors.topMargin: previewBox.legendRoom
                         visible: ["text", "link", "file", "folder"].indexOf(previewBox.type) >= 0
                         contentWidth: availableWidth
                         ScrollBar.vertical: C.ScrollBar {
@@ -493,6 +504,7 @@ FocusScope {
                         visible: previewBox.type === "image"
                         anchors.fill: parent
                         anchors.margins: 10
+                        anchors.topMargin: 10 + previewBox.legendRoom
                         source: previewBox.type === "image" ? root.previewImage : ""
                         sourceSize.width: 520
                         sourceSize.height: 520
@@ -511,6 +523,7 @@ FocusScope {
                         visible: previewBox.type === "color"
                         anchors.fill: parent
                         anchors.margins: 10
+                        anchors.topMargin: 10 + previewBox.legendRoom
                         spacing: 10
                         Rectangle {
                             Layout.fillWidth: true
@@ -592,6 +605,7 @@ FocusScope {
                     C.Button {
                         text: "Copy"
                         accent: true
+                        implicitHeight: Theme.tui ? 28 : Theme.controlHeight
                         labelSize: Theme.label
                         hint: "Copy and close (Enter)"
                         Layout.fillWidth: true
@@ -602,6 +616,7 @@ FocusScope {
                         visible: root.openable
                         text: root.current && root.current.kind === "path" && !root.current.folder ? "Show" : "Open"
                         hint: (root.current && root.current.kind === "path" && !root.current.folder ? "Show in folder" : "Open") + " (Ctrl+Enter)"
+                        implicitHeight: Theme.tui ? 28 : Theme.controlHeight
                         labelSize: Theme.label
                         padding: 12
                         enabled: !root.mutating && !root.busy
@@ -611,6 +626,7 @@ FocusScope {
                         text: root.current && root.current.pinned ? "Pinned" : "Pin"
                         selected: !!root.current && !!root.current.pinned
                         hint: (selected ? "Unpin" : "Pin: keep it after Clear") + " (Ctrl+P)"
+                        implicitHeight: Theme.tui ? 28 : Theme.controlHeight
                         labelSize: Theme.label
                         padding: 12
                         enabled: !root.mutating && !root.busy
@@ -622,7 +638,8 @@ FocusScope {
                     C.Button {
                         glyph: "trash"
                         hint: "Remove (Delete)"
-                        implicitWidth: 36
+                        implicitWidth: Theme.tui ? 32 : 36
+                        implicitHeight: Theme.tui ? 28 : Theme.controlHeight
                         enabled: !root.mutating && !root.busy
                         onClicked: root.remove(root.current)
                     }
@@ -663,11 +680,18 @@ FocusScope {
             Layout.fillWidth: true
             implicitHeight: 38 - Theme.casePadding
             Rectangle {
+                visible: !Theme.tui
                 anchors.top: parent.top
                 x: -Theme.casePadding
                 width: parent.width + 2 * Theme.casePadding
                 height: 1
                 color: Theme.hairline
+            }
+            // TUI: the footer's dashed rule, as Control's.
+            C.DashRule {
+                visible: Theme.tui
+                anchors.top: parent.top
+                width: parent.width
             }
             RowLayout {
                 anchors.left: parent.left
@@ -675,19 +699,21 @@ FocusScope {
                 anchors.leftMargin: 2
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: Theme.casePadding / 2
-                spacing: 16
+                spacing: Theme.tui ? Theme.cells(1.5) : 16
                 Repeater {
                     model: root.confirmClear ? [] : root.footerKeys
                     RowLayout {
                         required property var modelData
-                        spacing: 6
+                        spacing: Theme.tui ? Math.round(Theme.cell * 0.75) : 6
                         C.KeyHint {
                             text: parent.modelData.key
+                            keyOnly: true
                         }
                         C.Label {
                             text: parent.modelData.text
                             color: Theme.textDim
                             font.pixelSize: Theme.small
+                            font.capitalization: Theme.tui ? Font.AllLowercase : Font.MixedCase
                             elide: Text.ElideNone
                         }
                     }
@@ -707,8 +733,8 @@ FocusScope {
                     text: "Cancel"
                     flat: true
                     labelSize: Theme.small
-                    implicitHeight: 26
-                    cornerRadius: 7
+                    implicitHeight: Theme.tui ? 22 : 26
+                    cornerRadius: Theme.tui ? Theme.radiusKey : 7
                     enabled: !root.mutating
                     onClicked: { root.confirmClear = false; search.forceActiveFocus(); }
                 }
@@ -717,8 +743,8 @@ FocusScope {
                     text: "Clear"
                     danger: true
                     labelSize: Theme.small
-                    implicitHeight: 26
-                    cornerRadius: 7
+                    implicitHeight: Theme.tui ? 22 : 26
+                    cornerRadius: Theme.tui ? Theme.radiusKey : 7
                     enabled: !root.mutating && !root.busy
                     onClicked: {
                         root.commit();
@@ -730,8 +756,8 @@ FocusScope {
                     text: "Clear history"
                     flat: true
                     labelSize: Theme.small
-                    implicitHeight: 26
-                    cornerRadius: 7
+                    implicitHeight: Theme.tui ? 22 : 26
+                    cornerRadius: Theme.tui ? Theme.radiusKey : 7
                     leftPadding: 8
                     rightPadding: 8
                     foreground: !enabled ? Theme.textFaint : hovered || visualFocus ? Theme.text : Theme.textDim
