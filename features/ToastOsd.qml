@@ -36,10 +36,11 @@ PanelWindow {
     readonly property bool showing: osdWindow.target && ShellState.osdVisible && !ShellState.locked
     property real reveal: showing ? 1 : 0
     // Lively and Playful: it extrudes out of the bottom edge and seats; it goes back quickly. Calm keeps the fade.
+    // TUI wipes in from the bottom edge line by line and wipes back out (C.Wipe); a short fade under Calm.
     Behavior on reveal {
         NumberAnimation {
-            duration: Motion.calm || !osdWindow.showing ? Theme.fast : Motion.ms(300)
-            easing.type: Motion.calm || !osdWindow.showing ? Easing.OutCubic : Easing.BezierSpline
+            duration: Motion.tui ? (osdWindow.showing ? Motion.tuiT.wipeIn : Motion.tuiT.wipeOut) : Motion.calm || !osdWindow.showing ? Theme.fast : Motion.ms(300)
+            easing.type: Motion.tui ? Easing.Linear : Motion.calm || !osdWindow.showing ? Easing.OutCubic : Easing.BezierSpline
             easing.bezierCurve: Motion.seatCurve(Motion.ov(0.9))
         }
     }
@@ -47,6 +48,9 @@ PanelWindow {
     // back (peg, toward pegSide).
     property real shownLevel: Math.max(0, Math.min(1, ShellState.osdValue))
     C.Ballistic on shownLevel {}
+    // TUI: the number ticks over to a new level while the level fills in cells (CellBar).
+    property real rolledLevel: ShellState.osdValue
+    C.Tick on rolledLevel {}
     property real lastValue: -1
     property real peg: 0
     property int pegSide: 1
@@ -85,7 +89,11 @@ PanelWindow {
         id: osd
         anchors.fill: parent
         anchors.margins: osdWindow.room
-        opacity: Math.min(1, osdWindow.reveal * (Motion.calm ? 1 : 2))
+        opacity: Motion.tuiFull ? 1 : Math.min(1, osdWindow.reveal * (Motion.calm ? 1 : 2))
+        C.Wipe {
+            progress: osdWindow.reveal
+            edge: "bottom"
+        }
         transform: [
             Scale {
                 origin.x: osd.width / 2
@@ -174,7 +182,7 @@ PanelWindow {
                 }
             }
             C.Label {
-                text: Math.round(ShellState.osdValue * 100)
+                text: Math.round((Theme.tui ? osdWindow.rolledLevel : ShellState.osdValue) * 100)
                 color: ShellState.osdMuted ? Theme.textDim : Theme.text
                 font.pixelSize: Theme.tui ? Theme.body : 14
                 font.weight: Theme.tui ? Font.Bold : 650

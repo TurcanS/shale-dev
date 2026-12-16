@@ -86,6 +86,26 @@ Rectangle {
         orientation: ListView.Horizontal
         boundsBehavior: Flickable.StopAtBounds
         interactive: pages.naturalWidth > width + 1
+        // TUI: one accent marker that steps between the numbers (the list's highlight); a number shows inverse while
+        // the marker is over it. The start-up self-test keeps lighting the pages themselves.
+        readonly property bool marking: Theme.tui && pages.testAt < 0
+        highlight: Theme.tui ? marker : null
+        highlightMoveDuration: Theme.tui ? Motion.tuiT.slide : -1
+        highlightMoveVelocity: Theme.tui ? -1 : 400
+        Component {
+            id: marker
+            Item {
+                visible: strip.marking && strip.currentIndex >= 0
+                Rectangle {
+                    x: 1
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: parent.width - 2
+                    height: Theme.line + 2
+                    radius: Theme.radiusSegment
+                    color: Theme.accent
+                }
+            }
+        }
         model: ListModel { id: workspaceModel }
         delegate: C.Button {
             id: page
@@ -97,8 +117,10 @@ Rectangle {
             readonly property bool current: strip.activeId === workspaceId
             // The page the pill sits on: the current one, or the one the self-test has reached.
             readonly property bool lit: pages.testAt >= 0 ? index === pages.testAt : current
+            // TUI: the marker is over this page (while it steps across, the pages it passes).
+            readonly property bool under: strip.marking && !!strip.highlightItem && Math.abs(strip.highlightItem.x - x) < width / 2
             // TUI: the current page's number in accentInk on an accent fill, pages with windows dim, empty ones faint.
-            readonly property color tint: Theme.tui ? (lit ? Theme.accentInk : urgent ? Theme.warning : page.hovered ? Theme.text : empty ? pages.bar.emptyPage : Theme.textDim)
+            readonly property color tint: Theme.tui ? ((strip.marking ? under : lit) ? Theme.accentInk : urgent ? Theme.warning : page.hovered ? Theme.text : empty ? pages.bar.emptyPage : Theme.textDim)
                                         : lit ? Theme.accent : urgent ? Theme.warning : page.hovered ? Theme.textSecondary : empty ? pages.bar.emptyPage : Theme.textDim
             // The current page stretches into a lit pill.
             property real markWidth: Theme.tui ? pages.slotWidth : pages.dots ? (lit ? 22 : 7) : (lit ? 22 : 16)
@@ -134,7 +156,7 @@ Rectangle {
                     width: page.markWidth - (Theme.tui ? 2 : 0)
                     height: Theme.tui ? Theme.line + 2 : pages.dots ? 7 : 16
                     radius: Theme.tui ? Theme.radiusSegment : pages.dots ? 4 : 6
-                    color: Theme.tui ? (page.lit ? Theme.accent : page.hovered ? Theme.keyWash(page.down) : "transparent")
+                    color: Theme.tui ? (page.lit && !strip.marking ? Theme.accent : page.hovered && !page.under ? Theme.keyWash(page.down) : "transparent")
                          : pages.dots || page.lit ? page.tint : "transparent"
                     Behavior on color {
                         ColorAnimation {

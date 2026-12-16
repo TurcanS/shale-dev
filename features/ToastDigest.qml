@@ -17,7 +17,8 @@ PanelWindow {
         retained = digest
     readonly property var groups: retained ? retained.groups : []
     property real reveal: digestWindow.target && !!digest && !ShellState.locked ? 1 : 0
-    Behavior on reveal { NumberAnimation { duration: digestWindow.digest ? Theme.enter : Theme.leave; easing.type: Easing.OutCubic } }
+    // TUI wipes in from the top edge line by line and back out (C.Wipe); a short fade under Calm.
+    Behavior on reveal { NumberAnimation { duration: Motion.tui ? (digestWindow.digest ? Motion.tuiT.wipeIn : Motion.tuiT.wipeOut) : digestWindow.digest ? Theme.enter : Theme.leave; easing.type: Motion.tui ? Easing.Linear : Easing.OutCubic } }
     anchors {
         top: true
     }
@@ -37,8 +38,12 @@ PanelWindow {
         color: Theme.tui ? Theme.caseColor : Theme.module
         border.width: 1
         border.color: Theme.cardEdge
-        opacity: digestWindow.reveal
+        opacity: Motion.tuiFull ? 1 : digestWindow.reveal
         transform: Translate { y: Theme.reduced || Theme.tui ? 0 : (1 - digestWindow.reveal) * -8 }
+        C.Wipe {
+            progress: digestWindow.reveal
+            edge: "top"
+        }
         ColumnLayout {
             id: digestColumn
             anchors.fill: parent

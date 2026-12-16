@@ -18,11 +18,12 @@ PanelWindow {
     readonly property bool allowed: trackWindow.target && !ShellState.locked && ShellState.setting("trackChangeCard") && !Focus.digest
         && !(workspace && workspace.hasFullscreen) && !(ShellState.panel === "control" && ShellState.detail === "media")
     property real reveal: shown && allowed ? 1 : 0
-    // Lively and Playful: it swings down from its top edge like a cassette door and seats. Calm keeps the drop.
+    // Lively and Playful: it swings down from its top edge like a cassette door and seats. Calm keeps the drop. TUI
+    // wipes in from the top edge line by line and back out (C.Wipe); a short fade under Calm.
     Behavior on reveal {
         NumberAnimation {
-            duration: trackWindow.shown ? (Motion.calm ? Theme.enter : Motion.ms(420)) : Theme.leave
-            easing.type: trackWindow.shown && !Motion.calm ? Easing.BezierSpline : Easing.OutCubic
+            duration: Motion.tui ? (trackWindow.shown ? Motion.tuiT.wipeIn : Motion.tuiT.wipeOut) : trackWindow.shown ? (Motion.calm ? Theme.enter : Motion.ms(420)) : Theme.leave
+            easing.type: Motion.tui ? Easing.Linear : trackWindow.shown && !Motion.calm ? Easing.BezierSpline : Easing.OutCubic
             easing.bezierCurve: Motion.seatCurve(Motion.ov(1.1))
         }
     }
@@ -62,7 +63,11 @@ PanelWindow {
         color: Theme.tui ? Theme.caseColor : Theme.module
         border.width: 1
         border.color: Theme.cardEdge
-        opacity: Math.min(1, trackWindow.reveal * (Motion.calm ? 1 : 3))
+        opacity: Motion.tuiFull ? 1 : Math.min(1, trackWindow.reveal * (Motion.calm ? 1 : 3))
+        C.Wipe {
+            progress: trackWindow.reveal
+            edge: "top"
+        }
         transform: [
             Translate { y: Theme.reduced || Theme.tui || !Motion.calm ? 0 : (1 - trackWindow.reveal) * -8 },
             Rotation {

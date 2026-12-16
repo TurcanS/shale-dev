@@ -5,6 +5,7 @@ import "../core"
 // and the track warms up like a lamp as it turns on. Used by Switch (module headers) and Toggle (rows). TUI draws a
 // smaller 26×14 sliding switch centred in the same box: a track on trackColor (accent at 30 % while on), a 10 px knob
 // in textDim that slides over and turns accent.
+// TUI's knob snaps across in a short crisp step with no overshoot (instant under Calm and when effects are trimmed).
 Rectangle {
     id: root
     property bool on: false
@@ -50,8 +51,9 @@ Rectangle {
             color: root.on ? Theme.accent : root.hot ? Theme.textSecondary : Theme.textDim
             Behavior on x {
                 NumberAnimation {
-                    duration: Theme.slide
-                    easing.type: Easing.OutCubic
+                    duration: Motion.tuiT.knob
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: Motion.tuiEase
                 }
             }
         }

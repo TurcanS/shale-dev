@@ -5,8 +5,8 @@ import QtQuick
 // small knock, drawers pull out of their keys, switches click past a detent, lamps warm up, meters swing like VU
 // needles. Settings → Appearance → Motion picks how much: Calm is the plain Rack motion (short rises and fades),
 // Lively the character at a moderate size, Playful the same turned up. Reduce motion wins over all of them, and
-// power saver or Reduce effects fall back to Calm. The TUI style has no character either: a terminal draws, it doesn't
-// seat or bounce, so TUI runs as Calm with every duration capped at 120 ms (see docs/design/TUI.md).
+// power saver or Reduce effects fall back to Calm. The TUI style never takes this character (a terminal draws, it
+// doesn't seat or bounce): style stays Calm there, and TUI has its own motion below (tuiLevel, docs/design/TUI.md).
 QtObject {
     id: root
     readonly property string chosen: ShellState.setting("motion")
@@ -17,7 +17,7 @@ QtObject {
     readonly property bool calm: style === "calm" || reduced
     readonly property bool playful: style === "playful"
     readonly property bool tui: Theme.tui
-    // The longest anything takes in TUI.
+    // The longest a Rack character animation may take when it runs in TUI anyway (the few that don't check calm).
     readonly property int tuiCap: 120
     // Travel: how far things move; dur: a time factor; stagger: ms between items in a cascade; over: how far a seat
     // or detent runs past home (see ov()); glow: Playful's phosphor on scope lines and warm-ups.
@@ -118,6 +118,63 @@ QtObject {
     }
     readonly property var warmCurve: [0.28 / 3, 1.6 * 2 / 3, 0.56 / 3, 1.6, 0.28, 1.6,
                                       0.28 + 0.24, 1.6, 0.28 + 0.48, 1, 1, 1]
+
+    // ---- TUI motion: a terminal's ----
+    // A case traces its frame from the top-left corner and its page draws in line by line, block frames before their
+    // rows; the row cursor and tab fill step across, switch knobs snap, numbers tick and meters fill in whole cells;
+    // toasts wipe in from their edge; the lock clears like a screen. The motion setting picks how much: Calm is short
+    // fades only, Lively the whole set, Playful the same with titles typed in and numbers counting up visibly.
+    // Reduce motion or power saver: everything instant. Rack never reads any of this (tuiLevel is "" there).
+    readonly property string tuiLevel: !tui ? "" : Theme.reduced || Theme.lowPower ? "off"
+                                     : ["calm", "lively", "playful"].indexOf(chosen) >= 0 ? chosen : "lively"
+    readonly property bool tuiOff: tuiLevel === "off"
+    // The traced, stepped motion: Lively and Playful.
+    readonly property bool tuiFull: tuiLevel === "lively" || tuiLevel === "playful"
+    readonly property bool tuiPlayful: tuiLevel === "playful"
+    // Milliseconds per level. fast: hover and colour; enter / leave: small things appearing; slide: the tab fill and
+    // other glides; knob: a switch; cursor: the list cursor's step; roll: a number or level ticking over; open /
+    // close: a panel case; print: between result rows as they print; wipeIn / wipeOut: toasts and the OSD;
+    // lockIn / lockOut: the lock covering and clearing the screen.
+    readonly property var tuiTimes: ({
+        off: {fast: 0, enter: 0, leave: 0, slide: 0, knob: 0, cursor: 0, roll: 0, open: 0, close: 0, print: 0,
+              wipeIn: 0, wipeOut: 0, lockIn: 0, lockOut: 0},
+        calm: {fast: 60, enter: 90, leave: 60, slide: 60, knob: 0, cursor: 0, roll: 0, open: 90, close: 60, print: 0,
+               wipeIn: 90, wipeOut: 60, lockIn: 120, lockOut: 160},
+        lively: {fast: 60, enter: 120, leave: 80, slide: 110, knob: 90, cursor: 70, roll: 150, open: 210, close: 110,
+                 print: 12, wipeIn: 140, wipeOut: 90, lockIn: 220, lockOut: 260},
+        playful: {fast: 70, enter: 140, leave: 90, slide: 130, knob: 100, cursor: 80, roll: 300, open: 250, close: 120,
+                  print: 18, wipeIn: 160, wipeOut: 100, lockIn: 240, lockOut: 300}
+    })
+    readonly property var tuiT: tuiTimes[tuiLevel] || tuiTimes.off
+    // A crisp ease-out for steps and glides, and its ease-in twin for things leaving (Easing.BezierSpline lists).
+    readonly property var tuiEase: [0.25, 1, 0.5, 1, 1, 1]
+    readonly property var tuiAway: [0.5, 0, 0.75, 0, 1, 1]
+    // Quantized to whole steps of `size` pixels, rounding up so something shows as soon as it starts.
+    function steps(px, size) {
+        return size > 0 ? Math.ceil(px / size - 1e-6) * size : px;
+    }
+    // Bumped each time a panel starts drawing its rows in (PanelContent), so blocks look up the case they sit in
+    // once per draw-in rather than on every frame (Block.sweepHost).
+    property int sweepGen: 0
+    // The list cursor's glide: a row that loses the cursor leaves its place here, and the row that takes it next
+    // (in the same list, within a moment) slides its cursor in from there. dy is the offset to start from.
+    property var cursorMark_: null
+    function cursorLeft(row) {
+        if (!tuiFull || !row || !row.parent)
+            return;
+        const p = row.mapToItem(null, 0, 0);
+        cursorMark_ = {parent: row.parent, x: p.x, y: p.y, w: row.width, at: Date.now()};
+    }
+    function cursorFrom(row) {
+        const m = cursorMark_;
+        cursorMark_ = null;
+        if (!tuiFull || !m || !row || m.parent !== row.parent || Date.now() - m.at > 160 || Math.abs(m.w - row.width) > 1)
+            return 0;
+        const p = row.mapToItem(null, 0, 0);
+        const dy = m.y - p.y;
+        // Only between near rows: a jump to the far end of a list just lands.
+        return Math.abs(m.x - p.x) <= 1 && Math.abs(dy) <= row.height * 4 ? dy : 0;
+    }
 
     // ---- where a panel comes from ----
     // A bar key marks itself when pressed; the panel host takes the mark once, while it is fresh, and opens the

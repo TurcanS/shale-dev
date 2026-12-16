@@ -810,6 +810,7 @@ FocusScope {
                         order: entry.index
                         dy: 8
                         limit: 8
+                        prints: true
                     }
                     C.Label {
                         visible: entry.modelData.header !== ""

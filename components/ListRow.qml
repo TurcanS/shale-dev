@@ -44,6 +44,34 @@ Button {
     readonly property bool chosen: selected && interactive
     // TUI: the keyboard's row reads like a chosen one, a list cursor.
     readonly property bool cursor: Theme.tui && interactive && (chosen || visualFocus)
+    // TUI motion: the cursor steps over from the row that had it (Motion.cursorFrom) in a short crisp glide.
+    onCursorChanged: {
+        if (!Theme.tui)
+            return;
+        if (!cursor) {
+            Motion.cursorLeft(root);
+            return;
+        }
+        // Next turn, once the row that lost the cursor has left its mark.
+        Qt.callLater(() => {
+            const dy = root.cursor ? Motion.cursorFrom(root) : 0;
+            if (dy === 0)
+                return;
+            cursorGlide.stop();
+            cursorGlide.from = dy;
+            cursorGlide.start();
+        });
+    }
+    property real cursorOffset: 0
+    NumberAnimation {
+        id: cursorGlide
+        target: root
+        property: "cursorOffset"
+        to: 0
+        duration: Motion.tuiT.cursor
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: Motion.tuiEase
+    }
     readonly property color titleColor: Theme.tui && chosen ? Theme.accentText : Theme.text
     readonly property color subtitleColor: Theme.textDim
     // A whole row only gives a little under the pointer.
@@ -52,8 +80,7 @@ Button {
     // A module at rest; the chosen row is a raised neutral key.
     background: Rectangle {
         radius: root.cornerRadius
-        color: Theme.tui ? (root.cursor ? (root.down ? Theme.tint(Theme.accent, 0.16) : Theme.lineSelected)
-                            : root.highlighted ? Theme.rowWash(root.down) : "transparent")
+        color: Theme.tui ? (root.cursor ? "transparent" : root.highlighted ? Theme.rowWash(root.down) : "transparent")
              : root.quiet ? (root.highlighted && !root.selected ? root.wash : "transparent")
              : root.highlighted ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
         Behavior on color { ColorAnimation { duration: Theme.fast } }
@@ -68,13 +95,23 @@ Button {
         Raise {
             shown: root.selected && root.interactive
         }
-        // TUI: the cursor's edge, 2 px of accent inside the row's left end.
+        // TUI: the cursor, a wash with 2 px of accent inside the row's left end; it glides in from the last row.
         Rectangle {
-            visible: root.cursor
-            width: 2
+            visible: Theme.tui && opacity > 0
+            y: root.cursorOffset
+            width: parent.width
             height: parent.height
-            radius: 1
-            color: Theme.accent
+            radius: parent.radius
+            opacity: root.cursor ? 1 : 0
+            color: root.down ? Theme.tint(Theme.accent, 0.16) : Theme.lineSelected
+            // Lively and Playful show it at once (the glide is the motion); Calm fades it.
+            Behavior on opacity { NumberAnimation { duration: Motion.tuiFull ? 0 : Theme.fast } }
+            Rectangle {
+                width: 2
+                height: parent.height
+                radius: 1
+                color: Theme.accent
+            }
         }
     }
     contentItem: ColumnLayout {
