@@ -7,7 +7,9 @@ import "../core"
 import "../components" as C
 
 // Levels (volume, brightness) as a round pill with a slim bar and the value; everything else (microphone,
-// keyboard layout, Do not disturb, countdowns) as a small card with a title and what it is about.
+// keyboard layout, Do not disturb, countdowns) as a small card with a title and what it is about. TUI: a small solid
+// case (frame-colour edge, the case radius), the glyph bare (accent for volume, danger while muted), a plain level and
+// the value; it fades in and out without scaling.
 PanelWindow {
     id: osdWindow
     // Whether this window's screen is the one toasts show on now.
@@ -87,28 +89,32 @@ PanelWindow {
             Scale {
                 origin.x: osd.width / 2
                 origin.y: Motion.calm ? osd.height / 2 : osd.height
-                xScale: (Theme.reduced ? 1 : Motion.calm ? 0.94 + 0.06 * osdWindow.reveal : Motion.lerp(0.86, 1, Math.min(1, osdWindow.reveal)))
+                xScale: (Theme.reduced || Theme.tui ? 1 : Motion.calm ? 0.94 + 0.06 * osdWindow.reveal : Motion.lerp(0.86, 1, Math.min(1, osdWindow.reveal)))
                         * (1 + 0.05 * osdWindow.peg * Motion.travel) * osdWindow.swapScale
-                yScale: (Theme.reduced ? 1 : Motion.calm ? 0.94 + 0.06 * osdWindow.reveal : Motion.lerp(0.3, 1, osdWindow.reveal)) * osdWindow.swapScale
+                yScale: (Theme.reduced || Theme.tui ? 1 : Motion.calm ? 0.94 + 0.06 * osdWindow.reveal : Motion.lerp(0.3, 1, osdWindow.reveal)) * osdWindow.swapScale
             },
             Translate {
                 x: osdWindow.pegSide * 4 * osdWindow.peg * Motion.travel
-                y: Theme.reduced ? 0 : Motion.calm ? (1 - osdWindow.reveal) * 6 : (1 - osdWindow.reveal) * 22 * Motion.travel
+                y: Theme.reduced || Theme.tui ? 0 : Motion.calm ? (1 - osdWindow.reveal) * 6 : (1 - osdWindow.reveal) * 22 * Motion.travel
             }
         ]
         RectangularShadow {
             anchors.fill: osdCase
-            visible: !Theme.lowPower
+            visible: !Theme.lowPower && !Theme.tui
             radius: osdCase.radius
             blur: 30
             offset.y: 14
             color: Qt.rgba(0, 0, 0, 0.45)
         }
+        C.CardShadow {
+            anchors.fill: osdCase
+            radius: osdCase.radius
+        }
         Rectangle {
             id: osdCase
             anchors.fill: parent
-            radius: osdWindow.level ? height / 2 : 24
-            color: Theme.tint(Theme.module, 0.92)
+            radius: Theme.tui ? Theme.radiusCase : osdWindow.level ? height / 2 : 24
+            color: Theme.tui ? Theme.caseColor : Theme.tint(Theme.module, 0.92)
             border.width: 1
             border.color: Theme.cardEdge
         }
@@ -116,30 +122,39 @@ PanelWindow {
         RowLayout {
             visible: osdWindow.level
             anchors.fill: parent
-            anchors.leftMargin: 10
-            anchors.rightMargin: 16
-            spacing: Theme.gapM
+            anchors.leftMargin: Theme.tui ? Theme.cells(1.5) : 10
+            anchors.rightMargin: Theme.tui ? Theme.cells(1.5) : 16
+            spacing: Theme.tui ? Theme.cell : Theme.gapM
             Rectangle {
-                Layout.preferredWidth: 36
+                Layout.preferredWidth: Theme.tui ? Theme.cells(2) : 36
                 Layout.preferredHeight: 36
                 radius: 18
-                color: ShellState.osdMuted ? Theme.dangerSoft : osdWindow.volume ? Theme.tint(Theme.accent, 0.16) : Theme.key
+                // TUI: no disc; the glyph alone.
+                color: Theme.tui ? "transparent" : ShellState.osdMuted ? Theme.dangerSoft : osdWindow.volume ? Theme.tint(Theme.accent, 0.16) : Theme.key
                 Behavior on color { ColorAnimation { duration: Theme.fast } }
                 C.Icon {
                     id: osdIcon
                     anchors.centerIn: parent
                     name: ShellState.osdGlyph
-                    color: ShellState.osdMuted ? Theme.dangerText : osdWindow.volume ? Theme.accent : Theme.text
+                    color: ShellState.osdMuted ? (Theme.tui ? Theme.danger : Theme.dangerText) : osdWindow.volume ? Theme.accent : Theme.text
                 }
             }
+            // TUI: a plain level, the accent fill (muted: faint).
+            C.CellBar {
+                visible: Theme.tui
+                Layout.fillWidth: true
+                value: osdWindow.shownLevel
+                color: ShellState.osdMuted ? Theme.textFaint : osdWindow.volume ? Theme.accent : Theme.text
+            }
             Rectangle {
+                visible: !Theme.tui
                 Layout.fillWidth: true
                 Layout.preferredHeight: 6
                 radius: 3
                 color: Theme.key
                 RectangularShadow {
                     anchors.fill: levelFill
-                    visible: osdWindow.volume && !ShellState.osdMuted && !Theme.lowPower && levelFill.width > 0
+                    visible: osdWindow.volume && !ShellState.osdMuted && !Theme.lowPower && !Theme.tui && levelFill.width > 0
                     radius: levelFill.radius
                     blur: 12
                     color: Theme.accentGlow
@@ -165,30 +180,33 @@ PanelWindow {
             C.Label {
                 text: Math.round(ShellState.osdValue * 100)
                 color: ShellState.osdMuted ? Theme.textDim : Theme.text
-                font.pixelSize: 14
-                font.weight: 650
+                font.pixelSize: Theme.tui ? Theme.body : 14
+                font.weight: Theme.tui ? Font.Bold : 650
                 font.features: ({"tnum": 1})
                 horizontalAlignment: Text.AlignRight
-                Layout.preferredWidth: 30
+                Layout.preferredWidth: Theme.tui ? Theme.cells(3) : 30
             }
         }
         // The card: tile, then the title and what it is about at the bottom.
         ColumnLayout {
             visible: !osdWindow.level
             anchors.fill: parent
-            anchors.margins: 16
+            anchors.margins: Theme.tui ? Theme.cells(1.5) : 16
             spacing: 6
             Rectangle {
                 id: cardTile
-                Layout.preferredWidth: 40
+                Layout.preferredWidth: Theme.tui ? Theme.cells(2) : 40
                 Layout.preferredHeight: 40
                 radius: 13
-                color: ShellState.osdMuted ? Theme.dangerSoft : osdWindow.lit ? Theme.mix(Theme.knob, Theme.textSecondary, 0.35) : Theme.key
+                // TUI: no tile; the glyph alone, in the accent while something is on.
+                color: Theme.tui ? "transparent" : ShellState.osdMuted ? Theme.dangerSoft : osdWindow.lit ? Theme.mix(Theme.knob, Theme.textSecondary, 0.35) : Theme.key
                 C.Icon {
                     id: cardIcon
                     anchors.centerIn: parent
                     name: ShellState.osdGlyph
-                    color: ShellState.osdMuted ? Theme.dangerText : osdWindow.lit ? Theme.accentInk : Theme.text
+                    size: Theme.tui ? Theme.iconLarge : Theme.icon
+                    color: Theme.tui ? (ShellState.osdMuted ? Theme.danger : osdWindow.lit ? Theme.accent : Theme.textSecondary)
+                         : ShellState.osdMuted ? Theme.dangerText : osdWindow.lit ? Theme.accentInk : Theme.text
                 }
             }
             Item {
@@ -196,15 +214,16 @@ PanelWindow {
             }
             C.Label {
                 text: osdWindow.card.title
-                font.pixelSize: 16
-                font.weight: 650
+                font.pixelSize: Theme.tui ? Theme.lead : 16
+                font.weight: Theme.tui ? Font.Bold : 650
                 Layout.fillWidth: true
             }
             C.Label {
                 visible: text !== ""
                 text: osdWindow.card.subtitle
                 color: Theme.textDim
-                font.pixelSize: 12
+                font.pixelSize: Theme.tui ? Theme.small : 12
+                font.capitalization: Theme.tui ? Font.AllLowercase : Font.MixedCase
                 Layout.fillWidth: true
             }
         }
@@ -218,7 +237,7 @@ PanelWindow {
         Connections {
             target: ShellState
             function onOsdSerialChanged() {
-                if (!Theme.reduced && !Theme.lowPower && osdWindow.reveal > 0)
+                if (!Theme.reduced && !Theme.lowPower && !Theme.tui && osdWindow.reveal > 0)
                     bump.restart();
                 // Pushed against an end it is already at: the needle pegs.
                 const value = ShellState.osdValue;

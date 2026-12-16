@@ -501,21 +501,22 @@ FocusScope {
                 anchors.leftMargin: 4
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: -Theme.casePadding / 2
-                name: "search"
-                size: 20
-                color: Theme.textDim
+                // TUI: the query is typed at the panel's prompt, "❯ search apps…".
+                name: Theme.tui ? "terminal" : "search"
+                size: Theme.tui ? Theme.iconLarge : 20
+                color: Theme.tui ? Theme.accent : Theme.textDim
             }
             C.Field {
                 id: search
                 anchors.left: searchIcon.right
-                anchors.leftMargin: Theme.gapM
+                anchors.leftMargin: Theme.tui ? Theme.cell : Theme.gapM
                 anchors.right: clear.visible ? clear.left : escHint.left
                 anchors.rightMargin: Theme.gapS
                 anchors.verticalCenter: searchIcon.verticalCenter
                 focus: true
                 leftPadding: 0
                 rightPadding: 0
-                font.pixelSize: 18
+                font.pixelSize: Theme.tui ? Theme.title : 18
                 placeholderText: "Search apps, windows and actions…"
                 background: Item {}
                 onTextChanged: {
@@ -574,8 +575,8 @@ FocusScope {
                 anchors.right: escHint.left
                 anchors.rightMargin: Theme.gapS
                 anchors.verticalCenter: searchIcon.verticalCenter
-                implicitWidth: 28
-                implicitHeight: 28
+                implicitWidth: Theme.tui ? 24 : 28
+                implicitHeight: Theme.tui ? 22 : 28
                 glyph: "close"
                 hint: "Clear search"
                 flat: true
@@ -642,6 +643,7 @@ FocusScope {
             C.KeyHint {
                 visible: root.mode === "apps" || root.mode === "web"
                 text: root.mode === "web" ? "Tab" : "Ctrl Tab"
+                keyOnly: true
                 textColor: Theme.textFaint
             }
         }
@@ -650,8 +652,9 @@ FocusScope {
             Layout.fillWidth: true
             Layout.topMargin: 6
             implicitHeight: fontHint.implicitHeight + 16
-            radius: Theme.radiusCard
-            color: Theme.module
+            radius: Theme.tui ? Theme.radiusKey : Theme.radiusCard
+            // TUI: a faint wash, the note in grey.
+            color: Theme.tui ? Theme.blockFocusFill : Theme.module
             C.Label {
                 id: fontHint
                 anchors.fill: parent
@@ -669,15 +672,19 @@ FocusScope {
             visible: root.calculatorQuery
             Layout.fillWidth: true
             Layout.topMargin: 8
-            implicitHeight: 60
+            implicitHeight: Theme.tui ? Theme.lines(2.6) : 60
             radius: Theme.radiusCard
-            color: Theme.raised
+            // TUI: the answer is the list's cursor, the wash and its accent edge.
+            color: Theme.tui ? "transparent" : Theme.raised
             C.Raise {}
+            C.Highlight {
+                chosen: true
+            }
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 16
-                anchors.rightMargin: 8
-                spacing: 14
+                anchors.leftMargin: Theme.tui ? Theme.cells(1.5) : 16
+                anchors.rightMargin: Theme.tui ? Math.round(Theme.cell / 2) : 8
+                spacing: Theme.tui ? Theme.cell : 14
                 C.Label {
                     text: root.query.trim().replace(/^=\s*/, "")
                     color: Theme.textSecondary
@@ -692,11 +699,11 @@ FocusScope {
                 C.Label {
                     text: root.calculationValid ? root.calculation : root.calculating ? "…" : root.unitQuery ? "Check the units" : "Check your expression"
                     color: root.calculationValid ? Theme.text : Theme.textDim
-                    font.pixelSize: root.calculationValid ? 26 : 16
-                    font.weight: root.calculationValid ? 650 : Font.Normal
+                    font.pixelSize: Theme.tui ? (root.calculationValid ? Theme.heading : Theme.lead) : root.calculationValid ? 26 : 16
+                    font.weight: root.calculationValid ? (Theme.tui ? Font.Bold : 650) : Font.Normal
                     font.features: ({"tnum": 1})
                     fontSizeMode: Text.HorizontalFit
-                    minimumPixelSize: 16
+                    minimumPixelSize: Theme.tui ? Theme.lead : 16
                     Layout.fillWidth: true
                 }
                 C.Button {
@@ -704,7 +711,7 @@ FocusScope {
                     glyph: "copy"
                     flat: true
                     labelSize: Theme.small
-                    implicitHeight: 32
+                    implicitHeight: Theme.tui ? 24 : 32
                     enabled: root.calculationValid && !root.copying
                     onClicked: root.copyCalculation()
                 }
@@ -757,14 +764,15 @@ FocusScope {
                         x: 6
                         y: 2
                         width: parent.width - 12
-                        height: 34
+                        height: Theme.tui ? Theme.lines(1.4) : 34
                         radius: Theme.radiusCard
-                        color: Theme.module
+                        // TUI: a plain dim line of facts, no box.
+                        color: Theme.tui ? "transparent" : Theme.module
                         Row {
                             anchors.left: parent.left
                             anchors.leftMargin: 12
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 18
+                            spacing: Theme.tui ? Theme.cells(2) : 18
                             Repeater {
                                 model: root.glance
                                 Row {
@@ -774,12 +782,12 @@ FocusScope {
                                         anchors.verticalCenter: parent.verticalCenter
                                         name: parent.modelData.glyph
                                         size: 14
-                                        color: Theme.textSecondary
+                                        color: Theme.tui ? Theme.textDim : Theme.textSecondary
                                     }
                                     C.Label {
                                         anchors.verticalCenter: parent.verticalCenter
                                         text: parent.modelData.text
-                                        color: Theme.textSecondary
+                                        color: Theme.tui ? Theme.textDim : Theme.textSecondary
                                         font.pixelSize: Theme.label
                                         font.features: ({"tnum": 1})
                                     }
@@ -810,9 +818,11 @@ FocusScope {
                         leftPadding: 12
                         topPadding: 4
                         text: entry.modelData.header || ""
-                        color: Theme.textDim
+                        // TUI: a block title's grey, lower case.
+                        color: Theme.tui ? Theme.textSecondary : Theme.textDim
                         font.pixelSize: Theme.small
                         font.weight: Font.DemiBold
+                        font.capitalization: Theme.tui ? Font.AllLowercase : Font.MixedCase
                     }
                     C.ListRow {
                         id: row
@@ -824,9 +834,9 @@ FocusScope {
                             return icon && Quickshell.hasThemeIcon(icon) ? Quickshell.iconPath(icon) : "";
                         }
                         width: parent.width
-                        height: 42
-                        topPadding: 6
-                        bottomPadding: 6
+                        height: Theme.tui ? Theme.lines(1.8) : 42
+                        topPadding: Theme.tui ? 0 : 6
+                        bottomPadding: Theme.tui ? 0 : 6
                         quiet: true
                         inline: true
                         tileImage: true
@@ -854,8 +864,8 @@ FocusScope {
                                 opacity: row.pinned || row.hovered || entry.current || row.visualFocus || visualFocus ? 1 : 0
                                 activeFocusOnTab: entry.current
                                 hint: (row.pinned ? "Unpin " : "Pin ") + entry.modelData.name
-                                implicitWidth: 28
-                                implicitHeight: 28
+                                implicitWidth: Theme.tui ? 24 : 28
+                                implicitHeight: Theme.tui ? 22 : 28
                                 onClicked: root.pin(entry.modelData)
                                 Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                             },
@@ -924,9 +934,15 @@ FocusScope {
                         anchors.fill: parent
                         anchors.margins: 2
                         radius: Theme.radiusCard
-                        color: cell.GridView.isCurrentItem ? Theme.raised : cell.down || cell.hovered ? Theme.keyWash(cell.down) : "transparent"
+                        color: Theme.tui ? "transparent" : cell.GridView.isCurrentItem ? Theme.raised : cell.down || cell.hovered ? Theme.keyWash(cell.down) : "transparent"
                         C.Raise {
                             shown: cell.GridView.isCurrentItem
+                        }
+                        // TUI: the cursor's wash and edge on the current emoji, a faint wash under the pointer.
+                        C.Highlight {
+                            chosen: cell.GridView.isCurrentItem
+                            hovered: cell.hovered
+                            down: cell.down
                         }
                     }
                     contentItem: Text {
@@ -952,11 +968,18 @@ FocusScope {
             Layout.fillWidth: true
             implicitHeight: 40 - Theme.casePadding
             Rectangle {
+                visible: !Theme.tui
                 anchors.top: parent.top
                 x: -Theme.casePadding
                 width: parent.width + 2 * Theme.casePadding
                 height: 1
                 color: Theme.hairline
+            }
+            // TUI: the footer's dashed rule, as Control's.
+            C.DashRule {
+                visible: Theme.tui
+                anchors.top: parent.top
+                width: parent.width
             }
             RowLayout {
                 anchors.left: parent.left
@@ -965,21 +988,23 @@ FocusScope {
                 anchors.rightMargin: 2
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.verticalCenterOffset: Theme.casePadding / 2
-                spacing: 16
+                spacing: Theme.tui ? Theme.cells(1.5) : 16
                 Repeater {
                     model: root.footerKeys
                     RowLayout {
                         required property var modelData
                         // The prefixes give way first; the hints keep their size.
                         Layout.minimumWidth: implicitWidth
-                        spacing: 6
+                        spacing: Theme.tui ? Math.round(Theme.cell * 0.75) : 6
                         C.KeyHint {
                             text: parent.modelData.key
+                            keyOnly: true
                         }
                         C.Label {
                             text: parent.modelData.text
                             color: Theme.textDim
                             font.pixelSize: Theme.small
+                            font.capitalization: Theme.tui ? Font.AllLowercase : Font.MixedCase
                             elide: Text.ElideNone
                         }
                     }
@@ -991,7 +1016,7 @@ FocusScope {
                     visible: root.mode === "apps" && root.query === ""
                     Layout.fillWidth: true
                     Layout.minimumWidth: 0
-                    spacing: 10
+                    spacing: Theme.tui ? Theme.cells(1.5) : 10
                     Repeater {
                         model: [{prefix: "=", key: "=", text: "Sum", label: "Calculate"}, {prefix: "?", key: "?", text: "Web", label: "Search the web"},
                                 {prefix: "/", key: "/", text: "Files", label: "Files"}, {prefix: ":", key: ":", text: "Emoji", label: "Emoji"},
@@ -1017,10 +1042,11 @@ FocusScope {
                             Row {
                                 id: prefixRow
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 5
+                                spacing: Theme.tui ? Math.round(Theme.cell * 0.75) : 5
                                 C.KeyHint {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: prefixButton.modelData.key
+                                    keyOnly: true
                                     mono: prefixButton.modelData.key.length === 1
                                     textColor: prefixButton.hovered ? Theme.text : Theme.textSecondary
                                 }
@@ -1029,6 +1055,7 @@ FocusScope {
                                     text: prefixButton.modelData.text
                                     color: prefixButton.hovered ? Theme.text : Theme.textDim
                                     font.pixelSize: Theme.small
+                                    font.capitalization: Theme.tui ? Font.AllLowercase : Font.MixedCase
                                     elide: Text.ElideNone
                                 }
                             }

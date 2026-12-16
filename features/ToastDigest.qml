@@ -23,7 +23,8 @@ PanelWindow {
     }
     margins.top: ShellState.barBottomOn(digestWindow.screen ? digestWindow.screen.name : "") + 9
     implicitWidth: Math.min(380, screen.width - 24)
-    implicitHeight: digestColumn.implicitHeight + 2 * Theme.gapM
+    readonly property real inset: Theme.tui ? Theme.cells(1.25) : Theme.gapM
+    implicitHeight: digestColumn.implicitHeight + 2 * inset
     visible: reveal > 0
     color: "transparent"
     exclusionMode: ExclusionMode.Ignore
@@ -31,16 +32,17 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     Rectangle {
         anchors.fill: parent
-        radius: 18
-        color: Theme.module
+        // TUI: a small solid case that fades in without moving.
+        radius: Theme.tui ? Theme.radiusCase : 18
+        color: Theme.tui ? Theme.caseColor : Theme.module
         border.width: 1
         border.color: Theme.cardEdge
         opacity: digestWindow.reveal
-        transform: Translate { y: Theme.reduced ? 0 : (1 - digestWindow.reveal) * -8 }
+        transform: Translate { y: Theme.reduced || Theme.tui ? 0 : (1 - digestWindow.reveal) * -8 }
         ColumnLayout {
             id: digestColumn
             anchors.fill: parent
-            anchors.margins: Theme.gapM
+            anchors.margins: digestWindow.inset
             spacing: Theme.gapS
             RowLayout {
                 Layout.fillWidth: true
@@ -64,6 +66,8 @@ PanelWindow {
                 C.Button {
                     glyph: "close"
                     flat: true
+                    implicitWidth: Theme.tui ? 24 : implicitHeight
+                    implicitHeight: Theme.tui ? 22 : Theme.controlHeight
                     hint: "Dismiss"
                     onClicked: Focus.digest = null
                 }
@@ -135,10 +139,12 @@ PanelWindow {
                 C.Button {
                     text: "Dismiss"
                     flat: true
+                    implicitHeight: Theme.tui ? 24 : Theme.controlHeight
                     onClicked: Focus.digest = null
                 }
                 C.Button {
                     text: "Open notifications"
+                    implicitHeight: Theme.tui ? 24 : Theme.controlHeight
                     onClicked: {
                         Focus.digest = null;
                         ShellState.open("notifications", digestWindow.screen.name);

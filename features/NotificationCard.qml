@@ -7,7 +7,9 @@ import "../services"
 import "../components" as C
 
 // One notification: app icon tile (accent when urgent), "App · time", dismiss, title, body, picture and action
-// buttons. The same card is the toast (popup: a little larger, with Later) and the row in Notifications.
+// buttons. The same card is the toast (popup: a little larger, with Later) and the row in Notifications. TUI: in
+// Notifications a block (its frame over the faint fill, the accent frame while urgent), as a toast a small case (solid,
+// frame-colour edge, the case radius); the app's icon without a tile, the keys small and rounded.
 Rectangle {
     id: root
     required property var notification
@@ -83,18 +85,19 @@ Rectangle {
     }
     onVisibleChanged: if (visible)
         now = Date.now()
-    readonly property int padding: popup ? 14 : 12
+    readonly property int padding: Theme.tui ? Theme.cells(1.25) : popup ? 14 : 12
     width: 360
     implicitHeight: Math.max(content.implicitHeight, thumbnail.visible ? thumbnail.y - content.y + thumbnail.height : 0) + 2 * padding
-    color: cardArea.containsMouse && root.clickable ? Theme.mix(Theme.module, Theme.text, 0.04) : Theme.module
+    color: Theme.tui ? (popup ? Theme.caseColor : cardArea.containsMouse && root.clickable ? Theme.blockFocusFill : Theme.blockFill)
+         : cardArea.containsMouse && root.clickable ? Theme.mix(Theme.module, Theme.text, 0.04) : Theme.module
     Behavior on color {
         ColorAnimation {
             duration: Theme.fast
         }
     }
-    radius: popup ? 18 : 14
-    border.width: urgent || popup ? 1 : 0
-    border.color: urgent ? Theme.accentLine : Theme.cardEdge
+    radius: Theme.tui ? (popup ? Theme.radiusCase : Theme.radiusModule) : popup ? 18 : 14
+    border.width: urgent || popup || Theme.tui ? 1 : 0
+    border.color: Theme.tui ? (urgent ? Theme.frameFocused : Theme.frameColor) : urgent ? Theme.accentLine : Theme.cardEdge
     // Sits beneath the content so buttons keep their own clicks.
     MouseArea {
         id: cardArea
@@ -120,9 +123,10 @@ Rectangle {
         visible: root.activeFocus
         color: "transparent"
         radius: root.radius
-        border.width: 2
-        border.color: Theme.text
-        opacity: 0.85
+        // TUI: the focused block's frame.
+        border.width: Theme.tui ? 1 : 2
+        border.color: Theme.tui ? Theme.frameFocused : Theme.text
+        opacity: Theme.tui ? 1 : 0.85
     }
     // Avatars and icons sent as the image sit beside the text, at no more than their own size. Kept out of the
     // layout: the labels only reserve its width.
@@ -147,14 +151,15 @@ Rectangle {
             top: parent.top
             margins: root.padding
         }
-        spacing: Theme.gapM
+        spacing: Theme.tui ? Theme.cell : Theme.gapM
         Rectangle {
-            readonly property int size: root.popup ? 36 : 34
+            readonly property int size: Theme.tui ? 24 : root.popup ? 36 : 34
             Layout.preferredWidth: size
             Layout.preferredHeight: size
             Layout.alignment: Qt.AlignTop
             radius: Theme.radiusKey
-            color: root.urgent ? Theme.accent : Theme.key
+            // TUI: no tile; the bell lights in the accent while urgent.
+            color: Theme.tui ? "transparent" : root.urgent ? Theme.accent : Theme.key
             Image {
                 id: appIcon
                 anchors.centerIn: parent
@@ -169,7 +174,7 @@ Rectangle {
                 anchors.centerIn: parent
                 visible: !appIcon.visible
                 name: "bell"
-                color: root.urgent ? Theme.accentInk : Theme.textSecondary
+                color: Theme.tui ? (root.urgent ? Theme.accentText : Theme.textDim) : root.urgent ? Theme.accentInk : Theme.textSecondary
             }
         }
         ColumnLayout {
@@ -207,7 +212,7 @@ Rectangle {
                     implicitHeight: 24
                     Layout.minimumWidth: 24
                     padding: 4
-                    cornerRadius: 7
+                    cornerRadius: Theme.tui ? Theme.radiusKey : 7
                     foreground: hovered || visualFocus ? Theme.text : Theme.textDim
                     hint: "Dismiss " + (root.notification.appName || "notification") + " · Shift-click for all from it"
                     // Keys reach onClicked; the pointer goes through the area below, which sees Shift.
@@ -246,7 +251,7 @@ Rectangle {
                 text: root.expanded ? "Show less" : "Show more"
                 flat: true
                 labelSize: Theme.small
-                implicitHeight: 26
+                implicitHeight: Theme.tui ? 22 : 26
                 leftPadding: 6
                 rightPadding: 6
                 Layout.leftMargin: -6
@@ -310,10 +315,10 @@ Rectangle {
                         // The first action leads; it takes the accent when the notification is urgent.
                         accent: index === 0 && root.urgent
                         width: Math.min(implicitWidth, parent.width)
-                        implicitHeight: root.popup ? 30 : 28
-                        leftPadding: root.popup ? 14 : 12
-                        rightPadding: root.popup ? 14 : 12
-                        cornerRadius: 8
+                        implicitHeight: Theme.tui ? 24 : root.popup ? 30 : 28
+                        leftPadding: Theme.tui ? Theme.cell : root.popup ? 14 : 12
+                        rightPadding: Theme.tui ? Theme.cell : root.popup ? 14 : 12
+                        cornerRadius: Theme.tui ? Theme.radiusKey : 8
                         labelSize: Theme.small
                         onClicked: Services.invokeNotification(root.notification.id, modelData.index)
                     }
@@ -322,10 +327,10 @@ Rectangle {
                     visible: root.popup
                     text: "Later"
                     hint: "Later · keep it in Notifications"
-                    implicitHeight: 30
-                    leftPadding: 14
-                    rightPadding: 14
-                    cornerRadius: 8
+                    implicitHeight: Theme.tui ? 24 : 30
+                    leftPadding: Theme.tui ? Theme.cell : 14
+                    rightPadding: Theme.tui ? Theme.cell : 14
+                    cornerRadius: Theme.tui ? Theme.radiusKey : 8
                     labelSize: Theme.small
                     onClicked: Services.hidePopup(root.notification.id)
                 }

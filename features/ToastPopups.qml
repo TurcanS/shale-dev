@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import "../core"
 import "../services"
+import "../components" as C
 
 // Notification toasts: the Notifications card, stacked up from the bottom right corner, newest lowest.
 PanelWindow {
@@ -101,11 +102,15 @@ PanelWindow {
             }
             RectangularShadow {
                 anchors.fill: popupCard
-                visible: !Theme.lowPower
+                visible: !Theme.lowPower && !Theme.tui
                 radius: popupCard.radius
                 blur: 32
                 offset.y: 14
                 color: Qt.rgba(0, 0, 0, 0.45)
+            }
+            C.CardShadow {
+                anchors.fill: popupCard
+                radius: popupCard.radius
             }
             NotificationCard {
                 id: popupCard

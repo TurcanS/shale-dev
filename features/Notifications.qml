@@ -25,9 +25,9 @@ FocusScope {
         id: clearTool
         C.Button {
             text: "Clear all"
-            implicitHeight: 30
+            implicitHeight: Theme.tui ? 22 : 30
             labelSize: Theme.small
-            cornerRadius: 9
+            cornerRadius: Theme.tui ? Theme.radiusKey : 9
             onClicked: page.clearAll()
         }
     }
@@ -110,11 +110,13 @@ FocusScope {
             subtitle: page.dnd ? "On · only urgent ones pop up" : Focus.active ? "Off · focus is holding new ones"
                 : ShellState.quietNow ? "Off · quiet hours until " + String(ShellState.quietHours[1]).padStart(2, "0") + ":00" : "Off · urgent ones always pop up"
             glyph: "moon"
-            selected: page.dnd
+            // TUI: on is lit (an accent glyph), not the list cursor.
+            selected: page.dnd && !Theme.tui
+            lit: page.dnd
             checkmark: false
             Layout.fillWidth: true
-            Layout.preferredHeight: 48
-            cornerRadius: 14
+            Layout.preferredHeight: Theme.tui ? Theme.lines(2.2) : 48
+            cornerRadius: Theme.tui ? Theme.radiusKey : 14
             Accessible.role: Accessible.CheckBox
             Accessible.checkable: true
             Accessible.checked: selected
@@ -149,13 +151,15 @@ FocusScope {
             section.delegate: C.Label {
                 required property string section
                 width: list.width
-                height: 22
-                leftPadding: 4
+                height: Theme.tui ? Theme.lines(1.4) : 22
+                leftPadding: Theme.tui ? Theme.cells(1.25) : 4
                 verticalAlignment: Text.AlignBottom
                 text: section
-                color: Theme.textDim
+                // TUI: a block title's grey, lower case.
+                color: Theme.tui ? Theme.textSecondary : Theme.textDim
                 font.pixelSize: Theme.small
                 font.weight: Font.DemiBold
+                font.capitalization: Theme.tui ? Font.AllLowercase : Font.MixedCase
             }
             // Fade inside the delegate: a ListView add transition freezes later rows
             // at stale positions when a card's height settles ("Show more").

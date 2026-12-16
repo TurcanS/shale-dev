@@ -56,29 +56,30 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "shale-message"
     WlrLayershell.layer: WlrLayer.Overlay
-    // The same surface as the notification toasts: a tile says what kind of message it is.
+    // The same surface as the notification toasts: a tile says what kind of message it is. TUI: a small solid case
+    // with the kind's glyph bare (danger for an error, accent for done); it fades without rising.
     Rectangle {
         anchors.fill: parent
-        color: Theme.module
+        color: Theme.tui ? Theme.caseColor : Theme.module
         opacity: Math.min(1, messageWindow.reveal * (Motion.calm ? 1 : 2))
-        transform: Translate { y: Theme.reduced ? 0 : (1 - messageWindow.reveal) * (Motion.calm ? 6 : 44 * Motion.travel) }
-        radius: 14
+        transform: Translate { y: Theme.reduced || Theme.tui ? 0 : (1 - messageWindow.reveal) * (Motion.calm ? 6 : 44 * Motion.travel) }
+        radius: Theme.tui ? Theme.radiusCase : 14
         border.width: 1
         border.color: messageWindow.retainedKind === "error" ? Theme.dangerLine : Theme.cardEdge
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 8
-            spacing: Theme.gapM
+            anchors.leftMargin: Theme.tui ? Theme.cells(1.25) : 12
+            anchors.rightMargin: Theme.tui ? Math.round(Theme.cell / 2) : 8
+            spacing: Theme.tui ? Theme.cell : Theme.gapM
             Rectangle {
-                Layout.preferredWidth: 30
+                Layout.preferredWidth: Theme.tui ? Theme.cells(2) : 30
                 Layout.preferredHeight: 30
                 radius: 9
-                color: messageWindow.retainedKind === "error" ? Theme.dangerSoft : messageWindow.retainedKind === "success" ? Theme.raisedOnKey : Theme.key
+                color: Theme.tui ? "transparent" : messageWindow.retainedKind === "error" ? Theme.dangerSoft : messageWindow.retainedKind === "success" ? Theme.raisedOnKey : Theme.key
                 C.Icon {
                     anchors.centerIn: parent
                     name: messageWindow.retainedKind === "error" ? "alert" : messageWindow.retainedKind === "success" ? "check" : "info"
-                    color: messageWindow.retainedKind === "error" ? Theme.dangerText : messageWindow.retainedKind === "success" ? Theme.accentText : Theme.textSecondary
+                    color: messageWindow.retainedKind === "error" ? (Theme.tui ? Theme.danger : Theme.dangerText) : messageWindow.retainedKind === "success" ? Theme.accentText : Theme.textSecondary
                 }
             }
             C.Label {
@@ -92,9 +93,9 @@ PanelWindow {
             C.Button {
                 visible: !!messageWindow.retainedAction
                 text: messageWindow.retainedAction ? messageWindow.retainedAction.label : ""
-                implicitHeight: 30
-                cornerRadius: 8
-                labelSize: 12
+                implicitHeight: Theme.tui ? 24 : 30
+                cornerRadius: Theme.tui ? Theme.radiusKey : 8
+                labelSize: Theme.tui ? Theme.small : 12
                 onClicked: {
                     const action = messageWindow.retainedAction;
                     ShellState.toast = "";
@@ -105,8 +106,8 @@ PanelWindow {
             C.Button {
                 glyph: "close"
                 flat: true
-                implicitWidth: 28
-                implicitHeight: 28
+                implicitWidth: Theme.tui ? 24 : 28
+                implicitHeight: Theme.tui ? 22 : 28
                 foreground: hovered || visualFocus ? Theme.text : Theme.textDim
                 hint: "Dismiss message"
                 onClicked: ShellState.toast = ""

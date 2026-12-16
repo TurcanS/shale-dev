@@ -55,15 +55,16 @@ PanelWindow {
     exclusionMode: ExclusionMode.Ignore
     WlrLayershell.namespace: "shale-track"
     WlrLayershell.layer: WlrLayer.Overlay
+    // TUI: a small solid case that fades in without moving.
     Rectangle {
         anchors.fill: parent
-        radius: 18
-        color: Theme.module
+        radius: Theme.tui ? Theme.radiusCase : 18
+        color: Theme.tui ? Theme.caseColor : Theme.module
         border.width: 1
         border.color: Theme.cardEdge
         opacity: Math.min(1, trackWindow.reveal * (Motion.calm ? 1 : 3))
         transform: [
-            Translate { y: Theme.reduced || !Motion.calm ? 0 : (1 - trackWindow.reveal) * -8 },
+            Translate { y: Theme.reduced || Theme.tui || !Motion.calm ? 0 : (1 - trackWindow.reveal) * -8 },
             Rotation {
                 origin.x: trackWindow.width / 2
                 origin.y: 0
@@ -88,13 +89,13 @@ PanelWindow {
         }
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
-            spacing: Theme.gapM
+            anchors.leftMargin: Theme.tui ? Theme.cells(1.25) : 10
+            anchors.rightMargin: Theme.tui ? Math.round(Theme.cell / 2) : 10
+            spacing: Theme.tui ? Theme.cell : Theme.gapM
             C.CoverArt {
-                Layout.preferredWidth: 44
-                Layout.preferredHeight: 44
-                radius: Theme.radiusKey
+                Layout.preferredWidth: Theme.tui ? 40 : 44
+                Layout.preferredHeight: Theme.tui ? 40 : 44
+                radius: Theme.tui ? Theme.radiusKey + 1 : Theme.radiusKey
                 source: NowPlaying.artFile
             }
             ColumnLayout {
@@ -108,7 +109,7 @@ PanelWindow {
                 }
                 C.Label {
                     text: trackWindow.artist
-                    color: Theme.textMuted
+                    color: Theme.tui ? Theme.textDim : Theme.textMuted
                     font.pixelSize: Theme.small
                     elide: Text.ElideRight
                     Layout.fillWidth: true
@@ -117,9 +118,9 @@ PanelWindow {
             C.Button {
                 glyph: "next"
                 flat: true
-                implicitWidth: 36
-                implicitHeight: Theme.controlHeight
-                cornerRadius: 18
+                implicitWidth: Theme.tui ? 26 : 36
+                implicitHeight: Theme.tui ? 24 : Theme.controlHeight
+                cornerRadius: Theme.tui ? Theme.radiusKey : 18
                 hint: "Next track"
                 visible: !!NowPlaying.player && NowPlaying.player.canGoNext
                 onClicked: NowPlaying.player.next()

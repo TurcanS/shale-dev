@@ -124,13 +124,14 @@ PanelWindow {
         Rectangle {
             id: surface
             anchors.fill: parent
-            radius: 18
-            color: Theme.module
+            // TUI: a small solid case, its frame in the accent while it asks; it fades in without moving.
+            radius: Theme.tui ? Theme.radiusCase : 18
+            color: Theme.tui ? Theme.caseColor : Theme.module
             border.width: 1
-            border.color: card.phase === "asking" ? Theme.accentLine : Theme.cardEdge
+            border.color: card.phase === "asking" ? (Theme.tui ? Theme.frameFocused : Theme.accentLine) : Theme.cardEdge
             opacity: card.reveal
             transform: Translate {
-                y: Theme.reduced ? 0 : (1 - card.reveal) * -12
+                y: Theme.reduced || Theme.tui ? 0 : (1 - card.reveal) * -12
             }
             Behavior on border.color {
                 ColorAnimation {
@@ -145,21 +146,22 @@ PanelWindow {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.margins: 14
-                spacing: 12
+                anchors.margins: Theme.tui ? Theme.cells(1.25) : 14
+                spacing: Theme.tui ? Theme.lines(0.5) : 12
                 RowLayout {
                     Layout.fillWidth: true
-                    spacing: 12
-                    // The sender, with the time left to answer running down around it.
+                    spacing: Theme.tui ? Theme.cell : 12
+                    // The sender, with the time left to answer running down around it. TUI: the glyph alone; the time
+                    // left is a level under the text.
                     Item {
-                        implicitWidth: 48
-                        implicitHeight: 48
+                        implicitWidth: Theme.tui ? Theme.cells(2) : 48
+                        implicitHeight: Theme.tui ? Theme.line : 48
                         Layout.alignment: Qt.AlignTop
                         C.Ring {
                             anchors.fill: parent
                             size: 48
                             thickness: 3
-                            visible: card.phase === "asking" && card.timeout > 0
+                            visible: card.phase === "asking" && card.timeout > 0 && !Theme.tui
                             trackColor: Theme.key
                             property real shown: card.timeout > 0 ? card.secondsLeft / card.timeout : 0
                             value: shown
@@ -175,7 +177,7 @@ PanelWindow {
                             width: 38
                             height: 38
                             radius: 19
-                            color: card.good ? Theme.accent : card.ended ? Theme.key : Theme.raisedOnKey
+                            color: Theme.tui ? "transparent" : card.good ? Theme.accent : card.ended ? Theme.key : Theme.raisedOnKey
                             Behavior on color {
                                 ColorAnimation {
                                     duration: Theme.fast
@@ -184,8 +186,9 @@ PanelWindow {
                             C.Icon {
                                 anchors.centerIn: parent
                                 name: card.good ? "check" : card.ended ? "close" : Words.deviceGlyph(card.kind)
-                                size: 19
-                                color: card.good ? Theme.accentInk : card.ended ? Theme.textDim : Theme.accentText
+                                size: Theme.tui ? Theme.iconLarge : 19
+                                color: Theme.tui ? (card.ended ? Theme.textDim : Theme.accentText)
+                                     : card.good ? Theme.accentInk : card.ended ? Theme.textDim : Theme.accentText
                             }
                             // Saved: the disc pops once.
                             SequentialAnimation {
@@ -196,7 +199,7 @@ PanelWindow {
                             Connections {
                                 target: card
                                 function onGoodChanged() {
-                                    if (card.good && !Theme.reduced && !Theme.lowPower)
+                                    if (card.good && !Theme.reduced && !Theme.lowPower && !Theme.tui)
                                         pop.restart();
                                 }
                             }
@@ -227,7 +230,7 @@ PanelWindow {
                                 }
                                 return "Couldn't receive " + card.what;
                             }
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.tui ? Theme.body : 14
                             font.weight: Font.DemiBold
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2
@@ -253,7 +256,7 @@ PanelWindow {
                                 return card.urls.length ? card.urls[0] : Words.names(card.files);
                             }
                             color: card.phase === "failed" ? Theme.dangerText : Theme.textDim
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.tui ? Theme.small : 12
                             font.features: ({"tnum": 1})
                             elide: Text.ElideMiddle
                             Layout.fillWidth: true
@@ -264,7 +267,7 @@ PanelWindow {
                         visible: preview.status === Image.Ready && !card.ended
                         implicitWidth: 52
                         implicitHeight: 52
-                        radius: 10
+                        radius: Theme.tui ? Theme.radiusKey : 10
                         color: Theme.well
                         clip: true
                         Layout.alignment: Qt.AlignTop
@@ -283,15 +286,22 @@ PanelWindow {
                         glyph: "close"
                         flat: true
                         hint: "Dismiss"
-                        implicitWidth: 28
-                        implicitHeight: 28
+                        implicitWidth: Theme.tui ? 24 : 28
+                        implicitHeight: Theme.tui ? 22 : 28
                         Layout.alignment: Qt.AlignTop
                         onClicked: card.leave()
                     }
                 }
+                // TUI: the time left to answer, then the files coming in, as a plain level.
+                C.CellBar {
+                    visible: Theme.tui && (card.phase === "receiving" || card.phase === "accepted" || card.phase === "asking" && card.timeout > 0)
+                    Layout.fillWidth: true
+                    value: card.phase === "asking" ? (card.timeout > 0 ? card.secondsLeft / card.timeout : 0) : fill.fraction
+                    color: card.phase === "asking" ? Theme.textDim : Theme.accent
+                }
                 // Arriving: a bar that fills as the files come in.
                 Rectangle {
-                    visible: card.phase === "receiving" || card.phase === "accepted"
+                    visible: !Theme.tui && (card.phase === "receiving" || card.phase === "accepted")
                     Layout.fillWidth: true
                     implicitHeight: 6
                     radius: 3
@@ -335,8 +345,8 @@ PanelWindow {
                         visible: card.sender !== ""
                         text: "Always from " + card.sender
                         flat: true
-                        implicitHeight: 32
-                        labelSize: 12
+                        implicitHeight: Theme.tui ? 24 : 32
+                        labelSize: Theme.tui ? Theme.small : 12
                         Layout.fillWidth: true
                         Layout.maximumWidth: implicitWidth
                         onClicked: AirDrop.answer(card.key, "always")
@@ -346,13 +356,13 @@ PanelWindow {
                     }
                     C.Button {
                         text: "Decline"
-                        implicitHeight: 32
+                        implicitHeight: Theme.tui ? 24 : 32
                         onClicked: AirDrop.answer(card.key, "decline")
                     }
                     C.Button {
                         text: "Accept"
                         accent: true
-                        implicitHeight: 32
+                        implicitHeight: Theme.tui ? 24 : 32
                         onClicked: AirDrop.answer(card.key, "accept")
                     }
                 }
@@ -367,7 +377,7 @@ PanelWindow {
                     C.Button {
                         visible: card.phase === "link"
                         text: "Copy"
-                        implicitHeight: 32
+                        implicitHeight: Theme.tui ? 24 : 32
                         onClicked: {
                             Quickshell.clipboardText = card.saved[0] || "";
                             card.leave();
@@ -376,7 +386,7 @@ PanelWindow {
                     C.Button {
                         visible: card.phase === "done"
                         text: "Show in folder"
-                        implicitHeight: 32
+                        implicitHeight: Theme.tui ? 24 : 32
                         onClicked: {
                             const path = card.saved[0] || AirDrop.folderPath;
                             ShellState.openPath(card.saved.length === 1 ? path.slice(0, path.lastIndexOf("/")) : AirDrop.folderPath);
@@ -386,7 +396,7 @@ PanelWindow {
                     C.Button {
                         text: card.phase === "link" ? "Open link" : "Open"
                         accent: true
-                        implicitHeight: 32
+                        implicitHeight: Theme.tui ? 24 : 32
                         onClicked: {
                             if (card.phase === "link")
                                 AirDrop.openLink(card.saved[0] || "");
