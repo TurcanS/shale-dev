@@ -88,7 +88,7 @@ PanelWindow {
             target: root
             property: "swap"
             to: 1
-            duration: Theme.reduced ? 0 : Theme.lowPower ? 140 : 260
+            duration: Theme.tui ? Theme.enter : Theme.reduced ? 0 : Theme.lowPower ? 140 : 260
             easing.type: Easing.OutCubic
         }
         // The daemon draws the same image underneath meanwhile; then this window steps aside.
@@ -106,7 +106,7 @@ PanelWindow {
         target: root
         property: "reveal"
         to: 0
-        duration: Theme.reduced ? 0 : Theme.lowPower ? 140 : 260
+        duration: Theme.tui ? Theme.enter : Theme.reduced ? 0 : Theme.lowPower ? 140 : 260
         easing.type: Easing.OutCubic
         // Release the images between changes; the next change loads its own before it starts.
         onFinished: root.release()

@@ -9,6 +9,7 @@ import "../core/format.js" as Format
 // wakes for it. Opens the System monitor.
 WidgetsCard {
     id: root
+    title: "system"
     property bool live: false
     property var sample: null
     property bool waiting: false
@@ -42,7 +43,7 @@ WidgetsCard {
     readonly property var meters: [
         {label: "CPU", value: cpu && known(cpu.usage) ? Math.round(cpu.usage) + "%" : "–", fraction: cpu && known(cpu.usage) ? cpu.usage / 100 : 0,
          color: Theme.accent},
-        {label: "Memory", value: memory ? bytes(memory.used) : "–", fraction: memory && memory.total ? memory.used / memory.total : 0, color: Theme.second},
+        {label: "Memory", value: memory ? bytes(memory.used) : "–", fraction: memory && memory.total ? memory.used / memory.total : 0, color: Theme.tui ? Theme.accent : Theme.second},
         {label: "Temperature", value: cpu && known(cpu.temperature) ? Math.round(cpu.temperature) + "°" : "–",
          fraction: cpu && known(cpu.temperature) ? Math.min(1, cpu.temperature / 100) : 0,
          color: cpu && known(cpu.temperature) && cpu.temperature >= 90 ? Theme.danger : Theme.textSecondary}
@@ -51,8 +52,9 @@ WidgetsCard {
         anchors.fill: parent
         spacing: 10
         C.Label {
+            visible: !Theme.tui
             text: "System"
-            font.pixelSize: 15
+            font.pixelSize: Theme.tui ? Theme.lead : 15
             font.weight: Font.DemiBold
             Layout.fillWidth: true
         }
@@ -65,7 +67,14 @@ WidgetsCard {
                 spacing: 10
                 Accessible.role: Accessible.StaticText
                 Accessible.name: modelData.label + ", " + modelData.value
+                C.CellBar {
+                    visible: Theme.tui
+                    Layout.preferredWidth: Theme.cells(7)
+                    value: meter.modelData.fraction
+                    color: meter.modelData.color
+                }
                 C.Ring {
+                    visible: !Theme.tui
                     size: 36
                     thickness: 4
                     value: meter.modelData.fraction
@@ -77,12 +86,12 @@ WidgetsCard {
                     C.Label {
                         text: meter.modelData.label
                         color: Theme.textDim
-                        font.pixelSize: 12
+                        font.pixelSize: Theme.tui ? Theme.small : 12
                         Layout.fillWidth: true
                     }
                     C.Label {
                         text: meter.modelData.value
-                        font.pixelSize: 15
+                        font.pixelSize: Theme.tui ? Theme.lead : 15
                         font.weight: Font.DemiBold
                         font.features: ({"tnum": 1})
                         Layout.fillWidth: true

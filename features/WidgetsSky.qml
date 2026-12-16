@@ -10,6 +10,7 @@ import "../components" as C
 // as often as the bar does) and the sun's path from sunrise to sunset. Opens Clock and sky.
 WidgetsCard {
     id: root
+    title: "sky"
     property date now: new Date()
     // False while the card is hidden; nothing is requested then.
     property bool live: false
@@ -38,14 +39,14 @@ WidgetsCard {
             spacing: 10
             C.Icon {
                 name: root.current ? root.current.icon : "cloud"
-                size: 26
+                size: Theme.tui ? Theme.headline : 26
                 color: Theme.textSecondary
                 opacity: root.current ? 1 : 0.5
             }
             C.Label {
                 visible: !!root.current
                 text: root.current ? root.degrees(root.current.temperature) : ""
-                font.pixelSize: 30
+                font.pixelSize: Theme.tui ? Theme.headline : 30
                 font.weight: Font.DemiBold
                 font.features: ({"tnum": 1})
                 elide: Text.ElideNone
@@ -57,14 +58,14 @@ WidgetsCard {
                 C.Label {
                     text: root.current ? root.current.label : "Loading weather…"
                     color: root.current ? Theme.text : Theme.textDim
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.tui ? Theme.label : 13
                     font.weight: Font.DemiBold
                     Layout.fillWidth: true
                 }
                 C.Label {
                     text: root.current ? "Feels " + root.degrees(root.current.feelsLike) : root.location.name || ""
                     color: Theme.textDim
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.tui ? Theme.small : 12
                     Layout.fillWidth: true
                 }
             }
@@ -78,19 +79,19 @@ WidgetsCard {
                 spacing: 10
                 C.Icon {
                     name: "cloud-sun"
-                    size: 26
+                    size: Theme.tui ? Theme.headline : 26
                     color: Theme.textDim
                 }
                 C.Label {
                     text: "Sky"
-                    font.pixelSize: 15
+                    font.pixelSize: Theme.tui ? Theme.lead : 15
                     font.weight: Font.DemiBold
                 }
             }
             C.Label {
                 text: "Add a city in Clock and sky to see its weather and the sun's path here."
                 color: Theme.textDim
-                font.pixelSize: 12
+                font.pixelSize: Theme.tui ? Theme.small : 12
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
                 Layout.topMargin: 4
@@ -105,11 +106,17 @@ WidgetsCard {
         Item {
             Layout.fillHeight: true
         }
+        C.CellBar {
+            visible: root.hasLocation && Theme.tui
+            Layout.fillWidth: true
+            value: root.sky.done
+            color: root.sky.up ? Theme.accent : Theme.textDim
+        }
         // The sun's path on a 266 × 92 drawing: a dotted arc from sunrise to sunset over the horizon, solid up to the
         // sun, which is filled while it is up.
         Item {
             id: arc
-            visible: root.hasLocation
+            visible: root.hasLocation && !Theme.tui
             Layout.fillWidth: true
             Layout.preferredHeight: 88
             readonly property real unitX: width / 266
@@ -151,7 +158,7 @@ WidgetsCard {
                 y: arc.horizon - arc.radiusY * Math.sin(arc.angle) - height / 2
                 width: 14
                 height: 14
-                radius: 7
+                radius: Theme.tui ? Theme.radiusSegment : 7
                 color: root.sky.up ? Theme.accent : Theme.module
                 border.width: 2.5
                 border.color: Theme.accent
@@ -164,14 +171,14 @@ WidgetsCard {
             C.Label {
                 text: root.sun && root.sun.rise ? Qt.formatDateTime(new Date(root.sun.rise + root.zoneShift), ShellState.timeFormat) : ""
                 color: Theme.textDim
-                font.pixelSize: 11
+                font.pixelSize: Theme.tui ? Theme.caption : 11
                 font.features: ({"tnum": 1})
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
             }
             C.Label {
                 text: root.sky.status
-                font.pixelSize: 11
+                font.pixelSize: Theme.tui ? Theme.caption : 11
                 font.features: ({"tnum": 1})
                 horizontalAlignment: Text.AlignHCenter
                 Layout.fillWidth: true
@@ -180,7 +187,7 @@ WidgetsCard {
             C.Label {
                 text: root.sun && root.sun.set ? Qt.formatDateTime(new Date(root.sun.set + root.zoneShift), ShellState.timeFormat) : ""
                 color: Theme.textDim
-                font.pixelSize: 11
+                font.pixelSize: Theme.tui ? Theme.caption : 11
                 font.features: ({"tnum": 1})
                 horizontalAlignment: Text.AlignRight
                 Layout.fillWidth: true

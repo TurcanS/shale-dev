@@ -24,7 +24,7 @@ PanelWindow {
     // 24 px from the screen's edges (from the bar's, at the top), 12 px apart, with room on the open sides for the
     // cards' shadows.
     readonly property int edge: 24
-    readonly property int gap: 12
+    readonly property int gap: Theme.tui ? Theme.cells(1.2) : 12
     readonly property int room: 64
     readonly property int rowWidth: cards.reduce((sum, card) => sum + Parts.find(card).width, 0) + Math.max(0, cards.length - 1) * gap
     function offset(index) {

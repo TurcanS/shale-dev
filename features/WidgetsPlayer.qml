@@ -8,6 +8,7 @@ import "../components" as C
 // keeps its place. A click beside the keys opens Control.
 WidgetsCard {
     id: root
+    title: "player"
     readonly property var player: Services.player
     panel: "control"
     padding: 16
@@ -23,7 +24,7 @@ WidgetsCard {
                 source: root.player ? root.player.trackArtUrl || "" : ""
                 implicitWidth: 84
                 implicitHeight: 84
-                radius: 14
+                radius: Theme.tui ? Theme.radiusKey : 14
             }
             ColumnLayout {
                 spacing: 2
@@ -31,13 +32,13 @@ WidgetsCard {
                 C.Label {
                     text: root.player ? root.player.identity || "Player" : "Player"
                     color: Theme.textDim
-                    font.pixelSize: 12
+                    font.pixelSize: Theme.tui ? Theme.small : 12
                     Layout.fillWidth: true
                 }
                 C.Label {
                     text: root.player ? root.player.trackTitle || "Unknown track" : "Nothing playing"
-                    font.pixelSize: 17
-                    font.weight: 650
+                    font.pixelSize: Theme.tui ? Theme.title : 17
+                    font.weight: Theme.titleWeight
                     wrapMode: Text.WordWrap
                     maximumLineCount: 2
                     Layout.fillWidth: true
@@ -46,7 +47,7 @@ WidgetsCard {
                     visible: text !== ""
                     text: root.player ? root.player.trackArtist || "" : ""
                     color: Theme.textSecondary
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.tui ? Theme.label : 13
                     Layout.fillWidth: true
                 }
             }
