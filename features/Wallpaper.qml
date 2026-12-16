@@ -45,7 +45,12 @@ FocusScope {
     property int listedCount: 0
     property int selected: 0
     property int generation: 0
-    readonly property var filtered: online ? onlineEntries : entries.filter(e => (e.name + " " + e.file).toLowerCase().indexOf(search.text.toLowerCase().trim()) >= 0)
+    readonly property var filtered: {
+        if (online)
+            return onlineEntries;
+        const query = search.text.toLowerCase().trim();
+        return query ? entries.filter(e => (e.name + " " + e.file).toLowerCase().includes(query)) : entries;
+    }
     readonly property var current: selected >= 0 && selected < filtered.length ? filtered[selected] : null
     readonly property string monitor: ShellState.screenName || ShellState.targetScreen()
     readonly property string activePath: activeWallpapers[monitor] || ""
@@ -420,18 +425,23 @@ FocusScope {
                 }
             }
         }
+        // At most 18 slices are within 8.5 places of the centre, including during a slide.
+        // Reuse the departing slice at the other end so its neighbours keep their loaded images.
+        readonly property int capacity: 18
+        readonly property int first: Math.max(0, Math.min(Math.ceil(root.position - 8.5), root.filtered.length - capacity))
         Repeater {
-            model: root.filtered
+            model: Math.min(gallery.capacity, root.filtered.length)
             Item {
                 id: tile
-                required property var modelData
                 required property int index
+                readonly property int entryIndex: gallery.first + (index + gallery.capacity - gallery.first % gallery.capacity) % gallery.capacity
+                readonly property var modelData: root.filtered[entryIndex] || ({name: "", url: ""})
                 // Signed distance from the crate's position, fractions included while it moves.
-                readonly property real distance: index - root.position
+                readonly property real distance: entryIndex - root.position
                 readonly property real reach: Math.abs(distance)
                 // 1 for the card in the middle, falling to 0 a step away: the ring, glow and large details follow it.
                 readonly property real lead: Math.max(0, 1 - reach * 1.5)
-                readonly property bool chosen: index === root.selected
+                readonly property bool chosen: entryIndex === root.selected
                 readonly property bool near: reach <= 8.5
                 readonly property bool inUse: !!modelData.path && modelData.path === root.activePath
                 // 0.88 → 1 while the slice opens out from the centre on opening, like a panel's 8 px rise: a short
@@ -508,14 +518,14 @@ FocusScope {
                         id: thumbnail
                         // A local wallpaper's small copy once it exists (see wallpaper.catalog). The first time,
                         // the original is decoded and the result saved as that copy, so later opens skip the decode.
-                        property bool copyBroken: false
-                        property bool copySaved: false
+                        property string brokenThumb: ""
+                        property string savedPath: ""
                         readonly property string original: tile.modelData.url
                         // Slivers show a strip from the middle of the picture, at the chosen card's size.
                         anchors.centerIn: parent
                         width: root.cardWidth
                         height: parent.height
-                        source: !tile.near ? "" : tile.modelData.thumb && !copyBroken ? tile.modelData.thumb : original
+                        source: !tile.near ? "" : tile.modelData.thumb && tile.modelData.thumb !== brokenThumb ? tile.modelData.thumb : original
                         asynchronous: true
                         sourceSize.width: 760
                         sourceSize.height: 480
@@ -525,13 +535,14 @@ FocusScope {
                         Behavior on opacity { NumberAnimation { duration: Theme.fast } }
                         function saveCopy() {
                             const path = tile.modelData.thumbPath;
-                            if (copySaved || !path || status !== Image.Ready || source.toString() !== original || width <= 0)
+                            if (!path || savedPath === path || status !== Image.Ready || source.toString() !== original || width <= 0)
                                 return;
-                            copySaved = grabToImage(result => result.saveToFile(path), Qt.size(760, Math.round(760 * height / width)));
+                            if (grabToImage(result => result.saveToFile(path), Qt.size(760, Math.round(760 * height / width))))
+                                savedPath = path;
                         }
                         onStatusChanged: {
-                            if (status === Image.Error && tile.modelData.thumb && !copyBroken)
-                                copyBroken = true;
+                            if (status === Image.Error && tile.modelData.thumb && source.toString() === tile.modelData.thumb)
+                                brokenThumb = tile.modelData.thumb;
                             else
                                 saveCopy();
                         }
@@ -594,8 +605,8 @@ FocusScope {
                     anchors.fill: parent
                     enabled: !root.applying
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: { root.selected = tile.index; root.forceActiveFocus(); }
-                    onDoubleClicked: { root.selected = tile.index; root.apply(); }
+                    onClicked: { root.selected = tile.entryIndex; root.forceActiveFocus(); }
+                    onDoubleClicked: { root.selected = tile.entryIndex; root.apply(); }
                 }
                 Accessible.role: Accessible.Button
                 Accessible.name: tile.modelData.name + (tile.inUse ? ", in use" : "")

@@ -193,8 +193,7 @@ QtObject {
     property bool dnd: false
     property bool locked: false
     property var notifications: []
-    // Keep snapshot arrays for persistence/count consumers; views use keyed models.
-    readonly property ListModel notificationModel: ListModel { dynamicRoles: true }
+    // The Notifications panel builds its own timeline on demand. Only live popups need a model here.
     readonly property ListModel popupModel: ListModel { dynamicRoles: true }
     function reconcileNotifications(model, records) {
         const ids = records.map(record => record.id);
@@ -216,19 +215,11 @@ QtObject {
             }
         }
     }
-    // Groups are ordered by their newest notification so recent activity stays on top.
-    function historyOrder(records) {
-        const newest = {};
-        for (const record of records)
-            newest[record.appName] = Math.max(newest[record.appName] || 0, record.timestamp || 0);
-        return records.slice().sort((a, b) => newest[b.appName] - newest[a.appName] || a.appName.localeCompare(b.appName) || b.timestamp - a.timestamp);
-    }
-    // Transient notifications only pop up; they never enter history.
-    onNotificationsChanged: {
-        reconcileNotifications(notificationModel, historyOrder(notifications.filter(n => !n.transient)));
+    function refreshPopups() {
         reconcileNotifications(popupModel, popupIds.map(id => notifications.find(n => n.id === id)).filter(n => !!n));
     }
-    onPopupIdsChanged: reconcileNotifications(popupModel, popupIds.map(id => notifications.find(n => n.id === id)).filter(n => !!n))
+    onNotificationsChanged: if (popupIds.length) refreshPopups()
+    onPopupIdsChanged: refreshPopups()
     property var popupIds: []
     property var pausedPopupIds: []
     property var popupDeadlines: ({})

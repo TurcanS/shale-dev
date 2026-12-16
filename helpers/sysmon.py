@@ -685,10 +685,11 @@ class Sampler:
             if not card.name[4:].isdigit():
                 continue
             device = card / "device"
-            vendor = VENDORS.get(read(device / "vendor"))
+            vendor_id = read(device / "vendor")
+            vendor = VENDORS.get(vendor_id)
             if not vendor:
                 continue
-            key = (read(device / "vendor"), read(device / "device"))
+            key = (vendor_id, read(device / "device"))
             if key not in self.names:
                 self.names[key] = gpu_name(*key, self.pci_ids)
             status = read(device / "power/runtime_status", "active")

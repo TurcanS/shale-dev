@@ -16,6 +16,8 @@ RowLayout {
     // The forecast Clock and sky shows, as the bar reads it (the backend keeps it for 30 minutes). Nothing is
     // requested until a city is chosen there.
     readonly property var weather: Weather.forecast
+    // A title or body update should not recreate the chips. Transient popups never count toward history.
+    readonly property int waiting: Services.notifications.reduce((total, n) => total + (n.transient ? 0 : 1), 0)
 
     readonly property var items: {
         const list = [];
@@ -31,7 +33,7 @@ RowLayout {
                        text: Math.round(Services.batteryPercent) + "%" + (Services.batteryCharging ? (span ? " · full in " + span : " · charging") : span ? " · " + span + " left" : ""),
                        tone: !Services.batteryCharging && Services.batteryPercent <= 15 ? "danger" : ""});
         }
-        const count = Services.notificationModel.count;
+        const count = waiting;
         if (count > 0)
             list.push({glyph: "bell", text: (count > 99 ? "99+" : String(count)) + (count === 1 ? " notification" : " notifications")});
         return list;

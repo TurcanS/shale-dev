@@ -14,6 +14,7 @@ Item {
     property real darken: 0.06
     // A full-resolution copy under the blur, so the lock screen can start and end on the desktop's own wallpaper.
     property bool sharp: false
+    property bool loadBlur: true
     readonly property string wallpaper: Wallpapers.active[screenName] || Wallpapers.active[Object.keys(Wallpapers.active)[0]] || ""
     readonly property string source: wallpaper ? "file://" + wallpaper.split("/").map(encodeURIComponent).join("/") : ""
     // Ready once the sharp copy can be shown, or straight away when there is nothing to wait for.
@@ -42,7 +43,7 @@ Item {
     Image {
         id: backdrop
         anchors.fill: parent
-        source: root.source
+        source: root.loadBlur ? root.source : ""
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         // Blur hides detail anyway; a small decode keeps memory and the blur pass cheap.

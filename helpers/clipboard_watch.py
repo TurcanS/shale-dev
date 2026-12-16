@@ -45,7 +45,10 @@ class ClipboardWatcher:
         for kind, child in list(self.children.items()):
             if child.poll() is not None:
                 del self.children[kind]
-        missing = set(KINDS) - set(self.children) - self.external()
+        # The /proc scan for other watchers is only needed while one of ours is missing.
+        missing = set(KINDS) - set(self.children)
+        if missing:
+            missing -= self.external()
         if missing and self.prefix is None:
             # setpriv (util-linux) makes a watcher die with the helper, without running Python in the
             # forked child, which isn't safe while the helper has worker threads.

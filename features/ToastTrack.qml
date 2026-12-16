@@ -101,7 +101,7 @@ PanelWindow {
                 Layout.preferredWidth: Theme.tui ? 40 : 44
                 Layout.preferredHeight: Theme.tui ? 40 : 44
                 radius: Theme.tui ? Theme.radiusKey + 1 : Theme.radiusKey
-                source: NowPlaying.artFile
+                source: trackWindow.visible || (trackWindow.shown && trackWindow.allowed) ? NowPlaying.artFile : ""
             }
             ColumnLayout {
                 Layout.fillWidth: true

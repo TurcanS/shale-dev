@@ -96,7 +96,7 @@ PopupWindow {
                     Layout.preferredWidth: Theme.tui ? Theme.lines(3) : 56
                     Layout.preferredHeight: Theme.tui ? Theme.lines(3) : 56
                     radius: Theme.tui ? Theme.radiusKey + 1 : Theme.radiusCard
-                    source: NowPlaying.artFile
+                    source: root.buttonHovered || root.visible ? NowPlaying.artFile : ""
                 }
                 ColumnLayout {
                     Layout.fillWidth: true

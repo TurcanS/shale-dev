@@ -110,6 +110,8 @@ PanelWindow {
             // large wallpaper from disk can take a second, during which the fold would show the dark placeholder.
             // The lock screen asks for the same picture at the same size, so it gets this copy at once too.
             sharp: root.particles && width > 0
+            // Only the lock screen itself ever shows a blurred wallpaper.
+            loadBlur: false
             blur: 0
             dim: 0
         }

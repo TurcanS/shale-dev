@@ -31,11 +31,23 @@ Item {
     property real curve: 1
     // False when cava is not installed, so callers can hide related controls.
     readonly property bool available: NowPlaying.available
+    // The 10 px bar meter needs only a few distinct heights. Sample it at 15 Hz so it
+    // doesn't keep the whole desktop bar rendering at the monitor's refresh rate.
+    property bool compact: false
+    Timer {
+        id: sample
+        property var levels: []
+        running: root.compact && root.registered
+        repeat: true
+        triggeredOnStart: true
+        interval: 67
+        onTriggered: levels = NowPlaying.levels
+    }
     readonly property var levels: {
         // Inactive meters must not subscribe to every frame from another visualizer.
         if (!active)
             return [];
-        const source = NowPlaying.levels;
+        const source = compact ? sample.levels : NowPlaying.levels;
         if (!source.length || bars === source.length)
             return source;
         const result = [];
@@ -76,7 +88,7 @@ Item {
                 anchors.bottom: parent.bottom
                 width: (root.width - root.spacing * (root.bars - 1)) / root.bars
                 // A small floor keeps a resting baseline visible while audio fades in.
-                height: !root.active ? 0 : Math.max(root.floor, level * root.height)
+                height: !root.active ? 0 : Math.max(root.floor, root.compact ? Math.round(level * root.height) : level * root.height)
                 topLeftRadius: Theme.tui ? 1 : Math.min(width / 2, root.maxRadius)
                 topRightRadius: topLeftRadius
                 bottomLeftRadius: Theme.tui ? 1 : 0
@@ -89,6 +101,7 @@ Item {
                     GradientStop { position: 1; color: Theme.tint(root.secondary, 0.45) }
                 }
                 Behavior on height {
+                    enabled: !root.compact
                     NumberAnimation {
                         duration: Theme.reduced || Theme.lowPower || Theme.tui ? 0 : 80
                         easing.type: Easing.OutQuad

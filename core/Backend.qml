@@ -43,7 +43,12 @@ QtObject {
         };
         if (options && options.owner) {
             try {
-                options.owner.Component.destruction.connect(() => item.callback = null);
+                item.drop = () => {
+                    item.callback = null;
+                    item.owner = null;
+                };
+                options.owner.Component.destruction.connect(item.drop);
+                item.owner = options.owner;
             } catch (e) {
                 console.warn("Backend.request: owner of", method, "can't be followed:", e);
             }
@@ -55,6 +60,14 @@ QtObject {
             method: method,
             params: params || {}
         }) + "\n");
+    }
+    // A long-lived widget can poll thousands of times. Release its destruction handler as soon as each request ends.
+    function takeCallback(item) {
+        if (item.owner)
+            item.owner.Component.destruction.disconnect(item.drop);
+        const callback = item.callback;
+        item.callback = null;
+        return callback;
     }
     function receive(line) {
         let msg;
@@ -73,11 +86,12 @@ QtObject {
         // An answer to a request that already timed out is late news, not a new error.
         if (item && !msg.ok && msg.error && msg.error.code !== "cancelled" && !item.silent)
             lastError = msg.error.message || "Operation failed";
-        if (!item || !item.callback)
+        const callback = item && takeCallback(item);
+        if (!callback)
             return;
         // A mistake in a caller's callback is that caller's, with its own trace, not a bad answer from the helper.
         try {
-            item.callback(msg.result, msg.ok ? null : msg.error);
+            callback(msg.result, msg.ok ? null : msg.error);
         } catch (e) {
             console.warn("Backend: the callback of", item.method, "failed:", e, e.stack || "");
         }
@@ -109,12 +123,14 @@ QtObject {
 
             // ShellState shows one notice for the restart; callers see "stopped" and stay quiet.
             root.lastError = "Desktop helper stopped; restarting";
-            for (const key in old)
-                if (old[key].callback)
-                    old[key].callback(null, {
+            for (const key in old) {
+                const callback = root.takeCallback(old[key]);
+                if (callback)
+                    callback(null, {
                         code: "stopped",
                         message: "Desktop helper stopped"
                     });
+            }
             root.restart.restart();
         }
     }
@@ -130,7 +146,7 @@ QtObject {
             const now = Date.now();
             for (const key in root.pending) {
                 if (now - root.pending[key].time > 180000) {
-                    const cb = root.pending[key].callback;
+                    const cb = root.takeCallback(root.pending[key]);
                     delete root.pending[key];
                     if (cb)
                         cb(null, {

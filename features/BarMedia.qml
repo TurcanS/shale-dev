@@ -47,7 +47,7 @@ BarKey {
             Layout.preferredHeight: 20
             radius: 5
             glyphSize: 12
-            source: NowPlaying.artFile
+            source: visible ? NowPlaying.artFile : ""
             // Darkens the cover under the bars; without a cover it hides the placeholder note.
             Rectangle {
                 anchors.fill: parent
@@ -61,6 +61,7 @@ BarKey {
                 height: 10
                 visible: active && available
                 bars: 3
+                compact: true
                 spacing: 1.5
                 floor: 2
                 maxRadius: 1
