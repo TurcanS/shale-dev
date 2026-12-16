@@ -1,3 +1,4 @@
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -105,7 +106,7 @@ FocusScope {
         const groups = Search.findGroups(root.apps, wants("window") ? windowResults(folded) : [], wants("action") ? actionResults(folded) : [],
                                          {term: term, filter: filter, pinned: ShellState.setting("pinnedApps"), usage: ShellState.setting("appUsage")});
         if (commandResults.length)
-            groups.unshift([({timer: "Timer", focus: "Focus", note: "Note"})[commandResults[0].kind], commandResults]);
+            groups.unshift([({timer: "Timer", focus: "Focus", layout: "Layout", note: "Note"})[commandResults[0].kind], commandResults]);
         return Search.flatten(groups);
     }
     // "timer 10m tea", "focus 40", "layout evening" and "note buy filters" become one row each, above everything else.
@@ -400,6 +401,8 @@ FocusScope {
     }
     function moveSelection(amount) {
         if (!view.count) return;
+        // After Tab, return focus to the field so Enter follows the highlight.
+        if (!search.activeFocus) search.forceActiveFocus();
         select(Math.max(0, Math.min(view.count - 1, view.currentIndex + amount)));
         view.positionViewAtIndex(view.currentIndex, view === grid ? GridView.Contain : ListView.Contain);
     }
@@ -443,26 +446,29 @@ FocusScope {
             root.prefill();
         }
     }
+    // Rebuild the strip only when the displayed estimate changes.
+    readonly property string batteryText: {
+        if (!Services.batteryAvailable) return "";
+        const span = Format.shortSpan(Services.batterySeconds);
+        return Math.round(Services.batteryPercent) + "%" + (Services.batteryCharging ? " · charging" : span ? " · " + span + " left" : "");
+    }
     readonly property var glance: {
         const items = [{glyph: "calendar", text: Qt.formatDate(new Date(), "dddd d MMMM")}];
         const current = weather && weather.current;
         if (current && current.temperature !== null && current.temperature !== undefined)
             items.push({glyph: current.icon || "cloud", text: current.temperature + "° " + String(current.label || "").toLowerCase()});
-        if (Services.batteryAvailable) {
-            const seconds = Services.batterySeconds;
-            const span = Format.shortSpan(seconds);
-            items.push({glyph: Services.batteryCharging ? "bolt" : "battery",
-                        text: Math.round(Services.batteryPercent) + "%" + (Services.batteryCharging ? " · charging" : span ? " · " + span + " left" : "")});
-        }
+        if (batteryText)
+            items.push({glyph: Services.batteryCharging ? "bolt" : "battery", text: batteryText});
+        // Whole minutes, so a focus session rebuilds the strip once a minute rather than every second.
         if (Focus.active)
-            items.push({glyph: "focus", text: "Focus · " + Focus.minutesText(Focus.remainingSeconds) + " left"});
+            items.push({glyph: "focus", text: "Focus · " + Focus.minutesText(focusMinutesLeft * 60) + " left"});
         return items;
     }
     // What Enter does to the selected row, for its hint and the footer.
     function verb(item) {
         if (!item)
             return "Open";
-        return ({window: "Switch", emoji: "Copy", run: "Run", timer: "Start", focus: "Start", note: "Add"})[item.kind] || "Open";
+        return ({window: "Switch", emoji: "Copy", run: "Run", timer: "Start", focus: "Start", layout: "Use", note: "Add"})[item.kind] || "Open";
     }
     readonly property var current: mode === "emoji" ? results[grid.currentIndex] : results[list.currentIndex]
     // Footer key hints for the mode, with the prefixes on an empty query.
@@ -532,11 +538,11 @@ FocusScope {
                         root.filesError = "";
                     }
                 }
-                Keys.onDownPressed: root.moveSelection(root.mode === "emoji" ? 8 : 1)
-                Keys.onUpPressed: root.moveSelection(root.mode === "emoji" ? -8 : -1)
+                Keys.onDownPressed: root.moveSelection(root.mode === "emoji" ? grid.columns : 1)
+                Keys.onUpPressed: root.moveSelection(root.mode === "emoji" ? -grid.columns : -1)
                 Keys.onPressed: event => {
                     if (event.key === Qt.Key_PageDown || event.key === Qt.Key_PageUp) {
-                        root.moveSelection((event.key === Qt.Key_PageDown ? 1 : -1) * (root.mode === "emoji" ? 32 : 6));
+                        root.moveSelection((event.key === Qt.Key_PageDown ? 1 : -1) * (root.mode === "emoji" ? grid.columns * 4 : 6));
                         event.accepted = true;
                     } else if (root.mode === "emoji" && (event.key === Qt.Key_Left || event.key === Qt.Key_Right) && event.modifiers === Qt.NoModifier) {
                         // The grid owns left and right; the query is short enough to edit without them.
@@ -738,6 +744,9 @@ FocusScope {
                 spacing: 2
                 boundsBehavior: Flickable.StopAtBounds
                 highlightMoveDuration: Theme.fast
+                keyNavigationEnabled: false
+                Keys.onUpPressed: root.moveSelection(-1)
+                Keys.onDownPressed: root.moveSelection(1)
                 ScrollBar.vertical: C.ScrollBar {}
                 header: Item {
                     width: list.width
@@ -891,6 +900,11 @@ FocusScope {
                 cellHeight: Math.min(cellWidth, 60)
                 boundsBehavior: Flickable.StopAtBounds
                 highlightMoveDuration: 0
+                keyNavigationEnabled: false
+                Keys.onUpPressed: root.moveSelection(-columns)
+                Keys.onDownPressed: root.moveSelection(columns)
+                Keys.onLeftPressed: root.moveSelection(-1)
+                Keys.onRightPressed: root.moveSelection(1)
                 ScrollBar.vertical: C.ScrollBar {}
                 delegate: AbstractButton {
                     id: cell
@@ -899,7 +913,9 @@ FocusScope {
                     width: grid.cellWidth
                     height: grid.cellHeight
                     hoverEnabled: true
+                    activeFocusOnTab: GridView.isCurrentItem
                     Accessible.name: modelData.name
+                    Keys.onReturnPressed: root.activate(modelData, Qt.NoModifier)
                     onClicked: root.activate(modelData, Qt.NoModifier)
                     HoverHandler {
                         onPointChanged: if (hovered && root.pointerMoved(point.scenePosition)) root.select(cell.index)
@@ -954,6 +970,8 @@ FocusScope {
                     model: root.footerKeys
                     RowLayout {
                         required property var modelData
+                        // The prefixes give way first; the hints keep their size.
+                        Layout.minimumWidth: implicitWidth
                         spacing: 6
                         C.KeyHint {
                             text: parent.modelData.key
@@ -966,9 +984,13 @@ FocusScope {
                         }
                     }
                 }
-                // The prefixes on an empty query, each a keycap and a word; clicking one types it.
+                // The prefixes on an empty query, each a keycap and a word; clicking one types it. On a narrow panel the
+                // ones that don't fit step out from the end (kept in place, so the rest never shift).
                 Row {
+                    id: prefixes
                     visible: root.mode === "apps" && root.query === ""
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     spacing: 10
                     Repeater {
                         model: [{prefix: "=", key: "=", text: "Sum", label: "Calculate"}, {prefix: "?", key: "?", text: "Web", label: "Search the web"},
@@ -978,6 +1000,10 @@ FocusScope {
                         AbstractButton {
                             id: prefixButton
                             required property var modelData
+                            readonly property bool fits: !!parent && x + implicitWidth <= parent.width
+                            opacity: fits ? 1 : 0
+                            enabled: fits
+                            Accessible.ignored: !fits
                             implicitWidth: prefixRow.implicitWidth
                             implicitHeight: 24
                             hoverEnabled: true
@@ -1017,7 +1043,7 @@ FocusScope {
                     Layout.fillWidth: true
                 }
                 Item {
-                    visible: !(root.mode === "emoji" && !!root.current)
+                    visible: !(root.mode === "emoji" && !!root.current) && !prefixes.visible
                     Layout.fillWidth: true
                 }
                 // Not on an empty query: there it would count suggestions, and the prefixes need the room.
