@@ -12,7 +12,9 @@ import "../core"
 // left. Between the two it sits under the lock screen, unseen, ready for the moment the compositor takes the lock away.
 // Lively and Playful switch it off like an old CRT instead: the desktop squeezes into a bright line across the
 // middle, the line into a dot, and unlocking powers it back on from the dot (Calm keeps the circle). TUI, which always
-// shows the classic screen: the circle with a near-hard edge, closing to the backdrop's colour.
+// shows the classic screen, clears it like a terminal instead: locking, the backdrop's colour fills the screen line by
+// line from the top behind an accent scan line; unlocking, it clears line by line from the top the same way. Calm
+// fades; power saver is instant.
 PanelWindow {
     id: root
     required property var context
@@ -20,6 +22,8 @@ PanelWindow {
     property bool armed: false
     // 0: the cover hides the whole output; 1: the desktop shows in full.
     property real open: 1
+    // TUI: true while unlocking, when the cover clears from the top instead of filling from it.
+    property bool clearing: false
     readonly property bool coverReady: !particles || backdrop.ready
     anchors { top: true; bottom: true; left: true; right: true }
     color: "transparent"
@@ -33,6 +37,7 @@ PanelWindow {
         function onLockedChanged() {
             if (ShellState.locked && ShellState.lockOwner === "shell") {
                 reveal.stop();
+                root.clearing = false;
                 root.open = 1;
                 root.armed = true;
                 // The picture gets a moment to load, so the fold never shows a placeholder.
@@ -43,6 +48,7 @@ PanelWindow {
             } else if (!ShellState.locked && root.armed) {
                 waiting.stop();
                 fold.stop();
+                root.clearing = true;
                 reveal.restart();
             }
         }
@@ -72,8 +78,8 @@ PanelWindow {
         target: root
         property: "open"
         to: 0
-        duration: Theme.lowPower ? 240 : 460
-        easing.type: Easing.InOutCubic
+        duration: Theme.tui ? Motion.tuiT.lockIn : Theme.lowPower ? 240 : 460
+        easing.type: Theme.tui ? Easing.Linear : Easing.InOutCubic
     }
     SequentialAnimation {
         id: reveal
@@ -81,8 +87,8 @@ PanelWindow {
             target: root
             property: "open"
             to: 1
-            duration: Theme.lowPower ? 320 : 620
-            easing.type: Easing.OutCubic
+            duration: Theme.tui ? Motion.tuiT.lockOut : Theme.lowPower ? 320 : 620
+            easing.type: Theme.tui ? Easing.Linear : Easing.OutCubic
         }
         ScriptAction { script: root.armed = false }
     }
@@ -135,9 +141,20 @@ PanelWindow {
         }
         readonly property real inner: root.open * (reach + feather) - feather
         readonly property bool crt: !Motion.calm
+        // TUI's line-by-line cover (a plain full cover under Calm, which fades it: see the effect's opacity).
+        readonly property bool lines: Theme.tui
+        readonly property real coverTop: !Motion.tuiFull ? 0 : root.clearing ? Motion.steps(height * root.open, Theme.line) : 0
+        readonly property real coverBottom: !Motion.tuiFull || root.clearing ? height : Motion.steps(height * (1 - root.open), Theme.line)
+        Rectangle {
+            visible: iris.lines
+            y: iris.coverTop
+            width: parent.width
+            height: Math.max(0, Math.min(iris.height, iris.coverBottom) - iris.coverTop)
+            color: "white"
+        }
         Shape {
             anchors.fill: parent
-            visible: !iris.crt
+            visible: !iris.crt && !iris.lines
             ShapePath {
                 strokeWidth: -1
                 fillGradient: RadialGradient {
@@ -162,7 +179,7 @@ PanelWindow {
         Item {
             id: crtBand
             anchors.fill: parent
-            visible: iris.crt
+            visible: iris.crt && !iris.lines
             readonly property real bandHeight: root.open > 0.25 ? Motion.lerp(2, iris.height, Math.pow((root.open - 0.25) / 0.75, 2)) : 2
             readonly property real bandWidth: root.open > 0.25 ? iris.width : iris.width * Motion.clamp((root.open - 0.06) / 0.19, 0, 1)
             readonly property real bandTop: iris.height / 2 - bandHeight / 2
@@ -175,15 +192,24 @@ PanelWindow {
     }
     MultiEffect {
         anchors.fill: parent
+        opacity: iris.lines && !Motion.tuiFull ? 1 - root.open : 1
         source: cover
         maskEnabled: true
         maskSource: iris
         maskThresholdMin: 0.5
         maskSpreadAtMin: 1
     }
+    // TUI: the scan line at the edge of the cover as it fills or clears.
+    Rectangle {
+        visible: root.armed && iris.lines && Motion.tuiFull && root.open > 0 && root.open < 1
+        y: Math.max(0, Math.min(root.height - height, (root.clearing ? iris.coverTop : iris.coverBottom) - 1))
+        width: root.width
+        height: 2
+        color: Theme.accent
+    }
     // The phosphor line, brightest as the picture gets thin, and the dot it leaves.
     Rectangle {
-        visible: root.armed && iris.crt && opacity > 0
+        visible: root.armed && iris.crt && !iris.lines && opacity > 0
         x: crtBand.bandLeft
         y: crtBand.bandTop - 1
         width: crtBand.bandWidth

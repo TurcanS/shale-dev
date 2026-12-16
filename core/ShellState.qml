@@ -104,7 +104,7 @@ QtObject {
     // The shell's lock screen takes over once the desktop has folded away (LockTransition), a moment after
     // `locked`; until then lockStatus reports it locked but not yet secure, as it would while the compositor confirms.
     property bool lockEngaged: false
-    readonly property int lockLead: setting("reducedMotion") ? 0 : PowerModes.powerSaver || setting("batterySaving") ? 420 : 680
+    readonly property int lockLead: setting("reducedMotion") ? 0 : PowerModes.powerSaver || setting("batterySaving") ? 420 : setting("uiStyle") === "tui" ? 360 : 680
     property Timer lockEngage: Timer {
         interval: root.lockLead
         onTriggered: root.lockEngaged = root.locked && root.lockOwner === "shell"

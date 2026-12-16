@@ -47,12 +47,13 @@ ColumnLayout {
         transform: Translate { id: shakeOffset }
         SequentialAnimation {
             id: shake
-            // Calm: an even shake. Lively and Playful: harder at first, dying away like a struck panel.
-            NumberAnimation { target: shakeOffset; property: "x"; to: Motion.calm ? -6 : -9 * Motion.travel; duration: 60; easing.type: Easing.InOutSine }
-            NumberAnimation { target: shakeOffset; property: "x"; to: Motion.calm ? 6 : 7 * Motion.travel; duration: 60; easing.type: Easing.InOutSine }
-            NumberAnimation { target: shakeOffset; property: "x"; to: Motion.calm ? -6 : -4.5 * Motion.travel; duration: 60; easing.type: Easing.InOutSine }
-            NumberAnimation { target: shakeOffset; property: "x"; to: Motion.calm ? 6 : 2.5 * Motion.travel; duration: 60; easing.type: Easing.InOutSine }
-            NumberAnimation { target: shakeOffset; property: "x"; to: Motion.calm ? 0 : -1 * Motion.travel; duration: 60; easing.type: Easing.InOutSine }
+            // Calm: an even shake. Lively and Playful: harder at first, dying away like a struck panel. TUI: the even
+            // shake, quicker and in straight lines, like a cursor bumping the end of a line.
+            NumberAnimation { target: shakeOffset; property: "x"; to: Motion.calm ? -6 : -9 * Motion.travel; duration: Theme.tui ? 40 : 60; easing.type: Theme.tui ? Easing.Linear : Easing.InOutSine }
+            NumberAnimation { target: shakeOffset; property: "x"; to: Motion.calm ? 6 : 7 * Motion.travel; duration: Theme.tui ? 40 : 60; easing.type: Theme.tui ? Easing.Linear : Easing.InOutSine }
+            NumberAnimation { target: shakeOffset; property: "x"; to: Motion.calm ? -6 : -4.5 * Motion.travel; duration: Theme.tui ? 40 : 60; easing.type: Theme.tui ? Easing.Linear : Easing.InOutSine }
+            NumberAnimation { target: shakeOffset; property: "x"; to: Motion.calm ? 6 : 2.5 * Motion.travel; duration: Theme.tui ? 40 : 60; easing.type: Theme.tui ? Easing.Linear : Easing.InOutSine }
+            NumberAnimation { target: shakeOffset; property: "x"; to: Motion.calm ? 0 : -1 * Motion.travel; duration: Theme.tui ? 40 : 60; easing.type: Theme.tui ? Easing.Linear : Easing.InOutSine }
             NumberAnimation { target: shakeOffset; property: "x"; to: 0; duration: Motion.calm ? 0 : 70; easing.type: Easing.OutSine }
         }
         Connections {
