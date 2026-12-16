@@ -1122,7 +1122,7 @@ FocusScope {
                     Layout.fillWidth: true
                 }
                 Loader {
-                    active: root.footerKeys.indexOf("poweroff") >= 0
+                    active: keyFooter.visible && root.footerKeys.indexOf("poweroff") >= 0
                     visible: active
                     sourceComponent: powerOffKey
                 }
