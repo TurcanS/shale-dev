@@ -22,8 +22,13 @@ FocusScope {
             return mode || "Power modes";
         const seconds = Services.batterySeconds;
         const span = Format.shortSpan(seconds);
+        // TUI: the gauge before it says what it is: "79% · 3h 12m".
+        if (Theme.tui)
+            return Math.round(Services.batteryPercent) + "%" + (Services.batteryCharging ? (span ? " · full in " + span : " · charging") : span ? " · " + span : "");
         return "Battery " + Math.round(Services.batteryPercent) + "%" + (Services.batteryCharging ? (span ? " · full in " + span : " · charging") : span ? " · " + span + " left" : "");
     }
+    // TUI: the battery as a ten-cell gauge before the note.
+    readonly property real headerGauge: Theme.tui && ShellState.detail === "" && Services.batteryAvailable ? Services.batteryPercent / 100 : -1
     readonly property string noteHint: "Battery and power modes"
     function noteClicked() {
         ShellState.detail = "power";
@@ -92,8 +97,13 @@ FocusScope {
     function back() {
         ShellState.detail = "";
     }
-    // The Player is laid out wider, at its own 460 px, and Focus at 440.
-    readonly property int panelWidth: ShellState.detail === "media" ? 460 : ShellState.detail === "focus" ? 440 : 420
+    // The backlight follows the slider at once; the helper is asked once the slider rests a moment.
+    function setBrightness(value) {
+        ShellState.brightness = value;
+        brightnessDebounce.restart();
+    }
+    // The Player is laid out wider, at its own 460 px, and Focus at 440. TUI: the blocks take 480 throughout.
+    readonly property int panelWidth: Theme.tui ? 480 : ShellState.detail === "media" ? 460 : ShellState.detail === "focus" ? 440 : 420
     readonly property var headerChip: ShellState.detail === "focus" ? focusView.chip : null
     // Fits the page, header and padding included, within an 820 px ceiling (the host keeps it on the screen).
     readonly property int panelHeight: preferredContentHeight > 0 ? Math.max(200, Math.min(820, preferredContentHeight + 70)) : 620
@@ -105,12 +115,14 @@ FocusScope {
             id: settingsKey
             glyph: "sliders"
             hint: "Settings"
-            implicitWidth: Theme.tui ? Theme.cells(2) : 32
-            implicitHeight: 32
-            // TUI: the glyph alone on the header line, underlined under the pointer.
+            implicitWidth: Theme.tui ? 24 : 32
+            implicitHeight: Theme.tui ? 22 : 32
+            flat: Theme.tui
+            padding: Theme.tui ? 0 : 6
+            // TUI: a small header key that lights under the pointer.
             background: Rectangle {
                 radius: Theme.radiusKey
-                color: Theme.tui ? Theme.caseColor : settingsKey.hovered || settingsKey.down || settingsKey.visualFocus ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
+                color: Theme.tui ? (settingsKey.engaged ? Theme.keyWash(settingsKey.down) : "transparent") : settingsKey.hovered || settingsKey.down || settingsKey.visualFocus ? Theme.mix(Theme.module, Theme.text, 0.05) : Theme.module
                 Behavior on color {
                     ColorAnimation {
                         duration: Theme.fast
@@ -118,6 +130,7 @@ FocusScope {
                 }
                 C.Raise {
                     resting: true
+                    shown: !Theme.tui
                     sunk: settingsKey.sunk
                 }
             }
@@ -130,13 +143,14 @@ FocusScope {
             glyph: "refresh"
             flat: true
             hint: "Refresh"
-            implicitWidth: Theme.tui ? Theme.cells(2) : 32
-            implicitHeight: 32
+            implicitWidth: Theme.tui ? 24 : 32
+            implicitHeight: Theme.tui ? 22 : 32
+            padding: Theme.tui ? 0 : 6
             enabled: !root.busy && !Updates.checking
             onClicked: root.refresh(true)
         }
     }
-    readonly property int preferredContentHeight: Math.ceil(controlContent.implicitHeight + (errorLabel.visible ? errorLabel.implicitHeight + 10 : 0) + (actionFooter.visible ? actionFooter.implicitHeight + 10 : 0))
+    readonly property int preferredContentHeight: Math.ceil(controlContent.implicitHeight + (errorLabel.visible ? errorLabel.implicitHeight + 10 : 0) + (actionFooter.visible ? actionFooter.implicitHeight + 10 : 0) + (keyFooter.visible ? keyFooter.implicitHeight + 10 : 0))
     property string error: ""
     // The output's live level, which the Sound view's strips read.
     readonly property alias outputMeter: outputLevel
@@ -298,6 +312,67 @@ FocusScope {
     }
     // The power row: Restart asks for a second press; a session action closes the panel first.
     property bool restartArmed: false
+    // The power row's keys in Settings → Control center's order.
+    readonly property var footerKeys: arrangement.footer.filter(item => item.shown).reduce((keys, item) => keys.concat(({
+            capture: ["capture"],
+            lock: ["lock"],
+            session: ["sleep", "restart", "poweroff"]
+        })[item.id] || []), [])
+    // What a power-row key does; Restart asks for a second press first.
+    function footerAction(key) {
+        if (key === "capture") {
+            ShellState.open("capture");
+        } else if (leaving) {
+            return;
+        } else if (key === "lock") {
+            ShellState.action("lock");
+        } else if (key === "sleep") {
+            ShellState.action("suspend");
+        } else if (key === "restart") {
+            if (restartArmed) {
+                endSession("reboot");
+            } else {
+                restartArmed = true;
+                restartDisarm.restart();
+            }
+        }
+    }
+    // TUI, on the main page: 1–9 move into that block, and the footer's letters press its keys. Keys a control
+    // takes itself (typing a Scene's name) never get here.
+    Keys.onPressed: event => {
+        if (!Theme.tui || ShellState.detail !== "" || event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+            return;
+        if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9) {
+            event.accepted = board.focusBlock(event.key - Qt.Key_0);
+            return;
+        }
+        const key = ({[Qt.Key_C]: "capture", [Qt.Key_L]: "lock", [Qt.Key_S]: "sleep", [Qt.Key_R]: "restart"})[event.key];
+        if (key && footerKeys.indexOf(key) >= 0) {
+            footerAction(key);
+            event.accepted = true;
+        }
+    }
+    // TUI: a footer key as a keycap and its word; Restart, armed, asks "restart?" in the accent.
+    component FooterKey: C.Button {
+        id: footerKey
+        required property string modelData
+        readonly property bool armed: modelData === "restart" && root.restartArmed
+        flat: true
+        selected: armed
+        implicitHeight: 24
+        leftPadding: 3
+        rightPadding: Math.round(Theme.cell / 2)
+        topPadding: 0
+        bottomPadding: 0
+        enabled: modelData === "capture" || !root.leaving
+        hint: ({capture: "Capture", lock: "Lock", sleep: "Sleep · locks first", restart: armed ? "Press again to restart" : "Restart"})[modelData]
+        Accessible.name: hint
+        onClicked: root.footerAction(modelData)
+        contentItem: C.KeyHint {
+            text: ({capture: "C capture", lock: "L lock", sleep: "S sleep", restart: footerKey.armed ? "R restart?" : "R restart"})[footerKey.modelData]
+            textColor: footerKey.armed ? Theme.accentText : footerKey.engaged ? Theme.textSecondary : Theme.textDim
+        }
+    }
     property bool leaving: false
     function endSession(action) {
         if (leaving)
@@ -647,9 +722,9 @@ FocusScope {
                         Layout.preferredHeight: 0
                         Layout.preferredWidth: 0
                     }
-                    // TUI: the groups sit on the case with a blank half line between them, no boxes.
+                    // TUI: the numbered blocks (ControlBoard) instead.
                     ColumnLayout {
-                        visible: ShellState.detail === ""
+                        visible: ShellState.detail === "" && !Theme.tui
                         Layout.fillWidth: true
                         spacing: Theme.tui ? Theme.lines(0.5) : Theme.gapS
                         // A newer Shale, or what the last update brought: the page behind the arrow lists the changes.
@@ -775,10 +850,7 @@ FocusScope {
                                     // Desktops have no backlight; setting it needs brightnessctl.
                                     visible: ShellState.brightness >= 0 && Backend.has("brightnessctl", true)
                                     value: Math.max(0, ShellState.brightness)
-                                    onMoved: value => {
-                                        ShellState.brightness = value;
-                                        brightnessDebounce.restart();
-                                    }
+                                    onMoved: value => root.setBrightness(value)
                                 }
                             }
                         }
@@ -915,6 +987,10 @@ FocusScope {
                             }
                         }
                     }
+                    ControlBoard {
+                        id: board
+                        control: root
+                    }
                     // The mixer: channel strips for the output, each app and the microphone (scrolling sideways when
                     // there are many), then the equalizer.
                     ControlSound {
@@ -1004,15 +1080,11 @@ FocusScope {
         // row). Settings sits in the header.
         RowLayout {
             id: actionFooter
-            visible: ShellState.detail === ""
+            visible: ShellState.detail === "" && !Theme.tui
             Layout.fillWidth: true
             spacing: Theme.tui ? Theme.cell : Theme.gapS
             Repeater {
-                model: root.arrangement.footer.filter(item => item.shown).reduce((keys, item) => keys.concat(({
-                        capture: ["capture"],
-                        lock: ["lock"],
-                        session: ["sleep", "restart", "poweroff"]
-                    })[item.id] || []), [])
+                model: root.footerKeys
                 Loader {
                     required property string modelData
                     Layout.fillWidth: modelData === "poweroff"
@@ -1025,6 +1097,35 @@ FocusScope {
                             restart: restartKey,
                             poweroff: powerOffKey
                         })[modelData]
+                }
+            }
+        }
+        // TUI: the same keys as keycaps under a dashed rule, each with its letter (C capture, L lock, S sleep,
+        // R restart, which asks for a second press), then Hold to power off at the right end.
+        ColumnLayout {
+            id: keyFooter
+            visible: ShellState.detail === "" && Theme.tui
+            Layout.fillWidth: true
+            Layout.leftMargin: 2
+            Layout.rightMargin: 2
+            spacing: Theme.lines(0.45)
+            C.DashRule {
+                Layout.fillWidth: true
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: Math.round(Theme.cell / 2)
+                Repeater {
+                    model: root.footerKeys.filter(key => key !== "poweroff")
+                    FooterKey {}
+                }
+                Item {
+                    Layout.fillWidth: true
+                }
+                Loader {
+                    active: root.footerKeys.indexOf("poweroff") >= 0
+                    visible: active
+                    sourceComponent: powerOffKey
                 }
             }
         }
@@ -1084,11 +1185,10 @@ FocusScope {
             id: powerOff
             text: "Hold to power off"
             destructive: true
-            implicitHeight: Theme.tui ? Theme.controlHeight : 44
+            implicitHeight: Theme.tui ? 24 : 44
             implicitWidth: holdRow.implicitWidth + leftPadding + rightPadding
-            // TUI: room for the brackets HoldButton draws at its ends, "[ ⏻ Hold to power off ]".
-            leftPadding: Theme.tui ? Theme.cells(2.5) : 12
-            rightPadding: Theme.tui ? Theme.cells(2.5) : 12
+            leftPadding: Theme.tui ? Theme.cell : 12
+            rightPadding: Theme.tui ? Theme.cell : 12
             topPadding: 0
             bottomPadding: 0
             armed: !root.leaving && ShellState.panel === "control" && !ShellState.locked && root.Window.active
@@ -1099,20 +1199,20 @@ FocusScope {
                 Row {
                     id: holdRow
                     anchors.centerIn: parent
-                    spacing: Theme.tui ? Theme.cell : Theme.gapS
+                    spacing: Theme.tui ? Math.round(Theme.cell / 2) : Theme.gapS
                     C.Icon {
                         anchors.verticalCenter: parent.verticalCenter
                         name: "power"
-                        size: Theme.tui ? Theme.icon : 17
-                        color: Theme.dangerText
+                        size: Theme.tui ? Theme.small : 17
+                        color: Theme.tui ? Theme.danger : Theme.dangerText
                     }
+                    // TUI: lower case and in the plain danger red, like the rest of the footer's words.
                     C.Label {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: powerOff.progress > 0 ? "Keep holding" : "Hold to power off"
-                        color: Theme.dangerText
-                        font.pixelSize: Theme.label
-                        font.weight: Font.DemiBold
-                        font.underline: Theme.tui && powerOff.engaged
+                        text: powerOff.progress > 0 ? (Theme.tui ? "keep holding" : "Keep holding") : Theme.tui ? "hold to power off" : "Hold to power off"
+                        color: Theme.tui ? Theme.danger : Theme.dangerText
+                        font.pixelSize: Theme.tui ? Theme.small : Theme.label
+                        font.weight: Theme.tui ? Font.Normal : Font.DemiBold
                     }
                 }
             }

@@ -2,15 +2,15 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import "../core"
 
-// Three small bars beside the chosen output; they move while something plays, and rest under reduced motion
-// or power saving. TUI: square, one cell wide together, stepping like a terminal meter.
+// Small bars beside the chosen output; they move while something plays, and rest under reduced motion or power
+// saving. Rack draws three, TUI four thin rounded ones, as a live meter.
 Row {
     id: levelBars
     property bool live: false
-    spacing: Theme.tui ? 1 : 2
-    height: 14
+    spacing: 2
+    height: Theme.tui ? 11 : 14
     Repeater {
-        model: [0.55, 0.9, 0.7]
+        model: Theme.tui ? [0.45, 0.8, 1, 0.55] : [0.55, 0.9, 0.7]
         Rectangle {
             id: levelBar
             required property real modelData
@@ -18,10 +18,10 @@ Row {
             property real level: modelData
             anchors.bottom: parent.bottom
             width: Theme.tui ? 2 : 3
-            // TUI steps in eighths of the column, as the ▁…█ blocks do.
-            height: Theme.tui ? Math.max(2, Math.round(8 * level) / 8 * 14) : Math.max(3, 14 * level)
-            radius: Theme.tui ? 0 : 1
+            height: Math.max(3, levelBars.height * level)
+            radius: 1
             color: Theme.accent
+            opacity: Theme.tui ? 0.9 : 1
             SequentialAnimation on level {
                 running: levelBars.live && levelBars.visible && !Theme.reduced && !Theme.lowPower
                 loops: Animation.Infinite
