@@ -36,7 +36,7 @@ BarKey {
             visible: Theme.tui
             name: "music"
             size: Theme.icon
-            color: NowPlaying.playing ? Theme.accentText : mediaButton.foreground
+            color: NowPlaying.playing && !mediaButton.selected ? Theme.accentText : mediaButton.foreground
         }
         C.CoverArt {
             id: cover
@@ -107,7 +107,6 @@ BarKey {
             color: Theme.tui ? mediaButton.foreground : Theme.text
             font.pixelSize: Theme.tui ? Theme.label : 12
             font.weight: Theme.tui ? Font.Normal : Font.DemiBold
-            font.underline: Theme.tui && mediaButton.engaged
             Layout.maximumWidth: 170
         }
         C.Label {

@@ -6,6 +6,7 @@ BarStatusPart {
     required property var bar
     shown: !!Network.activeVpn
     glyph: "shield"
+    on: true
     foreground: Theme.accentText
     hint: Network.activeVpn ? "VPN · " + Network.activeVpn.name : ""
     tooltip: bar.tooltip

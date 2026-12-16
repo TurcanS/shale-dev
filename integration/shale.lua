@@ -43,6 +43,9 @@ hl.config({ misc = { allow_session_lock_restore = true } })
 hl.layer_rule({ name = "shale-motion", match = { namespace = "^shale.*" }, no_anim = true })
 -- Desktop widgets: the wallpaper blurs behind the cards (78% opaque) but not under their shadows or between them.
 hl.layer_rule({ name = "shale-widgets-blur", match = { namespace = "^shale-widgets$" }, blur = true, ignore_alpha = 0.5 })
+-- The bar and panels: the TUI style's see-through case (88% opaque) blurs what is behind it, not its shadow. The Rack
+-- style's case is opaque, so nothing changes there.
+hl.layer_rule({ name = "shale-panel-blur", match = { namespace = "^shale-(panel|bar)$" }, blur = true, ignore_alpha = 0.8 })
 hl.on("hyprland.start", function()
     hl.exec_cmd(command .. "start")
 end)

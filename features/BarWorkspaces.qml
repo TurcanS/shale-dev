@@ -16,7 +16,7 @@ Rectangle {
     // Each page's slot includes the 5 px gap after it; the current page stretches. syncWorkspaces() always lists the
     // active page, so the stretch follows activeId: the list's currentIndex moves while it applies inserts, and
     // reading it here made a binding loop.
-    readonly property int slotWidth: Theme.tui ? Theme.cells(2) : dots ? 13 : 23
+    readonly property int slotWidth: Theme.tui ? Math.max(20, Theme.cells(2)) + 2 : dots ? 13 : 23
     readonly property int stretch: Theme.tui ? 0 : dots ? 18 : 8
     readonly property real naturalWidth: workspaceModel.count * slotWidth + (strip.activeId > 0 ? stretch : 0)
     implicitWidth: Math.min(naturalWidth, Math.max(60, Math.min(bar.width / 2 - 260, 300))) + (Theme.tui ? 0 : 15)
@@ -97,7 +97,8 @@ Rectangle {
             readonly property bool current: strip.activeId === workspaceId
             // The page the pill sits on: the current one, or the one the self-test has reached.
             readonly property bool lit: pages.testAt >= 0 ? index === pages.testAt : current
-            readonly property color tint: Theme.tui ? (lit ? Theme.accentText : urgent ? Theme.warning : page.hovered ? Theme.text : empty ? pages.bar.emptyPage : Theme.textSecondary)
+            // TUI: the current page's number in accentInk on an accent fill, pages with windows dim, empty ones faint.
+            readonly property color tint: Theme.tui ? (lit ? Theme.accentInk : urgent ? Theme.warning : page.hovered ? Theme.text : empty ? pages.bar.emptyPage : Theme.textDim)
                                         : lit ? Theme.accent : urgent ? Theme.warning : page.hovered ? Theme.textSecondary : empty ? pages.bar.emptyPage : Theme.textDim
             // The current page stretches into a lit pill.
             property real markWidth: Theme.tui ? pages.slotWidth : pages.dots ? (lit ? 22 : 7) : (lit ? 22 : 16)
@@ -126,12 +127,13 @@ Rectangle {
                 }
                 Rectangle {
                     id: mark
-                    x: Theme.tui ? 0 : 2
+                    x: Theme.tui ? 1 : 2
                     anchors.verticalCenter: parent.verticalCenter
-                    width: page.markWidth
-                    height: pages.dots ? 7 : 16
-                    radius: pages.dots ? 4 : 6
-                    color: !Theme.tui && (pages.dots || page.lit) ? page.tint : "transparent"
+                    width: page.markWidth - (Theme.tui ? 2 : 0)
+                    height: Theme.tui ? Theme.line + 2 : pages.dots ? 7 : 16
+                    radius: Theme.tui ? Theme.radiusSegment : pages.dots ? 4 : 6
+                    color: Theme.tui ? (page.lit ? Theme.accent : page.hovered ? Theme.keyWash(page.down) : "transparent")
+                         : pages.dots || page.lit ? page.tint : "transparent"
                     Behavior on color {
                         ColorAnimation {
                             duration: Theme.fast
@@ -144,7 +146,7 @@ Rectangle {
                         color: page.lit && !Theme.tui ? Theme.accentInk : page.tint
                         font.family: Theme.mono
                         font.pixelSize: Theme.tui ? Theme.label : 10
-                        font.weight: page.lit ? Font.DemiBold : Font.Normal
+                        font.weight: page.lit ? (Theme.tui ? Font.Bold : Font.DemiBold) : Font.Normal
                         font.underline: Theme.tui && page.visualFocus
                         elide: Text.ElideNone
                     }

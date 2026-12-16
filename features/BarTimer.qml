@@ -32,7 +32,6 @@ BarKey {
             text: Focus.clockText(timerButton.remaining)
             color: timerButton.foreground
             font.pixelSize: Theme.tui ? Theme.label : 12
-            font.underline: Theme.tui && timerButton.engaged
             font.features: ({"tnum": 1})
             elide: Text.ElideNone
         }

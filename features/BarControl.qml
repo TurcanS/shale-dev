@@ -7,7 +7,7 @@ BarStatusPart {
     required property var bar
     glyph: "sliders"
     // TUI: no dot; the glyph turns accent while an update waits.
-    glyphColor: Theme.tui && Updates.available ? Theme.accentText : foreground
+    glyphColor: Theme.tui && Updates.available && !selected ? Theme.accentText : foreground
     selected: bar.controlActive("")
     hint: Updates.available ? "Control · Update available" : "Control"
     tooltip: bar.tooltip

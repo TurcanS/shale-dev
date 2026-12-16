@@ -36,7 +36,6 @@ BarLiveChip {
             text: recordingChip.elapsed
             color: recordingChip.foreground
             font.pixelSize: recordingChip.textSize
-            font.underline: Theme.tui && recordingChip.engaged
             font.weight: Font.DemiBold
             font.features: ({"tnum": 1})
             elide: Text.ElideNone

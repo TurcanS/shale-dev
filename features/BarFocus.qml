@@ -59,7 +59,6 @@ BarLiveChip {
             text: focusButton.remaining
             color: focusButton.foreground
             font.pixelSize: focusButton.textSize
-            font.underline: Theme.tui && focusButton.engaged
             font.weight: Font.DemiBold
             font.features: ({"tnum": 1})
             elide: Text.ElideNone

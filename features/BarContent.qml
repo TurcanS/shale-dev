@@ -100,12 +100,13 @@ Item {
     // Today's weather beside the clock, from the forecast Clock and sky shows (the backend keeps it for 30 minutes).
     // Nothing is requested until a city is chosen there.
     readonly property var weather: Weather.forecast
-    // The case: floating, it is a rounded strip with a hairline edge; edge to edge, a hairline under it. TUI: one
-    // plain strip, square, its edge the panels' quiet frame colour (edge to edge, a rule under it).
+    // The case: floating, it is a rounded strip with a hairline edge; edge to edge, a hairline under it. TUI: the
+    // panels' tinted, see-through case (blurred behind where the compositor can) with their accent-tinted frame and
+    // a 9 px radius (edge to edge, square with a rule under it).
     Rectangle {
         anchors.fill: parent
-        radius: root.edge || Theme.tui ? 0 : 12
-        color: Theme.caseColor
+        radius: root.edge ? 0 : Theme.radiusBar
+        color: Theme.tui ? Theme.panelFill : Theme.caseColor
         border.width: root.edge ? 0 : 1
         border.color: Theme.tui ? Theme.frameColor : Theme.hairline
         Rectangle {

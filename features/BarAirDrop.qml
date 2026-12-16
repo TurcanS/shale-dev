@@ -33,7 +33,7 @@ BarLiveChip {
     rest: live ? Theme.raised : "transparent"
     raisedKey: live
     foreground: trouble ? Theme.dangerText : Theme.tui ? (live ? Theme.accentText : tuiForeground) : Theme.text
-    glyphColor: live ? Theme.accentText : foreground
+    glyphColor: live && !(Theme.tui && selected) ? Theme.accentText : foreground
     leftPadding: label ? 9 : 0
     rightPadding: label ? 10 : 0
     implicitWidth: label ? implicitContentWidth + leftPadding + rightPadding : 28
@@ -84,7 +84,6 @@ BarLiveChip {
             text: chip.label
             color: chip.foreground
             font.pixelSize: chip.textSize
-            font.underline: Theme.tui && chip.engaged
             font.weight: Font.DemiBold
             font.features: ({"tnum": 1})
             elide: Text.ElideNone

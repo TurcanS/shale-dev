@@ -102,10 +102,10 @@ PopupWindow {
         interval: 60
         onTriggered: list.focusFirst()
     }
-    // A small case: the panel colour with its hairline edge (TUI: square, in the panels' quiet frame colour).
+    // A small case: the panel colour with its hairline edge (TUI: rounded as a block, in the accent-tinted frame colour).
     Rectangle {
         anchors.fill: parent
-        radius: Theme.tui ? 0 : 14
+        radius: Theme.tui ? Theme.radiusModule : 14
         color: Theme.caseColor
         border.width: 1
         border.color: Theme.tui ? Theme.frameColor : Theme.hairline

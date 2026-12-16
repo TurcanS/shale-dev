@@ -14,5 +14,6 @@ BarStatusPart {
     hint: connected ? "Wi-Fi" + (network ? " · " + network.name : "") : Network.wifi.powered ? "Wi-Fi · Not connected" : "Wi-Fi · Off"
     tooltip: bar.tooltip
     selected: bar.controlActive("wifi")
+    on: connected
     onClicked: bar.toggleControl("wifi")
 }

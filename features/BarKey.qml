@@ -4,8 +4,8 @@ import "../components" as C
 
 // A key on the bar, 28 px tall. Flat keys show a light wash on hover; the status key rests on
 // `module`. A key whose panel is open on this screen is a raised key (keySelected on its lip); so is a live chip
-// (raisedKey). TUI: bare text and glyphs on the strip, no key: textSecondary at rest, brighter and underlined under the
-// pointer, accent text while its panel is open.
+// (raisedKey). TUI: bare text and glyphs on the strip: textSecondary at rest, brighter over a faint wash under the
+// pointer; while its panel is open the key is filled with the accent, its text and glyph in accentInk.
 C.Button {
     id: key
     // Whether the item has something to show; the zone hides its slot otherwise.
@@ -40,12 +40,13 @@ C.Button {
                 catchAnimation.restart();
         }
     }
-    foreground: Theme.tui ? tuiForeground : !enabled ? Theme.textFaint : tone === "danger" ? Theme.dangerText : tone === "warning" ? Theme.warning : Theme.text
+    foreground: Theme.tui ? (selected && enabled ? Theme.accentInk : tuiForeground) : !enabled ? Theme.textFaint : tone === "danger" ? Theme.dangerText : tone === "warning" ? Theme.warning : Theme.text
     // Bar glyphs keep the label's colour when the panel is open; live chips set their own.
     glyphColor: foreground
     background: Rectangle {
         radius: key.cornerRadius
-        color: Theme.tui ? "transparent" : key.selected ? Theme.keySelected : key.rest
+        color: Theme.tui ? (key.selected ? Theme.accent : key.hovered || key.down || key.visualFocus ? key.wash : "transparent")
+             : key.selected ? Theme.keySelected : key.rest
         Behavior on color {
             ColorAnimation {
                 duration: Theme.fast

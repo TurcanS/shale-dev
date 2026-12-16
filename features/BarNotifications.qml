@@ -12,7 +12,7 @@ BarKey {
     readonly property bool dnd: ShellState.setting("dnd") || ShellState.quietNow
     implicitWidth: Theme.tui ? implicitContentWidth + leftPadding + rightPadding : 32
     text: Theme.tui && count > 0 ? (count > 99 ? "99+" : String(count)) : ""
-    glyphColor: Theme.tui && count > 0 ? Theme.accentText : foreground
+    glyphColor: Theme.tui && count > 0 && !selected ? Theme.accentText : foreground
     // Do not disturb swaps the bell so suppressed popups are never a surprise.
     glyph: dnd ? "bell-off" : "bell"
     selected: ShellState.panel === "notifications" && ShellState.screenName === bar.outputName

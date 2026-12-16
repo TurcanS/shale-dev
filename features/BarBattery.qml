@@ -67,7 +67,6 @@ BarStatusPart {
             text: batteryButton.text
             color: batteryButton.foreground
             font.pixelSize: Theme.tui ? Theme.label : 12
-            font.underline: Theme.tui && batteryButton.engaged
             font.features: ({"tnum": 1})
             elide: Text.ElideNone
         }

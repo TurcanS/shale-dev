@@ -30,7 +30,6 @@ BarLiveChip {
             text: privacyButton.apps.length ? privacyButton.apps[0] + (privacyButton.apps.length > 1 ? " +" + (privacyButton.apps.length - 1) : "") : ""
             color: privacyButton.foreground
             font.pixelSize: privacyButton.textSize
-            font.underline: Theme.tui && privacyButton.engaged
             font.weight: Font.DemiBold
             elide: Text.ElideNone
         }

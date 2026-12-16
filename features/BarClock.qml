@@ -3,7 +3,7 @@ import QtQuick.Layouts
 import "../core"
 import "../components" as C
 
-// TUI: plain text in the strip, the time in the text colour and the day and weather in grey.
+// TUI: plain text in the strip, the time bold in the text colour and the day (lower case) and weather dim.
 BarKey {
     id: clockKey
     // The bar this item is on: its screen, layout, weather and helpers.
@@ -40,6 +40,8 @@ BarKey {
         font.pixelSize: clockKey.smallSize
         font.features: ({"tnum": 1})
     }
+    // TUI: the time bold, the date and weather dim after it (accentInk on the key's accent fill while open).
+    readonly property color quiet: !Theme.tui ? Theme.textMuted : selected ? Theme.accentInk : Theme.textDim
     readonly property int timeSize: Theme.tui ? Theme.label : 13
     readonly property int smallSize: Theme.tui ? Theme.label : 12
     leftPadding: Theme.tui ? Theme.cell : 12
@@ -54,17 +56,17 @@ BarKey {
         spacing: Theme.tui ? Theme.cell : 8
         C.Label {
             text: clockKey.time
-            color: Theme.tui && clockKey.selected ? Theme.accentText : Theme.text
+            color: Theme.tui && clockKey.selected ? Theme.accentInk : Theme.text
             font.pixelSize: clockKey.timeSize
-            font.weight: Theme.titleWeight
-            font.underline: Theme.tui && clockKey.engaged
+            font.weight: Theme.tui ? Font.Bold : Theme.titleWeight
             font.features: ({"tnum": 1})
             elide: Text.ElideNone
         }
         C.Label {
             visible: clockKey.showDay
             text: clockKey.day
-            color: Theme.textMuted
+            color: clockKey.quiet
+            font.capitalization: Theme.tui ? Font.AllLowercase : Font.MixedCase
             font.pixelSize: clockKey.smallSize
             elide: Text.ElideNone
         }
@@ -74,11 +76,11 @@ BarKey {
             C.Icon {
                 name: clockKey.bar.weather && clockKey.bar.weather.current ? clockKey.bar.weather.current.icon : "cloud"
                 size: Theme.tui ? Theme.label : 13
-                color: Theme.textMuted
+                color: clockKey.quiet
             }
             C.Label {
                 text: clockKey.temperature
-                color: Theme.textMuted
+                color: clockKey.quiet
                 font.pixelSize: clockKey.smallSize
                 font.features: ({"tnum": 1})
                 elide: Text.ElideNone
