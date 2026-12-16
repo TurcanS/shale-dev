@@ -25,6 +25,11 @@ C.Card {
         RowLayout {
             Layout.fillWidth: true
             spacing: Theme.gapS
+            Loader {
+                active: Theme.tui && Scenes.busy
+                visible: active
+                sourceComponent: C.Spinner {}
+            }
             ControlModuleHeader {
                 title: "Scene"
                 note: Scenes.busy ? "switching…" : Scenes.changed ? "changed · tap " + module.scene.name + " to put it back"

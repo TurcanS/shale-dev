@@ -538,6 +538,7 @@ FocusScope {
                     C.Icon {
                         anchors.centerIn: parent
                         visible: thumbnail.status !== Image.Ready
+                        spinning: thumbnail.status === Image.Loading
                         name: "palette"
                         size: tile.lead > 0.5 ? 32 : 16
                         color: Theme.textFaint
@@ -605,6 +606,7 @@ FocusScope {
             width: Math.min(420, parent.width - 60)
             glyph: "palette"
             title: root.loading ? "Finding wallpapers…" : root.error && root.online ? "Could not load wallpapers" : search.text ? "No matches" : "Your collection starts here"
+            spinning: root.loading
             description: root.loading ? (root.online ? root.sourceName : "Local collection") : root.error && root.online ? "" : search.text ? "No wallpapers match “" + search.text + "”" : root.online ? root.sourceName : (root.directory || "~/Pictures/Wallpapers")
         }
     }
@@ -748,6 +750,7 @@ FocusScope {
             }
             C.Button {
                 visible: !inUse.visible
+                spinning: root.applying || root.loading
                 text: Wallpapers.downloading ? "Saving…" : Wallpapers.busy ? "Applying…" : root.isCurrent ? "In use" : root.current && root.current.remote && !root.current.path ? "Save and use" : "Use"
                 accent: !!root.current && !root.isCurrent
                 implicitHeight: 40

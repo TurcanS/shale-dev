@@ -395,8 +395,14 @@ FocusScope {
                                 Layout.preferredHeight: 22
                                 radius: Theme.tui ? Theme.radiusKey : 6
                                 color: Theme.tui ? Theme.raised : row.isPicked ? Theme.accent : Theme.keyTile
+                                Loader {
+                                    anchors.centerIn: parent
+                                    active: Theme.tui && row.going
+                                    sourceComponent: C.Spinner {}
+                                }
                                 C.Label {
                                     anchors.centerIn: parent
+                                    visible: !Theme.tui || !row.going
                                     text: row.entry.name.charAt(0).toUpperCase()
                                     font.pixelSize: Theme.tui ? Theme.caption : 11
                                     font.weight: Font.Bold

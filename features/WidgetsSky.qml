@@ -39,6 +39,7 @@ WidgetsCard {
             spacing: 10
             C.Icon {
                 name: root.current ? root.current.icon : "cloud"
+                spinning: !root.current
                 size: Theme.tui ? Theme.headline : 26
                 color: Theme.textSecondary
                 opacity: root.current ? 1 : 0.5

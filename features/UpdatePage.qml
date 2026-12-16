@@ -247,9 +247,9 @@ ColumnLayout {
         Layout.bottomMargin: Theme.gapL
         glyph: "update"
         readonly property bool local: Updates.installed.endsWith("-modified")
-        title: !Updates.enabled ? "Update checks are off" : !Updates.installed ? "Version unknown" : local ? "Installed with local changes"
+        title: Theme.tui && Updates.checking ? "Checking for updates…" : !Updates.enabled ? "Update checks are off" : !Updates.installed ? "Version unknown" : local ? "Installed with local changes"
             : Updates.info.warning ? "Couldn't check for updates" : Updates.info.skipped ? "Update skipped" : "Shale is up to date"
-        description: !Updates.enabled ? "Turn them on in Settings → General"
+        description: Theme.tui && Updates.checking ? "" : !Updates.enabled ? "Turn them on in Settings → General"
             : !Updates.installed ? "This copy wasn't installed with ./install.sh, so there's nothing to compare."
             : local ? "Shale " + Updates.installed + " has changes of its own, so it isn't compared with GitHub."
             : Updates.info.warning ? Updates.info.warning

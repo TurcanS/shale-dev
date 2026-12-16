@@ -97,12 +97,13 @@ Rectangle {
                 color: Theme.tui ? "transparent" : root.connected ? Theme.raisedOnKey : Theme.key
                 C.Icon {
                     id: kindIcon
+                    spinning: root.busy
                     anchors.centerIn: parent
                     name: root.busy ? "spinner" : root.kind.glyph
                     size: 16
                     color: root.connected || root.busy ? Theme.accentText : Theme.textMuted
                     RotationAnimator on rotation {
-                        running: root.busy && !Theme.reduced
+                        running: !Theme.tui && root.busy && !Theme.reduced
                         from: 0
                         to: 360
                         duration: 900

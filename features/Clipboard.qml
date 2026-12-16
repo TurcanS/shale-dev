@@ -252,6 +252,7 @@ FocusScope {
             implicitHeight: 56 - Theme.casePadding
             C.Icon {
                 id: searchIcon
+                spinning: root.busy || root.mutating || root.previewLoading
                 anchors.left: parent.left
                 anchors.leftMargin: 2
                 anchors.verticalCenter: parent.verticalCenter
@@ -672,6 +673,7 @@ FocusScope {
                 visible: main.empty && root.busy
                 glyph: "clipboard"
                 title: search.text ? "Searching history…" : "Loading history…"
+                spinning: true
                 description: ""
             }
         }

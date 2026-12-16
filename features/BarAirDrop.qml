@@ -64,6 +64,7 @@ BarLiveChip {
             }
             C.Icon {
                 id: glyph
+                spinning: chip.live && chip.bar.onScreen
                 anchors.centerIn: parent
                 visible: AirDrop.progress < 0 || Theme.tui
                 name: chip.trouble ? "alert" : "airdrop"
@@ -71,7 +72,7 @@ BarLiveChip {
                 color: chip.glyphColor
                 // Visible to others: the glyph breathes slowly.
                 SequentialAnimation on opacity {
-                    running: AirDrop.mode === "visible" && AirDrop.progress < 0 && !Theme.reduced && !Theme.lowPower && chip.bar.onScreen
+                    running: !Theme.tui && AirDrop.mode === "visible" && AirDrop.progress < 0 && !Theme.reduced && !Theme.lowPower && chip.bar.onScreen
                     loops: Animation.Infinite
                     NumberAnimation { to: 0.45; duration: 900; easing.type: Easing.InOutSine }
                     NumberAnimation { to: 1; duration: 900; easing.type: Easing.InOutSine }

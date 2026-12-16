@@ -351,6 +351,7 @@ ColumnLayout {
             number: board.numberOf(scene)
             note: board.sceneOpen ? "less ‹" : Scenes.busy ? "switching…" : Scenes.changed ? "changed ›" : "all ›"
             noteHint: board.sceneOpen ? "Fewer Scenes" : "All Scenes, Save and Update"
+            spinning: Scenes.busy && !board.sceneOpen
             onNoteClicked: board.sceneOpen = !board.sceneOpen
             Layout.fillWidth: true
             Layout.preferredWidth: 1

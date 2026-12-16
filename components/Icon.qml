@@ -12,6 +12,8 @@ import "../core/glyphs.js" as Glyphs
 Item {
     id: root
     property string name: "grid"
+    property bool spinning: false
+    readonly property bool showSpinner: Theme.tui && spinning
     property int size: Theme.icon
     property color color: Theme.text
     readonly property string character: Theme.tui ? Glyphs.glyph(name) : ""
@@ -33,7 +35,7 @@ Item {
         PathSvg { path: layer.source ? layer.source.d : "" }
     }
     Loader {
-        active: root.character !== ""
+        active: root.character !== "" && !root.showSpinner
         anchors.centerIn: parent
         width: root.size
         height: root.size
@@ -50,9 +52,16 @@ Item {
             textFormat: Text.PlainText
         }
     }
+    Loader {
+        active: root.showSpinner
+        anchors.centerIn: parent
+        width: root.size
+        height: root.size
+        sourceComponent: Spinner { font.pixelSize: root.size }
+    }
     Shape {
         anchors.fill: parent
-        visible: root.character === ""
+        visible: root.character === "" && !root.showSpinner
         preferredRendererType: Shape.CurveRenderer
         // Qt's software renderer draws shapes past their ancestors' clip; a layer is an ordinary texture it clips.
         // Only at a scale of 1: with fractional or double scaling the software renderer draws the shape off the

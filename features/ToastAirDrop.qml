@@ -186,6 +186,7 @@ PanelWindow {
                             C.Icon {
                                 anchors.centerIn: parent
                                 name: card.good ? "check" : card.ended ? "close" : Words.deviceGlyph(card.kind)
+                                spinning: card.phase === "accepted" || card.phase === "receiving"
                                 size: Theme.tui ? Theme.iconLarge : 19
                                 color: Theme.tui ? (card.ended ? Theme.textDim : Theme.accentText)
                                      : card.good ? Theme.accentInk : card.ended ? Theme.textDim : Theme.accentText
@@ -328,7 +329,7 @@ PanelWindow {
                         radius: 3
                         color: Theme.accentLine
                         NumberAnimation on x {
-                            running: card.phase === "accepted" && !Theme.reduced && !Theme.lowPower
+                            running: !Theme.tui && card.phase === "accepted" && !Theme.reduced && !Theme.lowPower
                             from: -card.width * 0.25
                             to: card.width
                             duration: 1200

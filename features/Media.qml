@@ -143,6 +143,7 @@ ColumnLayout {
                     y: 75 - height / 2
                     visible: artwork.status !== Image.Ready
                     name: "music"
+                    spinning: artwork.status === Image.Loading
                     size: 30
                     color: Theme.textDim
                 }

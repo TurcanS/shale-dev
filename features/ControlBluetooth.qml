@@ -84,11 +84,12 @@ C.Card {
                     spacing: 6
                     C.Icon {
                         id: scanSpinner
+                        spinning: Services.bluetoothScanning
                         name: "spinner"
                         size: 13
                         color: bluetoothScan.foreground
                         RotationAnimator on rotation {
-                            running: Services.bluetoothScanning && !Theme.reduced
+                            running: !Theme.tui && Services.bluetoothScanning && !Theme.reduced
                             from: 0
                             to: 360
                             duration: 900

@@ -122,6 +122,7 @@ ColumnLayout {
                 text: "Check again"
                 implicitHeight: 32
                 enabled: !AirDrop.checking
+                spinning: AirDrop.checking
                 onClicked: AirDrop.checkComputer()
             }
         }

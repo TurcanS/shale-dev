@@ -15,6 +15,8 @@ import "." as C
 AbstractButton {
     id: root
     property string glyph: ""
+    property bool spinning: false
+    readonly property bool hasGlyph: glyph !== "" || (Theme.tui && spinning)
     property string hint: ""
     // A Tooltip that shows `hint` on hover; left null, icon-only keys inside a panel use the panel's.
     property var tooltip: null
@@ -179,9 +181,9 @@ AbstractButton {
         id: face
         // Summed from the parts rather than read from the layout, which only measures again on its next polish.
         // Rounded up: the layout gives the label whole pixels, and a fraction short would elide it.
-        implicitWidth: Math.ceil((root.glyph !== "" ? glyphIcon.implicitWidth : 0) + (root.text !== "" ? label.implicitWidth : 0)
-                       + (root.glyph !== "" && root.text !== "" ? (Theme.tui ? Theme.cell : contents.spacing) : 0))
-        implicitHeight: Math.max(root.glyph !== "" ? glyphIcon.implicitHeight : 0, root.text !== "" ? label.implicitHeight : 0)
+        implicitWidth: Math.ceil((root.hasGlyph ? glyphIcon.implicitWidth : 0) + (root.text !== "" ? label.implicitWidth : 0)
+                       + (root.hasGlyph && root.text !== "" ? (Theme.tui ? Theme.cell : contents.spacing) : 0))
+        implicitHeight: Math.max(root.hasGlyph ? glyphIcon.implicitHeight : 0, root.text !== "" ? label.implicitHeight : 0)
         RowLayout {
             id: contents
             anchors.centerIn: parent
@@ -190,7 +192,8 @@ AbstractButton {
             spacing: Theme.tui ? 0 : Theme.gapS
             C.Icon {
                 id: glyphIcon
-                visible: root.glyph !== ""
+                spinning: root.spinning
+                visible: root.hasGlyph
                 name: root.glyph
                 color: root.glyphColor
                 Layout.alignment: Qt.AlignVCenter
@@ -203,7 +206,7 @@ AbstractButton {
                 font.weight: Theme.tui ? (root.accent ? Font.Bold : Font.Normal) : root.accent ? 650 : Font.DemiBold
                 color: root.foreground
                 Layout.fillWidth: true
-                Layout.leftMargin: Theme.tui && root.glyph !== "" ? Theme.cell : 0
+                Layout.leftMargin: Theme.tui && root.hasGlyph ? Theme.cell : 0
                 Layout.alignment: Qt.AlignVCenter
                 horizontalAlignment: Text.AlignHCenter
                 verticalAlignment: Text.AlignVCenter

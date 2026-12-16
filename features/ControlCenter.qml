@@ -146,6 +146,7 @@ FocusScope {
             implicitHeight: Theme.tui ? 22 : 32
             padding: Theme.tui ? 0 : 8
             enabled: !root.busy && !Updates.checking
+            spinning: ShellState.detail === "update" ? Updates.checking : root.busy
             onClicked: root.refresh(true)
         }
     }

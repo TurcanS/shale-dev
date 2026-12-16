@@ -1025,8 +1025,14 @@ FocusScope {
                                     Layout.preferredHeight: 20
                                     radius: Theme.tui ? Theme.radiusKey : 6
                                     color: Theme.tui ? Theme.raised : Theme.key
+                                    Loader {
+                                        anchors.centerIn: parent
+                                        active: Theme.tui && processRow.going
+                                        sourceComponent: C.Spinner {}
+                                    }
                                     C.Label {
                                         anchors.centerIn: parent
+                                        visible: !Theme.tui || !processRow.going
                                         text: processRow.process.name.charAt(0).toUpperCase()
                                         font.pixelSize: Theme.tui ? Theme.caption : 10
                                         font.weight: Font.Bold

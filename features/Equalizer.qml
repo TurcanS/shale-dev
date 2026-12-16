@@ -171,6 +171,11 @@ Rectangle {
                 font.pixelSize: Theme.small
                 Layout.fillWidth: true
             }
+            Loader {
+                active: Theme.tui && root.switching
+                visible: active
+                sourceComponent: C.Spinner {}
+            }
             C.Switch {
                 hint: root.eqOn ? "Turn the equalizer off" : "Turn the equalizer on"
                 selected: root.eqOn

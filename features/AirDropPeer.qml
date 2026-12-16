@@ -194,6 +194,7 @@ AbstractButton {
                 C.Icon {
                     anchors.centerIn: parent
                     name: root.moving && root.hovered ? "close" : root.glyph
+                    spinning: root.moving && !root.hovered
                     size: Theme.tui ? Theme.headline : 26
                     color: root.phase === "done" ? Theme.accentText : !root.available || root.lost ? Theme.textFaint : Theme.text
                 }

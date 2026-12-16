@@ -66,6 +66,7 @@ ColumnLayout {
                 ControlSmallKey {
                     visible: Network.wifi.powered
                     text: root.control.pendingMethod === "wifi.scan" || root.control.scanTimer.running ? "Scanning…" : "Scan"
+                    spinning: root.control.pendingMethod === "wifi.scan" || root.control.scanTimer.running
                     hint: "Look for networks again"
                     enabled: !root.control.acting && !root.control.scanTimer.running
                     onClicked: root.control.perform("wifi.scan", {}, () => root.control.scanTimer.restart())
@@ -253,6 +254,7 @@ ColumnLayout {
                             ControlSmallKey {
                                 accent: true
                                 text: root.control.pendingMethod === "wifi.dns" ? "Saving…" : "Save"
+                                spinning: root.control.pendingMethod === "wifi.dns"
                                 enabled: !root.control.busy && (root.control.dnsMode !== "custom" || root.control.dnsDraft.trim() !== "")
                                 onClicked: root.control.saveDns()
                             }
@@ -460,6 +462,7 @@ ColumnLayout {
                     C.Button {
                         accent: true
                         text: root.control.busy && root.control.pendingMethod === "wifi.hidden" ? "Joining…" : "Join"
+                        spinning: root.control.pendingMethod === "wifi.hidden"
                         implicitHeight: 34
                         cornerRadius: 9
                         labelSize: Theme.label
@@ -481,6 +484,7 @@ ColumnLayout {
                         readonly property bool pending: root.control.busy && root.control.pendingVpn === modelData.path
                         readonly property string kind: modelData.kind === "wireguard" ? "WireGuard" : modelData.kind === "openvpn" ? "OpenVPN" : modelData.kind || ""
                         glyph: "shield"
+                        spinning: pending || modelData.state === "connecting" || modelData.state === "disconnecting"
                         rest: Theme.key
                         text: "VPN · " + modelData.name + (pending || modelData.state === "connecting" || modelData.state === "disconnecting" ? " · …" : "")
                         hint: (pending ? (modelData.state === "on" ? "Disconnecting…" : "Connecting… Enter any password NetworkManager asks for")
@@ -554,6 +558,7 @@ ColumnLayout {
             C.Button {
                 accent: true
                 text: root.control.busy ? "Joining…" : "Join"
+                spinning: root.control.busy
                 implicitHeight: 34
                 cornerRadius: 9
                 labelSize: Theme.label
